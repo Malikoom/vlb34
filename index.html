@@ -120,6 +120,19 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .card.today{border-left:5px solid var(--yel)}
 .tag{background:var(--yel);color:#14203d;border-radius:6px;padding:2px 7px;font:700 .75rem/1 var(--f);text-transform:uppercase;vertical-align:middle;margin-left:8px;letter-spacing:.03em}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bt{margin:0 0 12px;font:700 1.05rem/1 var(--fd);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:.85rem;color:var(--mut)}
+.fld select,.sel select{width:100%}
+.sm{font-size:.85rem;margin:10px 0 0}
+.grow{flex:1}
+.stat{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.pill{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:.85rem;font-weight:600}
+.pill.w{background:var(--yel);color:#14203d;border-color:transparent}
+.pop{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--yel);color:#14203d;font-size:.9rem}
+.pop p{margin:0 0 4px}.pop p:last-child{margin:0}
+.sel{display:flex;gap:8px;margin-top:8px}.sel select{flex:1;min-width:0}
+.gsub{margin:16px 0 4px;font-weight:700}
 .acts .prim{padding:8px 12px}
 details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10px 0}
 .eq{margin-bottom:12px}
@@ -286,8 +299,9 @@ async function charger(){
   await run(maj);
 }
 const GR = [['present','✓','ok','Présents'], ['pas_sur','?','ps','Pas sûr(e)'], ['match','M','mt','Match'], ['absent','✕','ko','Absents']];
-function groupes(s){
-  const g = GR.map(([k,c,cl,l]) => ({k, c, cl, l, L: s.participants.filter(p => p.statut === k)})).filter(x => x.L.length);
+const groupes = s => groupesDe(s.participants);
+function groupesDe(parts){
+  const g = GR.map(([k,c,cl,l]) => ({k, c, cl, l, L: parts.filter(p => p.statut === k)})).filter(x => x.L.length);
   if(!g.length) return '<p class="mut">Personne n’a encore répondu.</p>';
   return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${esc(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
@@ -461,7 +475,7 @@ async function adminEquipes(s){
   d.joueurs.filter(j => j.statut === 'pas_sur').forEach(j => lst.push({n: j.prenom, k: 'pas_sur'}));
   d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
   const aff = lst.map(x => compo ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
-  let selI = -1, drag = null, inclSurs = false, mode = 'aleatoire', avert = [];
+  let selI = -1, drag = null, inclSurs = false, mode = 'equilibre', avert = [];
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
@@ -482,8 +496,9 @@ async function adminEquipes(s){
   function majPlat(){
     const nonPl = lst.filter((x, i) => x.k === 'present' && !placé(i)).length, moy = certains / (2 * C);
     const conseil = !certains ? '' : moy < 4 ? ` Peu de joueurs pour ${C} terrain${C > 1 ? 's' : ''} (environ ${moy.toFixed(1)} par équipe).` : moy > 6 ? ` Beaucoup de joueurs pour ${C} terrain${C > 1 ? 's' : ''} (environ ${moy.toFixed(1)} par équipe).` : '';
-    $('#av').innerHTML = avert.map(a => `<p class="alert" style="margin:6px 0">${esc(a)}</p>`).join('');
-    $('#hint').textContent = `${certains} présent${certains > 1 ? 's' : ''} (+${surs} pas sûr${surs > 1 ? 's' : ''}), ${nonPl} à placer.${conseil}`;
+    $('#hint').innerHTML = `<span class="pill">${certains} présent${certains > 1 ? 's' : ''}</span><span class="pill">${surs} pas sûr${surs > 1 ? 's' : ''}</span><span class="pill ${nonPl ? 'w' : ''}">${nonPl} à placer</span>${conseil ? `<span class="pill w">${conseil.trim()}</span>` : ''}`;
+    $('#inf').hidden = !avert.length; $('#infn').textContent = avert.length;
+    $('#pop').innerHTML = avert.map(a => `<p>${esc(a)}</p>`).join(''); if(!avert.length) $('#pop').hidden = true;
     $('#plateau').innerHTML = plateau();
   }
   function aleatoire(){
@@ -507,7 +522,7 @@ async function adminEquipes(s){
     try{
       const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: C, fixes, inclurePasSur: inclSurs});
       lst.forEach((x, i) => { if(!(x.n in fixes)){ const t = r.equipes.findIndex(L => L.includes(x.n)); aff[i] = t; } });
-      avert = r.avertissements || []; selI = -1; majPlat();
+      avert = r.avertissements || []; selI = -1; majPlat(); $('#pop').hidden = !avert.length;
       toast('Proposition générée : à toi d’ajuster puis d’enregistrer');
     } finally { b.disabled = false; }
   }
@@ -517,23 +532,34 @@ async function adminEquipes(s){
   function rendre(){
     aff.forEach((v, i) => { if(v >= 2 * C) aff[i] = -1; });
     $('#app').innerHTML = bar(`Équipes · ${fmt(s.date)}`) + `
-      <div class="box"><label class="ck">Terrains
-        <select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === C ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <p class="mut" id="hint"></p><div id="av"></div>
-        <label class="ck"><input type="checkbox" id="ps" ${inclSurs ? 'checked' : ''}>Inclure les pas sûr(e)</label>
-        <label class="ck">Mode
-          <select id="md">${[['aleatoire','Aléatoire'], ['equilibre','Équilibré'], ['competition','Compétition']].map(([k, l]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <div class="acts"><button class="prim ic" id="rnd">${ICO.dice}Générer</button><button class="prim sec" id="vid">Tout remettre à placer</button></div>
-        <p class="mut" style="margin:0;font-size:.88rem">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p></div>
+      <div class="box">
+        <h3 class="bt">Générer une proposition</h3>
+        <div class="cfg">
+          <label class="fld">Terrains<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === C ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="fld">Mode<select id="md">${[['equilibre','Équilibré'], ['competition','Compétition'], ['aleatoire','Aléatoire']].map(([k, l]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        </div>
+        <label class="ck" style="margin-top:12px"><input type="checkbox" id="ps" ${inclSurs ? 'checked' : ''}>Inclure les pas sûr(e)</label>
+        <div class="acts"><button class="prim ic grow" id="rnd">${ICO.dice}Générer</button>
+          <button class="prim sec" id="inf" hidden aria-label="Messages du générateur">⚠ <span id="infn"></span></button></div>
+        <div class="pop" id="pop" hidden></div>
+        <p class="mut sm">Seuls les joueurs « à placer » sont répartis : ceux déjà placés ne bougent pas.</p>
+      </div>
+      <div class="stat" id="hint"></div>
+      <h3 class="sech" style="margin-top:4px">Terrains</h3>
+      <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
       <div id="plateau"></div>
-      <div class="acts"><button class="prim ic" id="sv">Enregistrer</button><button class="prim sec" id="cl">Effacer les équipes</button></div>
-      <p class="mut">Une fois enregistrées, les équipes sont visibles par les joueurs sur la séance.</p>`;
+      <div class="box" style="margin-top:14px">
+        <h3 class="bt">Publication</h3>
+        <div class="acts" style="margin-top:0"><button class="prim ic grow" id="sv">Enregistrer</button><button class="prim sec" id="vid">Tout remettre à placer</button><button class="prim sec" id="cl">Effacer</button></div>
+        <p class="mut sm">Une fois enregistrées, les équipes sont visibles par les joueurs sur la séance.</p>
+      </div>`;
     $('#ret').onclick = adminListe;
     $('#nt').onchange = e => { C = +e.target.value; rendre(); };
     $('#sv').onclick = () => run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); toast('Équipes enregistrées'); adminListe(); });
     $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ?')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); adminListe(); }); };
     $('#ps').onchange = e => { inclSurs = e.target.checked; };
     $('#md').onchange = e => { mode = e.target.value; };
+    $('#inf').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
     $('#rnd').onclick = () => mode === 'aleatoire' ? (avert = [], aleatoire()) : run(generer);
     $('#vid').onclick = () => { aff.fill(-1); selI = -1; majPlat(); };
     const pl = $('#plateau');
@@ -569,6 +595,23 @@ async function adminEquipes(s){
   }
   rendre();
 }
+function gererBloc(s, d){
+  const parts = d.joueurs.filter(j => j.statut).map(j => ({prenom: j.prenom, statut: j.statut}))
+    .concat(d.invites.filter(i => i.statut === 'accepte').map(i => ({prenom: i.prenom + ' (invité)', statut: 'present'})));
+  const pres = d.joueurs.filter(j => j.statut === 'present' || j.statut === 'pas_sur');
+  const autres = d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'match');
+  const LIB2 = {pas_sur: 'pas sûr(e)', absent: 'absent(e)'};
+  const sel = (id, L, lab) => L.length ? `<select id="${id}">${L.map(j => `<option value="${j.id}">${esc(j.prenom)}${lab(j)}</option>`).join('')}</select>` : `<select id="${id}" disabled><option>Personne</option></select>`;
+  const nb = d.joueurs.filter(j => j.statut === 'present').length + parts.filter(p => p.prenom.endsWith('(invité)')).length;
+  return acc('g:' + s.id, 'Gérer les présents', `${nb} présent${nb > 1 ? 's' : ''}`, `
+    ${groupesDe(parts)}
+    <p class="gsub">Annuler une présence</p>
+    <div class="sel">${sel('s1', pres, j => j.statut === 'pas_sur' ? ' (pas sûr(e))' : '')}<button class="prim sec" id="b1" ${pres.length ? '' : 'disabled'}>Annuler</button></div>
+    <p class="gsub">Rendre présent(e)</p>
+    <div class="sel">${sel('s2', autres, j => ` (${LIB2[j.statut] || 'pas répondu'})`)}<button class="prim" id="b2" ${autres.length ? '' : 'disabled'}>Présent</button></div>
+    <p class="gsub">Ajouter un(e) invité(e)</p>
+    <div class="sel"><input id="ninv" maxlength="40" placeholder="Prénom de l’invité(e)" style="flex:1;min-width:0"><button class="prim" id="b3">Ajouter</button></div>`, false);
+}
 async function adminDetail(s){
   let d;
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
@@ -583,10 +626,7 @@ async function adminDetail(s){
       ${s.date >= ajd() && !s.annulee ? `<button class="prim sec ic" id="eqp">${ICO.users}Équipes</button>` : ''}</div></div>
     ${d.invites.length ? `<div class="box"><b>Invités</b>${d.invites.map(i => `<div class="row"><b>${esc(i.prenom)} <small class="mut">via ${esc(i.demandeur)}</small></b>
       <select data-i="${i.id}" aria-label="Décision pour ${esc(i.prenom)}">${opt('attente','En attente',i.statut)}${opt('accepte','Accepté',i.statut)}${opt('refuse','Refusé',i.statut)}</select></div>`).join('')}</div>` : ''}
-    <div class="box"><p class="mut">Réponse du joueur, et case cochée s’il est venu.</p>
-      ${d.joueurs.map(j => `<div class="row"><b>${esc(j.prenom)}${j.apero ? ' 🍻' : ''}</b>
-        <select data-j="${j.id}" aria-label="Réponse de ${esc(j.prenom)}"><option value="">—</option>${ST.map(([k,l]) => opt(k, l, j.statut)).join('')}</select>
-        <label class="ck" style="margin:0"><input type="checkbox" data-v="${j.id}" ${j.venu ? 'checked' : ''}>Venu</label></div>`).join('')}</div>`;
+    ${gererBloc(s, d)}`;
   const A = $('#app');
   const sauver = annulee => run(async () => {
     await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: $('#note').value,
@@ -600,12 +640,19 @@ async function adminDetail(s){
   A.querySelectorAll('select[data-i]').forEach(e => e.onchange = () => run(async () => {
     await rpc('admin_decider_invite', {p_code: code, p_invite: e.dataset.i, p_statut: e.value}); toast('Enregistré');
   }));
-  A.querySelectorAll('select[data-j]').forEach(e => e.onchange = () => run(async () => {
-    await rpc('admin_set_reponse', {p_code: code, p_seance: s.id, p_joueur: e.dataset.j, p_statut: e.value}); toast('Enregistré');
-  }));
-  A.querySelectorAll('input[data-v]').forEach(e => e.onchange = () => run(async () => {
-    await rpc('admin_set_presence', {p_code: code, p_seance: s.id, p_joueur: e.dataset.v, p_venu: e.checked}); toast('Enregistré');
-  }));
+  A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
+  const garder = () => {   // conserve les modifications non enregistrées du haut de l'écran
+    s.note = $('#note').value; s.apero = $('#apero').checked;
+    s.equipes_match = [...A.querySelectorAll('[data-eq]')].filter(c => c.checked).map(c => c.dataset.eq);
+  };
+  const changer = (fn, msg) => run(async () => { garder(); etat.set('g:' + s.id, true); await fn(); toast(msg); await adminDetail(s); });
+  const statut = (id, st) => rpc('admin_set_reponse', {p_code: code, p_seance: s.id, p_joueur: id, p_statut: st});
+  $('#b1').onclick = () => changer(() => statut($('#s1').value, ''), 'Présence annulée');
+  $('#b2').onclick = () => changer(() => statut($('#s2').value, 'present'), 'Marqué(e) présent(e)');
+  $('#b3').onclick = () => {
+    const p = $('#ninv').value.trim(); if(!p) return toast('Entre le prénom de l’invité(e).');
+    changer(() => rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_prenom: p}), 'Invité(e) ajouté(e)');
+  };
 }
 async function adminStats(){
   let d = [];

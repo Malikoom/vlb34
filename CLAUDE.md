@@ -21,7 +21,7 @@ Séances : mardi 12h-14h et jeudi 20h-22h, toujours au même lieu. Coach : Nico.
 Tables : `joueurs` (prenom, equipe Blocklieu/AceCules/null, actif), `profils` (joueur_id, niveau 1-4, genre 1/2, passeur 0/1/2 : CONFIDENTIEL, lu uniquement par l'Edge Function), `seances` (date, debut, fin, annulee, note, apero, equipes_match, composition jsonb), `reponses` (statut present/pas_sur/absent/match, apero_choix oui/non, apero_apporte), `presences` (présence réelle saisie par Nico), `invites` (attente/accepte/refuse), `actus` (titre, texte, url, image, date_evenement, epingle), `reglages`.
 
 Migrations à lancer dans cet ordre dans Supabase > SQL Editor (vérifier lesquelles sont déjà passées) :
-`schema.sql`, `migration_v2.sql`, `migration_v3_actus.sql`, `migration_v4_actus_liens.sql`, `migration_v5_actus_image.sql`, `migration_v6_apero.sql`, `migration_v7_equipes.sql`.
+`schema.sql`, `migration_v2.sql`, `migration_v3_actus.sql`, `migration_v4_actus_liens.sql`, `migration_v5_actus_image.sql`, `migration_v6_apero.sql`, `migration_v7_equipes.sql`, `migration_v8_invites_nico.sql`.
 Quand une migration remplace une fonction RPC, pousser `index.html` seulement après l'avoir lancée.
 Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des profils (niveaux réels) n'est JAMAIS dans le dépôt.
 
@@ -38,7 +38,7 @@ Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des 
 - Accordéons : « Qui vient ? » (groupes avec icône), « Équipes du jour » (terrains visuels, nom du joueur surligné), bloc Apéro (replié une fois répondu).
 - Apéro : coché par Nico par séance ; le joueur répond oui + ce qu'il apporte, ou non ; il ne modifie que sa propre ligne.
 - Invités : un joueur demande (3 max par séance), Nico accepte/refuse ; les acceptés comptent comme présents.
-- Mode Nico : séances à venir puis passées (accordéon), pastille jaune si invités à valider, création des séances sur une période, assiduité, composition des équipes en glisser-déposer (1 terrain le mardi ; 3 le jeudi, 2 s'il y a match) avec remplissage aléatoire équilibré (écart max 1 joueur entre équipes).
+- Mode Nico : accordéon « Gérer les présents » (annuler une présence, rendre présent, ajouter un invité), séances à venir puis passées (accordéon), pastille jaune si invités à valider, création des séances sur une période, assiduité, composition des équipes en glisser-déposer (1 terrain le mardi ; 3 le jeudi, 2 s'il y a match) avec remplissage aléatoire équilibré (écart max 1 joueur entre équipes).
 - Actus : titre, lien, date d'événement, texte, épinglage ; aperçu du lien (titre + image) via Microlink (gratuit, 25 requêtes/jour, bloqué par Facebook/Instagram).
 
 ## Pistes à venir
