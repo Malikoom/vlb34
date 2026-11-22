@@ -438,7 +438,7 @@ async function adminListe(){
     if(cm[s.id]) bd.push('<span class="bd">Équipes faites</span>');
     if(s.nb_venus) bd.push(`<span class="bd">${s.nb_venus} venu${s.nb_venus > 1 ? 's' : ''} saisi${s.nb_venus > 1 ? 's' : ''}</span>`);
     return `<article class="card ${s.annulee ? 'off' : ''} ${jour ? 'today' : ''} ${s.nb_attente ? 'alerte' : ''}">${bloc(s.date)}<div>
-      <div class="hrs">${hh(s.debut)}–${hh(s.fin)}${jour ? '<span class="tag">Aujourd’hui</span>' : ''}</div>
+      <div class="hrs">${hh(s.debut)}–${hh(s.fin)}${jour ? '<span class="tag">Aujourd’hui</span>' : ''}${s.note ? `<span class="msg">${esc(s.note)}</span>` : ''}</div>
       <div class="cnt">${pl(n.present,'présent','présents')}${pl(n.pas_sur,'pas sûr','pas sûrs')}${pl(n.absent,'absent','absents')}${pl(n.match,'match','matchs')}</div>
       ${bd.length ? `<div class="badges">${bd.join('')}</div>` : ''}
       <div class="acts"><button class="prim sec ic" data-d="${s.id}">${ICO.next}Détails</button>${s.date >= j0 && !s.annulee ? `<button class="prim ic" data-e="${s.id}">${ICO.users}Équipes</button>` : ''}</div></div></article>`;
