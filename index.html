@@ -474,7 +474,7 @@ async function adminEquipes(s){
   d.joueurs.filter(j => j.statut === 'pas_sur').forEach(j => lst.push({n: j.prenom, k: 'pas_sur'}));
   d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
   const aff = lst.map(x => compo ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
-  let selI = -1, drag = null, inclSurs = false, mode = 'equilibre', avert = [];
+  let selI = -1, drag = null, inclSurs = false, garder = false, mode = 'equilibre', avert = [];
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
@@ -516,7 +516,7 @@ async function adminEquipes(s){
   }
   async function generer(){
     // Le serveur applique les niveaux (confidentiels) : on garde les joueurs déjà placés et on reçoit des noms.
-    const fixes = {}; lst.forEach((x, i) => { if(placé(i)) fixes[x.n] = aff[i]; });
+    const fixes = {}; if(garder) lst.forEach((x, i) => { if(placé(i)) fixes[x.n] = aff[i]; });
     const b = $('#rnd'); b.disabled = true;
     try{
       const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: C, fixes, inclurePasSur: inclSurs});
@@ -538,10 +538,11 @@ async function adminEquipes(s){
           <label class="fld">Mode<select id="md">${[['equilibre','Équilibré'], ['competition','Compétition'], ['aleatoire','Aléatoire']].map(([k, l]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         </div>
         <label class="ck" style="margin-top:12px"><input type="checkbox" id="ps" ${inclSurs ? 'checked' : ''}>Inclure les pas sûr(e)</label>
+        <label class="ck"><input type="checkbox" id="kp" ${garder ? 'checked' : ''}>Garder les joueurs déjà placés</label>
         <div class="acts"><button class="prim ic grow" id="rnd">${ICO.dice}Générer</button>
           <button class="prim sec" id="inf" hidden aria-label="Messages du générateur">⚠ <span id="infn"></span></button></div>
         <div class="pop" id="pop" hidden></div>
-        <p class="mut sm">Seuls les joueurs « à placer » sont répartis : ceux déjà placés ne bougent pas.</p>
+        <p class="mut sm">Générer répartit tous les joueurs. Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
       </div>
       <div class="stat" id="hint"></div>
       <h3 class="sech" style="margin-top:4px">Terrains</h3>
@@ -559,7 +560,10 @@ async function adminEquipes(s){
     $('#ps').onchange = e => { inclSurs = e.target.checked; };
     $('#md').onchange = e => { mode = e.target.value; };
     $('#inf').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
-    $('#rnd').onclick = () => mode === 'aleatoire' ? (avert = [], aleatoire()) : run(generer);
+    $('#kp').onchange = e => { garder = e.target.checked; };
+    $('#rnd').onclick = () => {
+      if(mode === 'aleatoire'){ avert = []; if(!garder) aff.fill(-1); aleatoire(); } else run(generer);
+    };
     $('#vid').onclick = () => { aff.fill(-1); selI = -1; majPlat(); };
     const pl = $('#plateau');
     pl.onpointerdown = e => {
