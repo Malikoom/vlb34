@@ -27,6 +27,7 @@ h2{font:700 1.4rem/1.1 var(--fd);margin:6px 0 10px}
 .date small{font-size:.78rem;opacity:.85}
 .date strong{font:700 2rem/1 var(--fd);color:var(--yel);margin:2px 0}
 .hrs{font:700 1.3rem/1 var(--fd)}
+.msg{font:600 .9rem/1.2 var(--f);color:var(--mut);margin-left:10px}
 .cnt{margin:6px 0 10px;color:var(--mut);font-size:.9rem;display:flex;flex-wrap:wrap;gap:4px 12px}
 .cnt b{color:var(--txt)}
 button{font:inherit;cursor:pointer}
@@ -364,9 +365,8 @@ function inviteBloc(s){
 }
 function carte(s){
   const n = s.nb || {present:0, pas_sur:0, absent:0, match:0, apero:0};
-  const note = s.note ? `<p class="mut">${esc(s.note)}</p>` : '';
-  const hrs = `<div class="hrs">${hh(s.debut)}–${hh(s.fin)}</div>`;
-  if(s.annulee) return `<article class="card off">${bloc(s.date)}<div>${hrs}<p class="mut">Séance annulée</p>${note}</div></article>`;
+  const hrs = `<div class="hrs">${hh(s.debut)}–${hh(s.fin)}${s.note ? `<span class="msg">${esc(s.note)}</span>` : ''}</div>`;
+  if(s.annulee) return `<article class="card off">${bloc(s.date)}<div>${hrs}<p class="mut">Séance annulée</p></div></article>`;
   const appel = s.mon_match && s.moi !== 'match';
   const btns = ST.map(([k,l]) => `<button class="${k} ${s.moi === k ? 'on' : ''} ${k === 'match' && appel ? 'call' : ''}" data-s="${s.id}" data-k="${k}" aria-pressed="${s.moi === k}">${l}</button>`).join('');
   return `<article class="card">${bloc(s.date)}<div>${hrs}
@@ -376,8 +376,7 @@ function carte(s){
     <div class="full">
       ${acc('q:' + s.id, 'Qui vient ?', resumeQui(s), groupes(s) + inviteBloc(s), false)}
       ${equipesBloc(s)}
-      ${s.apero ? aperoBloc(s) : ''}
-      ${note}</div></article>`;
+      ${s.apero ? aperoBloc(s) : ''}</div></article>`;
 }
 function dessiner(){
   const A = $('#app');
@@ -449,7 +448,7 @@ async function adminListe(){
     + (passe.length ? `<details class="past"><summary>Séances passées (${passe.length})</summary>${passe.map(carteA).join('')}</details>` : '')
     + `<h3 class="sech">Outils</h3>
     <div class="box"><b>Créer les séances</b>
-      <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et note se règlent ensuite séance par séance.</p>
+      <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>
     <button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button>`;
@@ -618,7 +617,7 @@ async function adminDetail(s){
   catch(e){ toast(e.message); return; }
   const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
   $('#app').innerHTML = bar(`${fmt(s.date)} · ${hh(s.debut)}`) + `
-    <div class="box"><input id="note" placeholder="Note (facultatif)" value="${esc(s.note || '')}" style="width:100%">
+    <div class="box"><input id="note" placeholder="Message (facultatif)" aria-label="Message (facultatif)" value="${esc(s.note || '')}" style="width:100%">
       <label class="ck"><input type="checkbox" id="apero" ${s.apero ? 'checked' : ''}>Apéro après la séance</label>
       ${EQ.map(e => `<label class="ck"><input type="checkbox" data-eq="${e}" ${s.equipes_match.includes(e) ? 'checked' : ''}>Match ${e} ce jour-là</label>`).join('')}
       <div class="dates"><button class="prim" id="sav">Enregistrer</button>
