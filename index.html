@@ -654,7 +654,9 @@ async function adminDetail(s){
   $('#b2').onclick = () => changer(() => statut($('#s2').value, 'present'), 'Marqué(e) présent(e)');
   $('#b3').onclick = () => {
     const p = $('#ninv').value.trim(); if(!p) return toast('Entre le prénom de l’invité(e).');
-    changer(() => rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_prenom: p}), 'Invité(e) ajouté(e)');
+    const nico = joueurs.find(j => j.prenom === 'Nico');   // Nico est le demandeur de l'invité
+    if(!nico) return toast('Joueur « Nico » introuvable.');
+    changer(() => rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_demandeur: nico.id, p_prenom: p}), 'Invité(e) ajouté(e)');
   };
 }
 async function adminStats(){
