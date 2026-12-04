@@ -185,11 +185,13 @@ details.autres>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6
 details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .chip.moi{background:var(--yel);color:#14203d}
 .inviter{margin-top:12px}
+.envban{background:var(--yel);color:#14203d;font:700 .85rem/1.2 var(--f);text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0))}
+.envban+header{padding-top:12px}
 </style>
 </head>
 <body>
 <header>
-  <img src="logo.jpg" alt="Logo du club" onerror="this.remove()">
+  <img id="logo" alt="Logo du club" onerror="this.remove()">
   <div><h1>Volley Loisir Beaulieu</h1><p id="who"></p></div>
   <button id="lock" class="lock" aria-label="Mode Nico"></button>
 </header>
@@ -199,17 +201,27 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 </nav>
 <main id="app"><p class="mut">Chargement…</p></main>
 <div id="toast" role="status"></div>
+<script src="config.js"></script>
 <script>
-// ====== À CONFIGURER ======
-const URL_API = 'https://qbrbqvaebopuqspidzyn.supabase.co';
-const CLE     = 'sb_publishable_o_Ck4lJmtVKC40D5ZDSafA_hNkiV49R';   // clé "anon" ou "publishable" (jamais la clé secrète)
+// ====== Configuration : config.js à côté de ce fichier (prod à la racine, preprod dans /preprod/) ======
+const CFG = window.VLB_CONFIG || {};
+const ENV = CFG.env || 'prod';
+const URL_API = CFG.urlApi;   // URL du projet Supabase
+const CLE     = CFG.cle;      // clé "publishable" (jamais la clé secrète)
+const PFX = ENV === 'prod' ? '' : ENV + ':';   // stockage local séparé par environnement (même domaine)
+document.getElementById('logo').src = CFG.logo || 'logo.jpg';
+if(ENV !== 'prod'){
+  document.title = `[${ENV.toUpperCase()}] ${document.title}`;
+  const b = document.createElement('div'); b.className = 'envban'; b.textContent = `${ENV.toUpperCase()} : données de test, rien n'est envoyé au vrai site`;
+  document.body.prepend(b);
+}
 // ==========================
 
 const $ = s => document.querySelector(s);
 const store = {
-  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
-  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
-  del(k){ try{ localStorage.removeItem(k) }catch(e){} }
+  get(k){ try{ return localStorage.getItem(PFX + k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(PFX + k, v) }catch(e){} },
+  del(k){ try{ localStorage.removeItem(PFX + k) }catch(e){} }
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = d => { const s = new Date(d + 'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}); return s[0].toUpperCase() + s.slice(1); };

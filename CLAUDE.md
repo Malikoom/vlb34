@@ -10,8 +10,21 @@ Séances : mardi 12h-14h et jeudi 20h-22h, toujours au même lieu. Coach : Nico.
 - Je suis assez technique pour déboguer : explique brièvement les choix, sans sur-expliquer.
 - Avant de pousser, vérifie la syntaxe JS du `<script>` et, si possible, teste dans un navigateur (surtout le glisser-déposer des équipes, au toucher).
 
+## Environnements (prod / preprod)
+| | Prod | Preprod |
+|---|---|---|
+| Site | https://malikoom.github.io/vlb34/ | https://malikoom.github.io/vlb34/preprod/ |
+| Fichiers | `index.html` + `config.js` | `preprod/index.html` + `preprod/config.js` |
+| Supabase | `qbrbqvaebopuqspidzyn` (VLB34 - Entrainements) | `hnbkwejtrxfraumaktns` (VLB34 - Preprod) |
+
+- `index.html` ne contient plus l'URL ni la clé : il lit `config.js` dans son dossier (`window.VLB_CONFIG`). Hors prod, un bandeau jaune s'affiche et le `localStorage` est préfixé (`preprod:`) pour ne pas mélanger les deux sites (même domaine).
+- **Méthode** : on modifie `preprod/index.html` et on lance le SQL sur la base preprod ; on teste ; après validation de Seb, on lance le même SQL sur la prod PUIS on copie `preprod/index.html` sur `index.html` (`cp preprod/index.html index.html`) et on pousse. Les deux `index.html` doivent rester identiques en dehors d'un chantier en cours.
+- **Edge Function** : déployer d'abord sur la preprod, puis sur la prod.
+- **Données preprod** : copie des vraies données prod (niveaux compris, code admin identique), faite par SQL, jamais via un fichier du dépôt. Rafraîchir la copie si besoin en la refaisant.
+- `keepalive.yml` pingue les deux bases chaque jour (URL et clé lues dans les deux `config.js`) : un projet gratuit se met en pause après 7 jours sans activité.
+
 ## Architecture
-- **Front** : un seul fichier `index.html` (HTML/CSS/JS natif, sans framework), publié sur GitHub Pages : https://malikoom.github.io/vlb34/
+- **Front** : un seul fichier `index.html` (HTML/CSS/JS natif, sans framework), publié sur GitHub Pages : https://malikoom.github.io/vlb34/ (configuration dans `config.js`)
 - **Back** : Supabase (Postgres). Aucune table n'est lisible directement avec la clé publique : RLS activée sans politique. Tout passe par des fonctions SQL `security definer` appelées en RPC (`/rest/v1/rpc/<fonction>`).
 - **Admin ("mode Nico")** : un code partagé stocké dans la table `reglages` (clé `code_admin`), vérifié par `admin_ok()` dans chaque fonction `admin_*`. Un code faux ralentit de 0,7 s. Le cadenas du header bascule le mode Nico.
 - **Identité joueur** : il choisit son prénom (liste avec recherche), mémorisé dans `localStorage`. Ce n'est pas une authentification.
@@ -20,8 +33,8 @@ Séances : mardi 12h-14h et jeudi 20h-22h, toujours au même lieu. Coach : Nico.
 ## Base de données
 Tables : `joueurs` (prenom, equipe Blocklieu/AceCules/null, actif), `profils` (joueur_id, niveau 1-4, genre 1/2, passeur 0/1/2 : CONFIDENTIEL, lu uniquement par l'Edge Function), `seances` (date, debut, fin, annulee, note, apero, equipes_match, composition jsonb), `reponses` (statut present/pas_sur/absent/match, apero_choix oui/non, apero_apporte), `presences` (présence réelle saisie par Nico), `invites` (attente/accepte/refuse), `actus` (titre, texte, url, image, date_evenement, epingle), `reglages`.
 
-Migrations à lancer dans cet ordre dans Supabase > SQL Editor (vérifier lesquelles sont déjà passées) :
-`schema.sql`, `migration_v2.sql`, `migration_v3_actus.sql`, `migration_v4_actus_liens.sql`, `migration_v5_actus_image.sql`, `migration_v6_apero.sql`, `migration_v7_equipes.sql`, `migration_v8_invites_nico.sql`, `migration_v9_assiduite.sql`.
+`schema.sql` (racine) : schéma complet, instantané de la prod du 5 décembre 2026 (inclut v2 à v7 et v9). Pour une base neuve : `schema.sql`, puis `migrations/migration_v8_invites_nico.sql` (pas encore passée en prod), puis les migrations v10 et suivantes.
+Historique des migrations, dans l'ordre : `migration_v2.sql`, `migration_v3_actus.sql`, `migration_v4_actus_liens.sql`, `migration_v5_actus_image.sql`, `migration_v6_apero.sql`, `migration_v7_equipes.sql`, `migration_v8_invites_nico.sql`, `migration_v9_assiduite.sql`.
 Quand une migration remplace une fonction RPC, pousser `index.html` seulement après l'avoir lancée.
 Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des profils (niveaux réels) n'est JAMAIS dans le dépôt.
 

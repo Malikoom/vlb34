@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volley Loisir Beaulieu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#eef1f8;--card:#fff;--txt:#14203d;--mut:#62708e;--bd:#d6dcec;--navy:#173889;--yel:#edc406;--ok:#1d8f4e;--ko:#c93d3d;--mt:#d97b00;--ps:#6a58c9;--ink:#173889;
+  --f:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;--fd:"Barlow Condensed","Arial Narrow",var(--f)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1122;--card:#151e37;--txt:#eef1fa;--mut:#9aa5c4;--bd:#2a3557;--ink:#a9bdff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 var(--f)}
+header{position:relative;background:#173889;color:#fff;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0)) 16px 12px}
+header img{height:48px;width:48px;object-fit:contain;border-radius:50%;background:#fff}
+header h1{margin:0;font:700 clamp(1.3rem,6.2vw,1.6rem)/1 var(--fd);letter-spacing:.02em}
+header p{margin:3px 0 0;font-size:.88rem;opacity:.9}
+header button{background:none;border:0;color:var(--yel);font:inherit;padding:0;text-decoration:underline;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+h2{font:700 1.4rem/1.1 var(--fd);margin:6px 0 10px}
+.card{display:grid;grid-template-columns:62px 1fr;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.off,.box.off{opacity:.55}
+.date{background:#173889;color:#fff;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0;line-height:1}
+.date small{font-size:.78rem;opacity:.85}
+.date strong{font:700 2rem/1 var(--fd);color:var(--yel);margin:2px 0}
+.hrs{font:700 1.3rem/1 var(--fd)}
+.msg{font:600 .9rem/1.2 var(--f);color:var(--mut);margin-left:10px}
+.cnt{margin:6px 0 10px;color:var(--mut);font-size:.9rem;display:flex;flex-wrap:wrap;gap:4px 12px}
+.cnt b{color:var(--txt)}
+button{font:inherit;cursor:pointer}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns button,.apero{padding:11px 4px;border-radius:10px;border:2px solid var(--bd);background:transparent;color:var(--txt);font-weight:600}
+.btns .present.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.btns .pas_sur.on{background:var(--yel);border-color:var(--yel);color:#14203d}
+.btns .absent.on{background:var(--ko);border-color:var(--ko);color:#fff}
+.btns .match.on{background:#173889;border-color:var(--yel);color:var(--yel)}
+.btns .match.call{border-color:var(--yel);background:rgba(237,196,6,.18);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(237,196,6,0)}50%{box-shadow:0 0 0 6px rgba(237,196,6,.85)}}
+@media(prefers-reduced-motion:reduce){.btns .match.call{animation:none;box-shadow:0 0 0 4px var(--yel)}}
+.alert{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--yel);color:#14203d;font-weight:600;font-size:.92rem}
+.apero{width:100%;margin-top:8px;text-align:left;padding:10px 12px}
+.apero.on{background:var(--yel);border-color:var(--yel);color:#14203d}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+details{margin-top:10px;color:var(--mut);font-size:.9rem}
+summary{cursor:pointer;color:var(--ink)}
+details p{margin:6px 0 0}
+.inv{display:flex;gap:8px;margin-top:8px}.inv input{flex:1;min-width:0}
+ul.mes{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem}
+.attente{color:var(--mt)}.accepte{color:var(--ok)}.refuse{color:var(--ko)}
+.mut{color:var(--mut)}
+.lnk{background:none;border:0;color:var(--ink);text-decoration:underline;padding:8px 0}
+.prim{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+.prim.sec{background:transparent;color:var(--ink);border:2px solid var(--bd)}
+input,select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--txt);max-width:100%}
+.list button.p{display:block;width:100%;text-align:left;padding:12px;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--txt)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row b{flex:1}.row small{font-weight:400}
+label.ck{display:flex;align-items:center;gap:6px;margin:6px 0}
+input[type=checkbox]{width:20px;height:20px}
+.dates{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:#14203d;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90%;z-index:9}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--bd)}td:last-child,th:last-child{text-align:right}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#173889;z-index:6}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;background:#173889;border-bottom:4px solid var(--yel)}
+.tabs button{flex:1;background:none;border:0;color:#fff;opacity:.75;padding:12px 4px 10px;font:700 1.1rem/1 var(--fd);letter-spacing:.04em;text-transform:uppercase}
+.tabs button.on{opacity:1;color:var(--yel);background:rgba(255,255,255,.12)}
+.tabs button.new::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yel);margin-left:6px;vertical-align:super}
+textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--txt);width:100%;margin:8px 0;resize:vertical}
+.actu h3{font:700 1.35rem/1.1 var(--fd);margin:4px 0 6px}
+.actu p{margin:0;white-space:pre-wrap;word-break:break-word}
+.actu.pin{border-left:5px solid var(--yel)}
+.actu a{color:var(--ink)}
+.actu .evt{font-weight:600;margin:0 0 6px}
+.actu.past{opacity:.6}
+.thumb{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px;background:var(--bd)}
+#pv img{display:block;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:8px}
+a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-width:100%;overflow-wrap:anywhere}
+.full{grid-column:1/-1}
+.part h4{font:700 1.05rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;margin:6px 0 8px;color:var(--mut)}
+.grp{display:grid;gap:8px}
+.gr{position:relative;display:grid;grid-template-columns:48px 1fr;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.gi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0;color:#fff}
+.gi b{font:700 1.3rem/1 var(--fd)}
+.gi small{font-weight:600;font-size:.78rem;opacity:.9}
+.gr.ok .gi{background:var(--ok)}.gr.ps .gi{background:var(--yel);color:#14203d}.gr.ko .gi{background:var(--ko)}.gr.mt .gi{background:#173889;color:var(--yel)}
+.gr ul{list-style:none;margin:0;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;font-size:.95rem}
+.gr{border-width:2px}
+.gr.ok{border-color:var(--ok);background:rgba(29,143,78,.08)}
+.gr.ps{border-color:var(--yel);background:rgba(237,196,6,.12)}
+.gr.mt{border-color:#173889;background:rgba(23,56,137,.08)}
+.gr.ko{border-color:var(--ko);background:rgba(201,61,61,.07)}
+.gr.mute{opacity:.7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.aperobox{margin-top:14px;border-radius:14px;overflow:hidden;border:2px solid var(--yel)}
+.ban{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;color:#14203d;font:700 1.35rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;background:repeating-linear-gradient(-45deg,#edc406 0 14px,#f7d93f 14px 28px)}
+.apbody{padding:12px}.apbody p{margin:0}
+.ap2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ap2 button{padding:11px 4px;border-radius:10px;border:2px solid var(--bd);background:transparent;color:var(--txt);font-weight:600}
+.ap2 .oui{background:var(--yel);border-color:var(--yel);color:#14203d}
+.apf{display:flex;gap:8px;margin-top:10px}.apf[hidden]{display:none}.apf input{flex:1;min-width:0}
+.al{list-style:none;margin:0;padding:0}
+.al li{display:grid;grid-template-columns:minmax(0,40%) 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd)}
+.al li:last-child{border-bottom:0}
+.al .nm{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.al li span.ap{color:var(--mut);overflow-wrap:anywhere}
+.al li.mine{background:rgba(237,196,6,.14);border-radius:8px;padding-left:6px;padding-right:6px}
+.al li.mine input{width:100%;padding:7px 9px}
+.al .x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:transparent;color:var(--ko);font-weight:700;padding:0;line-height:1}
+.lock{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:var(--yel);display:grid;place-items:center;padding:0}
+.tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ic{display:inline-flex;align-items:center;gap:6px}
+.sech{font:700 1.05rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:16px 0 8px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bd{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:.82rem;font-weight:600;border:1px solid var(--bd);color:var(--mut)}
+.bd svg{width:15px;height:15px}
+.bd.inv{background:var(--yel);border-color:var(--yel);color:#14203d}
+.card.alerte{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
+.card.today{border-left:5px solid var(--yel)}
+.tag{background:var(--yel);color:#14203d;border-radius:6px;padding:2px 7px;font:700 .75rem/1 var(--f);text-transform:uppercase;vertical-align:middle;margin-left:8px;letter-spacing:.03em}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bt{margin:0 0 12px;font:700 1.05rem/1 var(--fd);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:.85rem;color:var(--mut)}
+.fld select,.sel select{width:100%}
+.sm{font-size:.85rem;margin:10px 0 0}
+.grow{flex:1}
+.stat{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.pill{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:.85rem;font-weight:600}
+.pill.w{background:var(--yel);color:#14203d;border-color:transparent}
+.pop{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--yel);color:#14203d;font-size:.9rem}
+.pop p{margin:0 0 4px}.pop p:last-child{margin:0}
+.sel{display:flex;gap:8px;margin-top:8px}.sel select{flex:1;min-width:0}
+.gsub{margin:16px 0 4px;font-weight:700}
+.stt{width:100%;border-collapse:collapse}.stt td,.stt th{padding:6px 4px;text-align:center;border-bottom:1px solid var(--bd)}.stt td:first-child,.stt th:first-child{text-align:left}
+.srt{background:none;border:0;font:700 .95rem var(--f);color:var(--mut);padding:4px;cursor:pointer}.srt.on{color:var(--ink,inherit);text-decoration:underline}
+.acts .prim{padding:8px 12px}
+details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10px 0}
+.eq{margin-bottom:12px}
+.eq h4{font:700 1.05rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;margin:6px 0 8px;color:var(--mut)}
+.ter{border:1px solid var(--bd);border-radius:12px;margin-top:8px;overflow:hidden;background:var(--card)}
+.ter>b{display:block;background:#173889;color:var(--yel);font:700 1rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;padding:7px 12px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:8px 12px;align-items:start}
+.vs i{font:700 .9rem/1 var(--fd);color:var(--mut);align-self:center;font-style:normal}
+.vs ul{list-style:none;margin:0;padding:0;font-size:.92rem;min-height:1.3em}
+.vs li.me{font-weight:700;color:var(--ink)}
+.sz{font-size:.8rem;font-weight:700;margin-bottom:4px}.sz.ok{color:var(--ok)}.sz.warn{color:var(--mt)}
+.court{margin-top:10px;border-radius:12px;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--bd)}
+.court>.ch{background:#173889;color:var(--yel);font:700 1rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;padding:7px 12px}
+.cb{display:grid;grid-template-columns:1fr 8px 1fr;background:#2f5fc4}
+.net{width:8px;background:repeating-linear-gradient(0deg,#fff 0 6px,rgba(255,255,255,.35) 6px 10px);box-shadow:0 0 6px rgba(0,0,0,.4)}
+.zone{position:relative;min-height:176px;padding:8px;min-width:0;transition:box-shadow .12s}
+.zone.st{min-height:110px}
+.cb .zone.g{background:linear-gradient(90deg,transparent calc(66% - 1px),rgba(255,255,255,.4) calc(66% - 1px),rgba(255,255,255,.4) 66%,transparent 66%)}
+.cb .zone.d{background:linear-gradient(90deg,transparent calc(33% - 1px),rgba(255,255,255,.4) calc(33% - 1px),rgba(255,255,255,.4) 33%,transparent 33%)}
+.zone.over{box-shadow:inset 0 0 0 3px var(--yel)}
+.zl{display:flex;align-items:center;gap:6px;margin-bottom:6px;color:#fff;font:700 .95rem/1 var(--fd);letter-spacing:.04em}
+.cb .zone.d .zl{justify-content:flex-end}
+.zl b{font:700 .78rem/1 var(--f);padding:2px 7px;border-radius:999px;background:#fff}
+.zl b.ok{color:var(--ok)}.zl b.warn{color:var(--mt)}
+.zc{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:5px}
+.chip{display:inline-block;max-width:100%;background:#fff;color:#14203d;border-radius:999px;padding:5px 11px;font-size:.88rem;font-weight:600;overflow-wrap:anywhere;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.chip.k-pas_sur{box-shadow:0 0 0 2px var(--yel)}
+.chip.k-none,.chip.k-absent,.chip.k-match{box-shadow:0 0 0 1px #8a93ab;opacity:.85}
+.chip.sel{box-shadow:0 0 0 3px var(--yel),0 2px 6px rgba(0,0,0,.4);opacity:1}
+.chip.dragging{opacity:.3}
+.chip.ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-140%);box-shadow:0 8px 18px rgba(0,0,0,.45);opacity:1}
+.zone.st .chip{cursor:default;touch-action:auto}
+.zone.pool{border:2px dashed var(--bd);border-radius:12px;min-height:56px;background:var(--card);margin-top:6px}
+details.autres{margin-top:10px}
+details.autres>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6px 0}
+.acc{margin-top:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card);overflow:hidden;color:var(--txt);font-size:1rem}
+.acc>summary{display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;list-style:none;font:700 1.05rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;color:var(--txt)}
+.acc>summary::-webkit-details-marker,.ban.sum::-webkit-details-marker{display:none}
+.acc>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 0}
+.acc[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.acc .sm{margin-left:auto;font:600 .85rem var(--f);letter-spacing:0;text-transform:none;color:var(--mut)}
+.accb{padding:0 12px 12px}
+.aperobox details{margin:0;color:inherit;font-size:inherit}
+.ban.sum{position:relative;flex-direction:column;gap:4px;cursor:pointer;list-style:none;padding-right:34px}
+.ban.sum small{font:600 .78rem var(--f);letter-spacing:0;text-transform:none}
+.ban.sum::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid #14203d;border-bottom:2px solid #14203d;transform:rotate(45deg)}
+details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
+.chip.moi{background:var(--yel);color:#14203d}
+.inviter{margin-top:12px}
+.envban{background:var(--yel);color:#14203d;font:700 .85rem/1.2 var(--f);text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0))}
+.envban+header{padding-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" alt="Logo du club" onerror="this.remove()">
+  <div><h1>Volley Loisir Beaulieu</h1><p id="who"></p></div>
+  <button id="lock" class="lock" aria-label="Mode Nico"></button>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-t="entr" class="on" aria-selected="true">Entraînements</button>
+  <button role="tab" data-t="actus" aria-selected="false">Actus</button>
+</nav>
+<main id="app"><p class="mut">Chargement…</p></main>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script>
+// ====== Configuration : config.js à côté de ce fichier (prod à la racine, preprod dans /preprod/) ======
+const CFG = window.VLB_CONFIG || {};
+const ENV = CFG.env || 'prod';
+const URL_API = CFG.urlApi;   // URL du projet Supabase
+const CLE     = CFG.cle;      // clé "publishable" (jamais la clé secrète)
+const PFX = ENV === 'prod' ? '' : ENV + ':';   // stockage local séparé par environnement (même domaine)
+document.getElementById('logo').src = CFG.logo || 'logo.jpg';
+if(ENV !== 'prod'){
+  document.title = `[${ENV.toUpperCase()}] ${document.title}`;
+  const b = document.createElement('div'); b.className = 'envban'; b.textContent = `${ENV.toUpperCase()} : données de test, rien n'est envoyé au vrai site`;
+  document.body.prepend(b);
+}
+// ==========================
+
+const $ = s => document.querySelector(s);
+const store = {
+  get(k){ try{ return localStorage.getItem(PFX + k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(PFX + k, v) }catch(e){} },
+  del(k){ try{ localStorage.removeItem(PFX + k) }catch(e){} }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = d => { const s = new Date(d + 'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}); return s[0].toUpperCase() + s.slice(1); };
+const hh = t => t.replace(':','h').replace(/h00$/,'h');
+const pl = (n, s, p) => `<span><b>${n}</b> ${n > 1 ? p : s}</span>`;
+const bloc = d => { const x = new Date(d + 'T12:00:00'), f = o => x.toLocaleDateString('fr-FR', o);
+  return `<div class="date"><small>${f({weekday:'short'})}</small><strong>${x.getDate()}</strong><small>${f({month:'short'})}</small></div>`; };
+const ST = [['present','Présent'],['pas_sur','Pas sûr(e)'],['absent','Absent'],['match','Match']];
+const EQ = ['Blocklieu','AceCules'];
+const LIB = {attente:'en attente', accepte:'accepté', refuse:'refusé'};
+const ajd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };   // date locale AAAA-MM-JJ
+const svg = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const etat = new Map();   // état ouvert/fermé des accordéons, conservé entre deux affichages
+const acc = (key, titre, resume, corps, defOpen) => `<details class="acc" data-acc="${key}" ${(etat.has(key) ? etat.get(key) : defOpen) ? 'open' : ''}><summary><span>${titre}</span><span class="sm">${resume}</span></summary><div class="accb">${corps}</div></details>`;
+const ICO = {
+  dice: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  unlock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
+  back: svg('<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>'),
+  out: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'),
+  next: svg('<polyline points="9 18 15 12 9 6"/>'),
+  userplus: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/>'),
+  users: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>')
+};
+function majLock(){ const b = $('#lock'); b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode Nico' : 'Entrer en mode Nico'); }
+
+let joueurs = [], moi = null, seances = [], code = null, modeNico = false;
+
+async function rpc(fn, args){
+  const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, {
+    method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(args || {})
+  });
+  const j = await r.json().catch(() => null);
+  if(!r.ok) throw new Error((j && j.message) || 'Erreur réseau');
+  return j;
+}
+async function edge(body){
+  const r = await fetch(`${URL_API}/functions/v1/equipes`, {
+    method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => null);
+  if(!r.ok) throw new Error((j && (j.erreur || j.message)) || 'Erreur réseau');
+  return j;
+}
+function toast(m){ const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3000); }
+async function run(f){ try{ await f() }catch(e){ toast(e.message) } }
+
+async function init(){
+  try{ joueurs = await rpc('liste_joueurs'); }
+  catch(e){ $('#app').innerHTML = `<div class="box">Impossible de charger les données : ${esc(e.message)}</div>`; return; }
+  moi = store.get('moi');
+  if(!joueurs.some(j => j.id === moi)) moi = null;
+  code = store.get('code');
+  majLock(); $('#lock').onclick = basculerNico;
+  moi ? charger() : choisir();
+  chargerActus();
+}
+
+// ---------- Choix du prénom ----------
+function choisir(){
+  $('#who').textContent = '';
+  $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2><p class="mut">Ton choix est mémorisé sur cet appareil.</p>
+    <input id="q" type="search" placeholder="Rechercher ton prénom" autocomplete="off" style="width:100%">
+    <div class="list" id="liste"></div></div>`;
+  const draw = () => {
+    const q = $('#q').value.trim().toLowerCase();
+    $('#liste').innerHTML = joueurs.filter(j => j.prenom.toLowerCase().includes(q))
+      .map(j => `<button class="p" data-id="${j.id}">${esc(j.prenom)}</button>`).join('') || '<p class="mut">Aucun résultat.</p>';
+  };
+  $('#q').oninput = draw; draw();
+  $('#liste').onclick = e => { const id = e.target.dataset.id; if(id){ moi = id; store.set('moi', id); charger(); } };
+}
+
+// ---------- Vue joueur ----------
+async function maj(){
+  const [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({}))]);
+  seances = l; seances.forEach(s => s.compo = cm[s.id] || null); dessiner();
+}
+setInterval(() => {
+  const a = document.activeElement;
+  if(!moi || modeNico || document.hidden || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
+  if(ongletActif() !== 'entr' || !seances.some(enCours)) return;
+  maj().catch(() => {});
+}, 30000);
+async function charger(){
+  const p = joueurs.find(j => j.id === moi);
+  $('#who').innerHTML = `Salut ${esc(p.prenom)} · <button id="chg">changer</button>`;
+  $('#chg').onclick = () => { store.del('moi'); moi = null; choisir(); };
+  await run(maj);
+}
+const GR = [['present','✓','ok','Présents'], ['pas_sur','?','ps','Pas sûr(e)'], ['match','M','mt','Match'], ['absent','✕','ko','Absents']];
+const groupes = s => groupesDe(s.participants);
+function groupesDe(parts){
+  const g = GR.map(([k,c,cl,l]) => ({k, c, cl, l, L: parts.filter(p => p.statut === k)})).filter(x => x.L.length);
+  if(!g.length) return '<p class="mut">Personne n’a encore répondu.</p>';
+  return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${esc(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+}
+const NOM = t => String.fromCharCode(65 + t);   // équipes A, B, C, D, E, F
+function terrainsHtml(eq, C, me){
+  let h = '';
+  for(let t = 0; t < C; t++){
+    const a = eq[2*t] || [], b = eq[2*t + 1] || [];
+    if(!a.length && !b.length) continue;
+    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => `<span class="chip ${n === me ? 'moi' : ''}">${esc(n)}</span>`).join('')}</div></div>`;
+    h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${z(a, 'g', NOM(2 * t))}<div class="net" title="Filet"></div>${z(b, 'd', NOM(2 * t + 1))}</div></div>`;
+  }
+  return h;
+}
+const resumeQui = s => { const c = k => s.participants.filter(p => p.statut === k).length; return `${c('present')} ✓ · ${c('pas_sur')} ? · ${c('match')} M · ${c('absent')} ✕`; };
+// Date et minutes à Paris (même règle que le serveur)
+function parisMaintenant(){
+  const p = Object.fromEntries(new Intl.DateTimeFormat('fr-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  return {date: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute};
+}
+const minutes = h => { const [a, b] = h.split(':'); return +a * 60 + +b; };
+const enCours = s => { const n = parisMaintenant(); return s.date === n.date && n.min >= minutes(s.debut) && n.min < minutes(s.fin); };
+function equipesBloc(s){
+  if(!s.compo || !s.compo.equipes){
+    // Pas d'équipes : un joueur « Présent » peut les générer une fois la séance commencée
+    if(s.moi !== 'present' || s.annulee || !enCours(s)) return '';
+    return `<section class="box"><p class="mut" style="margin:0 0 8px">Les équipes n’ont pas encore été composées.</p>
+      <button class="prim" data-gen="${s.id}">Générer les équipes</button></section>`;
+  }
+  const me = (joueurs.find(j => j.id === moi) || {}).prenom;
+  let h = terrainsHtml(s.compo.equipes, s.compo.terrains, me);
+  if(!h) return '';
+  if(s.compo.remplacants && s.compo.remplacants.length) h += `<p class="mut">Remplaçants : ${s.compo.remplacants.map(esc).join(', ')}</p>`;
+  if(s.compo.auto) h += '<p class="mut"><i>Équipes générées automatiquement</i></p>';
+  return acc('e:' + s.id, 'Équipes du jour', '', h, false);
+}
+function aperoBloc(s){
+  const L = s.apero_liste;
+  let corps;
+  if(!s.moi_apero){
+    corps = `<p>Tu restes pour l’apéro ?</p>
+      <div class="ap2"><button class="oui" data-ao="${s.id}">🍻 Je reste</button><button data-an="${s.id}">Pas cette fois</button></div>
+      <div class="apf" hidden><input maxlength="80" placeholder="Tu apportes quoi ? (facultatif)"><button class="prim" data-av="${s.id}">Valider</button></div>`;
+  } else {
+    corps = (L.length ? `<ul class="al">${L.map(x => x.id === moi
+        ? `<li class="mine"><div class="nm">${esc(x.prenom)}<button class="x" data-ad="${s.id}" aria-label="Me désinscrire de l’apéro" title="Me désinscrire">✕</button></div><input data-ap="${s.id}" value="${esc(x.apporte || '')}" maxlength="80" placeholder="Ce que tu apportes" aria-label="Ce que tu apportes"></li>`
+        : `<li><div class="nm">${esc(x.prenom)}</div><span class="ap">${x.apporte ? esc(x.apporte) : '<i>à définir</i>'}</span></li>`).join('')}</ul>`
+      : '<p class="mut">Personne pour l’instant.</p>')
+      + (s.moi_apero === 'non' ? `<p class="mut" style="margin-top:8px">Tu as répondu non. <button class="lnk" data-ar="${s.id}">Finalement, je viens</button></p>` : '');
+  }
+  if(!s.moi_apero) return `<section class="aperobox"><div class="ban"><span aria-hidden="true">🍻</span>Apéro après la séance<span aria-hidden="true">🎉</span></div><div class="apbody">${corps}</div></section>`;
+  const key = 'a:' + s.id, nb = L.length;
+  return `<section class="aperobox"><details data-acc="${key}" ${etat.get(key) ? 'open' : ''}><summary class="ban sum"><span>🍻 Apéro après la séance 🎉</span><small>${nb} partant${nb > 1 ? 's' : ''} · ${s.moi_apero === 'oui' ? 'tu viens' : 'tu ne viens pas'}</small></summary><div class="apbody">${corps}</div></details></section>`;
+}
+function inviteBloc(s){
+  const mes = s.mes_invites.length ? `<ul class="mes">${s.mes_invites.map(i => `<li>${esc(i.prenom)} : <span class="${i.statut}">${LIB[i.statut]}</span></li>`).join('')}</ul>` : '';
+  return `<details class="inviter"><summary>Demander d’inviter quelqu’un</summary>
+    <div class="inv"><input placeholder="Prénom de l’invité" maxlength="40"><button class="prim" data-inv="${s.id}">Envoyer</button></div></details>${mes}`;
+}
+function carte(s){
+  const n = s.nb || {present:0, pas_sur:0, absent:0, match:0, apero:0};
+  const hrs = `<div class="hrs">${hh(s.debut)}–${hh(s.fin)}${s.note ? `<span class="msg">${esc(s.note)}</span>` : ''}</div>`;
+  if(s.annulee) return `<article class="card off">${bloc(s.date)}<div>${hrs}<p class="mut">Séance annulée</p></div></article>`;
+  const appel = s.mon_match && s.moi !== 'match';
+  const btns = ST.map(([k,l]) => `<button class="${k} ${s.moi === k ? 'on' : ''} ${k === 'match' && appel ? 'call' : ''}" data-s="${s.id}" data-k="${k}" aria-pressed="${s.moi === k}">${l}</button>`).join('');
+  return `<article class="card">${bloc(s.date)}<div>${hrs}
+    <div class="cnt">${pl(n.present,'présent','présents')}${pl(n.pas_sur,'pas sûr','pas sûrs')}${pl(n.absent,'absent','absents')}${pl(n.match,'match','matchs')}${s.nb_invites ? pl(s.nb_invites,'invité','invités') : ''}</div>
+    ${appel ? '<p class="alert">Tu as un match ce jour-là : pense à répondre « Match ».</p>' : ''}
+    <div class="btns">${btns}</div></div>
+    <div class="full">
+      ${acc('q:' + s.id, 'Qui vient ?', resumeQui(s), groupes(s) + inviteBloc(s), false)}
+      ${equipesBloc(s)}
+      ${s.apero ? aperoBloc(s) : ''}</div></article>`;
+}
+function dessiner(){
+  const A = $('#app');
+  A.innerHTML = (seances.length ? seances.map(carte).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
+  A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
+  const act = (sel, f) => A.querySelectorAll(sel).forEach(b => b.onclick = () => f(b));
+  const ap = (id, choix, apporte) => run(async () => {
+    if(choix) etat.set('a:' + id, true);   // reste ouvert après la réponse
+    await rpc('repondre_apero', {p_seance: id, p_joueur: moi, p_choix: choix, p_apporte: apporte || null}); await maj();
+  });
+  act('button[data-k]', b => {
+    const s = seances.find(x => x.id === b.dataset.s);
+    run(async () => { await rpc('repondre', {p_seance: s.id, p_joueur: moi, p_statut: s.moi === b.dataset.k ? '' : b.dataset.k}); await maj(); });
+  });
+  act('[data-gen]', b => {
+    if(!confirm('Générer les équipes maintenant ? Le résultat sera définitif (seul Nico pourra le modifier).')) return;
+    run(async () => { b.disabled = true; etat.set('e:' + b.dataset.gen, true); const r = await edge({action: 'auto', seance: b.dataset.gen, joueur: moi}); toast(r.deja ? 'Les équipes existaient déjà' : 'Équipes générées'); await maj(); });
+  });
+  act('[data-ao]', b => { const f = b.closest('.aperobox').querySelector('.apf'); f.hidden = false; f.querySelector('input').focus(); });
+  act('[data-an]', b => ap(b.dataset.an, 'non'));
+  act('[data-av]', b => ap(b.dataset.av, 'oui', b.previousElementSibling.value.trim()));
+  act('[data-ad]', b => ap(b.dataset.ad, 'non'));
+  act('[data-ar]', b => ap(b.dataset.ar, ''));
+  A.querySelectorAll('[data-ap]').forEach(i => i.onchange = () => ap(i.dataset.ap, 'oui', i.value.trim()));
+  act('[data-inv]', b => {
+    const p = b.previousElementSibling.value.trim();
+    if(!p) return toast('Entre le prénom de ton invité.');
+    run(async () => { await rpc('demander_invite', {p_seance: b.dataset.inv, p_joueur: moi, p_prenom: p}); toast('Demande envoyée à Nico'); await maj(); });
+  });
+}
+
+// ---------- Mode Nico ----------
+async function demanderCode(){
+  if(code){ try{ await rpc('admin_verifier', {p_code: code}); return true; }catch(e){ code = null; store.del('code'); } }
+  const c = prompt('Code Nico :'); if(!c) return false;
+  try{ await rpc('admin_verifier', {p_code: c}); code = c; store.set('code', c); return true; }
+  catch(e){ toast(e.message); return false; }
+}
+function ongletActif(){ return document.querySelector('.tabs .on').dataset.t; }
+async function basculerNico(){
+  if(modeNico){ modeNico = false; majLock(); ongletActif() === 'actus' ? pageActus() : charger(); return; }
+  if(!await demanderCode()) return;
+  modeNico = true; majLock();
+  ongletActif() === 'actus' ? pageActus() : adminListe();
+}
+const bar = (t, racine) => racine ? `<h2>${t}</h2>` : `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
+async function adminListe(){
+  let l, cm;
+  try{ [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({}))]); }
+  catch(e){ toast(e.message); return; }
+  const j0 = ajd();
+  const futur = l.filter(s => s.date >= j0), passe = l.filter(s => s.date < j0).reverse();
+  const carteA = s => {
+    const n = s.nb || {present:0, pas_sur:0, absent:0, match:0}, jour = s.date === j0, bd = [];
+    if(s.nb_attente) bd.push(`<span class="bd inv">${ICO.userplus}${s.nb_attente} invité${s.nb_attente > 1 ? 's' : ''} à valider</span>`);
+    if(s.annulee) bd.push('<span class="bd">Annulée</span>');
+    if(s.apero) bd.push('<span class="bd">🍻 Apéro</span>');
+    if(s.equipes_match.length) bd.push(`<span class="bd">Match : ${s.equipes_match.join(', ')}</span>`);
+    if(cm[s.id]) bd.push('<span class="bd">Équipes faites</span>');
+    return `<article class="card ${s.annulee ? 'off' : ''} ${jour ? 'today' : ''} ${s.nb_attente ? 'alerte' : ''}">${bloc(s.date)}<div>
+      <div class="hrs">${hh(s.debut)}–${hh(s.fin)}${jour ? '<span class="tag">Aujourd’hui</span>' : ''}${s.note ? `<span class="msg">${esc(s.note)}</span>` : ''}</div>
+      <div class="cnt">${pl(n.present,'présent','présents')}${pl(n.pas_sur,'pas sûr','pas sûrs')}${pl(n.absent,'absent','absents')}${pl(n.match,'match','matchs')}</div>
+      ${bd.length ? `<div class="badges">${bd.join('')}</div>` : ''}
+      <div class="acts"><button class="prim sec ic" data-d="${s.id}">${ICO.next}Détails</button>${s.date >= j0 && !s.annulee ? `<button class="prim ic" data-e="${s.id}">${ICO.users}Équipes</button>` : ''}</div></div></article>`;
+  };
+  $('#app').innerHTML = bar('Mode Nico', true)
+    + '<h3 class="sech">À venir</h3>' + (futur.length ? futur.map(carteA).join('') : '<div class="box mut">Aucune séance à venir.</div>')
+    + (passe.length ? `<details class="past"><summary>Séances passées (${passe.length})</summary>${passe.map(carteA).join('')}</details>` : '')
+    + `<h3 class="sech">Outils</h3>
+    <div class="box"><b>Créer les séances</b>
+      <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
+      <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
+      <button class="prim" id="gen">Créer les séances</button></div>
+    <button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button>`;
+  $('#st').onclick = adminStats;
+  $('#gen').onclick = () => run(async () => {
+    const du = $('#du').value, au = $('#au').value;
+    if(!du || !au) throw new Error('Choisis deux dates.');
+    const n = await rpc('admin_creer_seances', {p_code: code, p_du: du, p_au: au});
+    toast(`${n} séance(s) créée(s)`); adminListe();
+  });
+  $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => adminDetail(l.find(s => s.id === b.dataset.d)));
+  $('#app').querySelectorAll('[data-e]').forEach(b => b.onclick = () => adminEquipes(l.find(s => s.id === b.dataset.e)));
+}
+async function adminEquipes(s){
+  let d, cm;
+  try{ [d, cm] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({}))]); }
+  catch(e){ toast(e.message); return; }
+  const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
+  let C = compo ? compo.terrains : (jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3));   // mardi 1 ; jeudi 3, ou 2 s'il y a match
+  const lst = [];
+  d.joueurs.filter(j => j.statut === 'present').forEach(j => lst.push({n: j.prenom, k: 'present'}));
+  d.invites.filter(i => i.statut === 'accepte').forEach(i => lst.push({n: i.prenom + ' (invité)', k: 'present'}));
+  d.joueurs.filter(j => j.statut === 'pas_sur').forEach(j => lst.push({n: j.prenom, k: 'pas_sur'}));
+  d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
+  const aff = lst.map(x => compo ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
+  let selI = -1, drag = null, inclSurs = false, garder = false, mode = 'equilibre', avert = [];
+  const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
+  const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
+  const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
+  const chip = i => `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}">${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}</div>`;
+  const zone = (t, cls) => {
+    const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6;
+    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(chip).join('')}</div></div>`;
+  };
+  function plateau(){
+    let h = '';
+    for(let k = 0; k < C; k++) h += `<div class="court"><div class="ch">Terrain ${k + 1}</div><div class="cb">${zone(2 * k, 'g')}<div class="net" title="Filet"></div>${zone(2 * k + 1, 'd')}</div></div>`;
+    const libres = lst.map((x, i) => i).filter(i => !placé(i));
+    const hauts = libres.filter(i => lst[i].k === 'present' || lst[i].k === 'pas_sur'), bas = libres.filter(i => !hauts.includes(i));
+    h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(chip).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
+    if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(chip).join('')}</div></div></details>`;
+    return h;
+  }
+  function majPlat(){
+    const nonPl = lst.filter((x, i) => x.k === 'present' && !placé(i)).length, moy = certains / (2 * C);
+    const conseil = !certains ? '' : moy < 4 ? ` Peu de joueurs pour ${C} terrain${C > 1 ? 's' : ''} (environ ${moy.toFixed(1)} par équipe).` : moy > 6 ? ` Beaucoup de joueurs pour ${C} terrain${C > 1 ? 's' : ''} (environ ${moy.toFixed(1)} par équipe).` : '';
+    $('#hint').innerHTML = `<span class="pill">${certains} présent${certains > 1 ? 's' : ''}</span><span class="pill">${surs} pas sûr${surs > 1 ? 's' : ''}</span><span class="pill ${nonPl ? 'w' : ''}">${nonPl} à placer</span>${conseil ? `<span class="pill w">${conseil.trim()}</span>` : ''}`;
+    $('#inf').hidden = !avert.length; $('#infn').textContent = avert.length;
+    $('#pop').innerHTML = avert.map(a => `<p>${esc(a)}</p>`).join(''); if(!avert.length) $('#pop').hidden = true;
+    $('#plateau').innerHTML = plateau();
+  }
+  function aleatoire(){
+    // Place les joueurs non placés, un par un, dans l'équipe la moins remplie (au hasard en cas d'égalité) :
+    // l'écart entre deux équipes ne dépasse jamais 1 joueur.
+    const cnt = Array(2 * C).fill(0);
+    lst.forEach((x, i) => { if(placé(i)) cnt[aff[i]]++; });
+    const cand = lst.map((x, i) => i).filter(i => !placé(i) && (lst[i].k === 'present' || (inclSurs && lst[i].k === 'pas_sur')));
+    if(!cand.length){ toast('Personne à placer.'); return; }
+    for(let k = cand.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [cand[k], cand[j]] = [cand[j], cand[k]]; }
+    cand.forEach(i => {
+      const m = Math.min(...cnt), ts = cnt.map((c, t) => c === m ? t : -1).filter(t => t >= 0);
+      const t = ts[Math.floor(Math.random() * ts.length)]; aff[i] = t; cnt[t]++;
+    });
+    selI = -1; majPlat(); toast(`${cand.length} joueur${cand.length > 1 ? 's' : ''} placé${cand.length > 1 ? 's' : ''}`);
+  }
+  async function generer(){
+    // Le serveur applique les niveaux (confidentiels) : on garde les joueurs déjà placés et on reçoit des noms.
+    const fixes = {}; if(garder) lst.forEach((x, i) => { if(placé(i)) fixes[x.n] = aff[i]; });
+    const b = $('#rnd'); b.disabled = true;
+    try{
+      const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: C, fixes, inclurePasSur: inclSurs});
+      lst.forEach((x, i) => { if(!(x.n in fixes)){ const t = r.equipes.findIndex(L => L.includes(x.n)); aff[i] = t; } });
+      avert = r.avertissements || []; selI = -1; majPlat(); $('#pop').hidden = !avert.length;
+      toast('Proposition générée : à toi d’ajuster puis d’enregistrer');
+    } finally { b.disabled = false; }
+  }
+  const zoneSous = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.zone:not(.st)'); };
+  const surligner = z => { document.querySelectorAll('.zone.over').forEach(e => e.classList.remove('over')); if(z) z.classList.add('over'); };
+  const finDrag = () => { if(drag && drag.ghost) drag.ghost.remove(); surligner(null); drag = null; };
+  function rendre(){
+    aff.forEach((v, i) => { if(v >= 2 * C) aff[i] = -1; });
+    $('#app').innerHTML = bar(`Équipes · ${fmt(s.date)}`) + `
+      <div class="box">
+        <h3 class="bt">Générer une proposition</h3>
+        <div class="cfg">
+          <label class="fld">Terrains<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === C ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="fld">Mode<select id="md">${[['equilibre','Équilibré'], ['competition','Compétition'], ['aleatoire','Aléatoire']].map(([k, l]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        </div>
+        <label class="ck" style="margin-top:12px"><input type="checkbox" id="ps" ${inclSurs ? 'checked' : ''}>Inclure les pas sûr(e)</label>
+        <label class="ck"><input type="checkbox" id="kp" ${garder ? 'checked' : ''}>Garder les joueurs déjà placés</label>
+        <div class="acts"><button class="prim ic grow" id="rnd">${ICO.dice}Générer</button>
+          <button class="prim sec" id="inf" hidden aria-label="Messages du générateur">⚠ <span id="infn"></span></button></div>
+        <div class="pop" id="pop" hidden></div>
+        <p class="mut sm">Générer répartit tous les joueurs. Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
+      </div>
+      <div class="stat" id="hint"></div>
+      <h3 class="sech" style="margin-top:4px">Terrains</h3>
+      <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
+      <div id="plateau"></div>
+      <div class="box" style="margin-top:14px">
+        <h3 class="bt">Publication</h3>
+        <div class="acts" style="margin-top:0"><button class="prim ic grow" id="sv">Enregistrer</button><button class="prim sec" id="vid">Tout remettre à placer</button><button class="prim sec" id="cl">Effacer</button></div>
+        <p class="mut sm">Une fois enregistrées, les équipes sont visibles par les joueurs sur la séance.</p>
+      </div>`;
+    $('#ret').onclick = adminListe;
+    $('#nt').onchange = e => { C = +e.target.value; rendre(); };
+    $('#sv').onclick = () => run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); toast('Équipes enregistrées'); adminListe(); });
+    $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ?')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); adminListe(); }); };
+    $('#ps').onchange = e => { inclSurs = e.target.checked; };
+    $('#md').onchange = e => { mode = e.target.value; };
+    $('#inf').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
+    $('#kp').onchange = e => { garder = e.target.checked; };
+    $('#rnd').onclick = () => {
+      if(mode === 'aleatoire'){ avert = []; if(!garder) aff.fill(-1); aleatoire(); } else run(generer);
+    };
+    $('#vid').onclick = () => { aff.fill(-1); selI = -1; majPlat(); };
+    const pl = $('#plateau');
+    pl.onpointerdown = e => {
+      const c = e.target.closest('.chip'); if(!c) return;
+      drag = {i: +c.dataset.i, x: e.clientX, y: e.clientY, moved: false, el: c, ghost: null, pid: e.pointerId};
+      try{ c.setPointerCapture(e.pointerId); }catch(err){}
+    };
+    pl.onpointermove = e => {
+      if(!drag || e.pointerId !== drag.pid) return;
+      if(!drag.moved){
+        if(Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+        drag.moved = true; drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('ghost'); document.body.appendChild(drag.ghost); drag.el.classList.add('dragging');
+      }
+      drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+      surligner(zoneSous(e.clientX, e.clientY));
+    };
+    pl.onpointerup = e => {
+      if(!drag || e.pointerId !== drag.pid) return;
+      const d = drag, z = d.moved ? zoneSous(e.clientX, e.clientY) : null;
+      finDrag();
+      if(d.moved){ if(z){ aff[d.i] = +z.dataset.t; selI = -1; } else { d.el.classList.remove('dragging'); return; } }
+      else selI = selI === d.i ? -1 : d.i;   // simple tap : (dés)sélection
+      majPlat();
+    };
+    pl.onpointercancel = () => { if(drag){ drag.el.classList.remove('dragging'); finDrag(); } };
+    pl.onclick = e => {   // touche sur une moitié de terrain alors qu'un joueur est sélectionné
+      if(e.target.closest('.chip') || selI < 0) return;
+      const z = e.target.closest('.zone'); if(!z) return;
+      aff[selI] = +z.dataset.t; selI = -1; majPlat();
+    };
+    majPlat();
+  }
+  rendre();
+}
+function gererBloc(s, d){
+  const parts = d.joueurs.filter(j => j.statut).map(j => ({prenom: j.prenom, statut: j.statut}))
+    .concat(d.invites.filter(i => i.statut === 'accepte').map(i => ({prenom: i.prenom + ' (invité)', statut: 'present'})));
+  const pres = d.joueurs.filter(j => j.statut === 'present' || j.statut === 'pas_sur');
+  const autres = d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'match');
+  const LIB2 = {pas_sur: 'pas sûr(e)', absent: 'absent(e)'};
+  const sel = (id, L, lab) => L.length ? `<select id="${id}">${L.map(j => `<option value="${j.id}">${esc(j.prenom)}${lab(j)}</option>`).join('')}</select>` : `<select id="${id}" disabled><option>Personne</option></select>`;
+  const nb = d.joueurs.filter(j => j.statut === 'present').length + parts.filter(p => p.prenom.endsWith('(invité)')).length;
+  return acc('g:' + s.id, 'Gérer les présents', `${nb} présent${nb > 1 ? 's' : ''}`, `
+    ${groupesDe(parts)}
+    <p class="gsub">Annuler une présence</p>
+    <div class="sel">${sel('s1', pres, j => j.statut === 'pas_sur' ? ' (pas sûr(e))' : '')}<button class="prim sec" id="b1" ${pres.length ? '' : 'disabled'}>Annuler</button></div>
+    <p class="gsub">Rendre présent(e)</p>
+    <div class="sel">${sel('s2', autres, j => ` (${LIB2[j.statut] || 'pas répondu'})`)}<button class="prim" id="b2" ${autres.length ? '' : 'disabled'}>Présent</button></div>
+    <p class="gsub">Ajouter un(e) invité(e)</p>
+    <div class="sel"><input id="ninv" maxlength="40" placeholder="Prénom de l’invité(e)" style="flex:1;min-width:0"><button class="prim" id="b3">Ajouter</button></div>`, false);
+}
+async function adminDetail(s){
+  let d;
+  try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
+  catch(e){ toast(e.message); return; }
+  const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
+  $('#app').innerHTML = bar(`${fmt(s.date)} · ${hh(s.debut)}`) + `
+    <div class="box"><input id="note" placeholder="Message (facultatif)" aria-label="Message (facultatif)" value="${esc(s.note || '')}" style="width:100%">
+      <label class="ck"><input type="checkbox" id="apero" ${s.apero ? 'checked' : ''}>Apéro après la séance</label>
+      ${EQ.map(e => `<label class="ck"><input type="checkbox" data-eq="${e}" ${s.equipes_match.includes(e) ? 'checked' : ''}>Match ${e} ce jour-là</label>`).join('')}
+      <div class="dates"><button class="prim" id="sav">Enregistrer</button>
+      <button class="prim sec" id="ann">${s.annulee ? 'Rétablir la séance' : 'Annuler la séance'}</button>
+      ${s.date >= ajd() && !s.annulee ? `<button class="prim sec ic" id="eqp">${ICO.users}Équipes</button>` : ''}</div></div>
+    ${d.invites.length ? `<div class="box"><b>Invités</b>${d.invites.map(i => `<div class="row"><b>${esc(i.prenom)} <small class="mut">via ${esc(i.demandeur)}</small></b>
+      <select data-i="${i.id}" aria-label="Décision pour ${esc(i.prenom)}">${opt('attente','En attente',i.statut)}${opt('accepte','Accepté',i.statut)}${opt('refuse','Refusé',i.statut)}</select></div>`).join('')}</div>` : ''}
+    ${gererBloc(s, d)}`;
+  const A = $('#app');
+  const sauver = annulee => run(async () => {
+    await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: $('#note').value,
+      p_apero: $('#apero').checked, p_equipes: [...A.querySelectorAll('[data-eq]')].filter(c => c.checked).map(c => c.dataset.eq)});
+    adminListe();
+  });
+  $('#ret').onclick = adminListe;
+  $('#sav').onclick = () => sauver(s.annulee);
+  $('#ann').onclick = () => sauver(!s.annulee);
+  if($('#eqp')) $('#eqp').onclick = () => adminEquipes(s);
+  A.querySelectorAll('select[data-i]').forEach(e => e.onchange = () => run(async () => {
+    await rpc('admin_decider_invite', {p_code: code, p_invite: e.dataset.i, p_statut: e.value}); toast('Enregistré');
+  }));
+  A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
+  const garder = () => {   // conserve les modifications non enregistrées du haut de l'écran
+    s.note = $('#note').value; s.apero = $('#apero').checked;
+    s.equipes_match = [...A.querySelectorAll('[data-eq]')].filter(c => c.checked).map(c => c.dataset.eq);
+  };
+  const changer = (fn, msg) => run(async () => { garder(); etat.set('g:' + s.id, true); await fn(); toast(msg); await adminDetail(s); });
+  const statut = (id, st) => rpc('admin_set_reponse', {p_code: code, p_seance: s.id, p_joueur: id, p_statut: st});
+  $('#b1').onclick = () => changer(() => statut($('#s1').value, ''), 'Présence annulée');
+  $('#b2').onclick = () => changer(() => statut($('#s2').value, 'present'), 'Marqué(e) présent(e)');
+  $('#b3').onclick = () => {
+    const p = $('#ninv').value.trim(); if(!p) return toast('Entre le prénom de l’invité(e).');
+    const nico = joueurs.find(j => j.prenom === 'Nico');   // Nico est le demandeur de l'invité
+    if(!nico) return toast('Joueur « Nico » introuvable.');
+    changer(() => rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_demandeur: nico.id, p_prenom: p}), 'Invité(e) ajouté(e)');
+  };
+}
+async function adminStats(){
+  let d;
+  try{ d = await rpc('admin_assiduite', {p_code: code}); }
+  catch(e){ toast(e.message); return; }
+  const COL = [['prenom', 'Joueur'], ['present', '✓'], ['pas_sur', '?'], ['absent', '✕'], ['match', 'M'], ['sans_reponse', '—']];
+  const LEG = {present: 'Présent', pas_sur: 'Pas sûr(e)', absent: 'Absent', match: 'Match', sans_reponse: 'Pas répondu'};
+  let tri = 'present', sens = -1;
+  function afficher(){
+    const L = d.joueurs.slice().sort((a, b) => (tri === 'prenom' ? a.prenom.localeCompare(b.prenom, 'fr') : a[tri] - b[tri]) * sens || a.prenom.localeCompare(b.prenom, 'fr'));
+    $('#app').innerHTML = bar('Assiduité') + `<div class="box">
+      <p class="mut" style="margin-top:0">Réponses d’inscription sur les ${d.total} séance${d.total > 1 ? 's' : ''} passée${d.total > 1 ? 's' : ''} (hors annulées). Touche une colonne pour trier.</p>
+      <p class="mut sm" style="margin:0 0 8px">${COL.slice(1).map(([k, c]) => `<b>${c}</b> ${LEG[k]}`).join(' · ')}</p>
+      <table class="stt"><tr>${COL.map(([k, c]) => `<th><button class="srt ${tri === k ? 'on' : ''}" data-s="${k}" aria-label="Trier par ${k === 'prenom' ? 'joueur' : LEG[k]}">${c}${tri === k ? (sens < 0 ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}</tr>
+      ${L.map(j => `<tr><td>${esc(j.prenom)}</td>${COL.slice(1).map(([k]) => `<td>${j[k]}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    $('#ret').onclick = adminListe;
+    $('#app').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+      const k = b.dataset.s; if(tri === k) sens = -sens; else { tri = k; sens = k === 'prenom' ? 1 : -1; }
+      afficher();
+    });
+  }
+  afficher();
+}
+
+// ---------- Onglets et Actus ----------
+let actus = [], imgApercu = null, urlApercu = '', apercuP = null;
+const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
+function pastille(){
+  const actif = document.querySelector('.tabs .on').dataset.t === 'actus';
+  document.querySelector('[data-t=actus]').classList.toggle('new', !actif && maxA() > Number(store.get('actus_vu') || 0));
+}
+async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){} pastille(); }
+function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); }
+function aller(t){
+  marquerTab(t);
+  if(t === 'actus') pageActus(); else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => aller(b.dataset.t));
+
+function apercuLien(){
+  const u = $('#au').value.trim();
+  if(apercuP && u === urlApercu) return apercuP;   // déjà en cours ou déjà fait pour ce lien
+  urlApercu = u; imgApercu = null; apercuP = null;
+  const out = h => { const e = $('#pv'); if(e) e.innerHTML = h; };
+  out('');
+  if(!/^https?:\/\//i.test(u)) return Promise.resolve();
+  out('<p class="mut" style="margin:6px 0 0">Recherche de l’aperçu…</p>');
+  apercuP = (async () => {
+    try{
+      const r = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(u));
+      const j = await r.json().catch(() => null);
+      if(!j || j.status !== 'success') throw new Error(r.status === 429 ? 'quota du jour atteint' : 'page illisible ou bloquée par le site');
+      const d = j.data;
+      if(d.title && $('#at') && !$('#at').value.trim()) $('#at').value = d.title.slice(0, 120);
+      if(d.description && $('#ax') && !$('#ax').value.trim()) $('#ax').value = d.description.slice(0, 500);
+      imgApercu = d.image && /^https:\/\//i.test(d.image.url || '') ? d.image.url : null;
+      out(imgApercu
+        ? `<img src="${esc(imgApercu)}" alt="" onerror="this.remove()"><p class="mut" style="margin:4px 0 0;font-size:.85rem">Aperçu récupéré : l’image sera publiée avec l’actu.</p>`
+        : '<p class="mut" style="margin:6px 0 0;font-size:.88rem">Aucune image trouvée pour ce lien (le site la bloque peut-être). L’actu sera publiée sans image.</p>');
+    }catch(e){
+      out(`<p style="color:var(--ko);margin:6px 0 0;font-size:.88rem">Aperçu indisponible (${esc(e.message)}). Tu peux publier sans image.</p>`);
+    }
+  })();
+  return apercuP;
+}
+async function pageActus(){
+  imgApercu = null; urlApercu = ''; apercuP = null;
+  $('#app').innerHTML = '<p class="mut">Chargement…</p>';
+  await chargerActus();
+  store.set('actus_vu', String(maxA())); pastille();
+  const adm = modeNico, A = $('#app'), aujd = ajd();
+  const dom = u => { try{ return new URL(u).hostname.replace(/^www\./, '') }catch(e){ return u } };
+  A.innerHTML = (adm ? `<div class="box"><b>Publier une actu</b>
+      <input id="at" placeholder="Titre (ex. Tournoi mixte de Lunel)" maxlength="120" style="width:100%;margin-top:8px">
+      <input id="au" type="url" inputmode="url" placeholder="Lien https://… (facultatif)" maxlength="500" style="width:100%;margin-top:8px">
+      <p class="mut" style="margin:4px 0 0;font-size:.85rem">L’aperçu (titre, image) se récupère tout seul une fois le lien collé.</p><div id="pv"></div>
+      <label class="mut" for="ad" style="display:block;margin-top:8px">Date de l’événement (facultatif)</label>
+      <input id="ad" type="date">
+      <textarea id="ax" rows="3" maxlength="4000" placeholder="Texte (facultatif)"></textarea>
+      <label class="ck"><input type="checkbox" id="ap">Épingler en haut</label>
+      <button class="prim" id="pub">Publier</button></div>` : '')
+    + (actus.length ? actus.map(a => `<article class="box actu ${a.epingle ? 'pin' : ''} ${a.date_evenement && a.date_evenement < aujd ? 'past' : ''}">
+        ${a.image && a.url && /^https:\/\//i.test(a.image) ? `<a href="${esc(a.url)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : ''}
+        <small class="mut">${a.epingle ? '📌 ' : ''}Publié le ${new Date(a.created_at).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}</small>
+        <h3>${esc(a.titre)}</h3>
+        ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
+        ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
+        ${a.url && /^https?:\/\//i.test(a.url) ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
+        ${adm ? `<button class="lnk" data-del="${a.id}">Supprimer</button>` : ''}</article>`).join('')
+      : '<div class="box mut">Pas encore d’actu.</div>');
+  if(adm){
+    $('#au').onchange = apercuLien;
+    $('#pub').onclick = () => run(async () => {
+      if($('#au').value.trim()) await apercuLien();   // attend l’aperçu s’il est encore en cours
+      const titre = $('#at').value.trim(); if(!titre) throw new Error('Il faut un titre.');
+      await rpc('admin_publier_actu', {p_code: code, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked});
+      toast('Actu publiée'); pageActus();
+    });
+    A.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+      if(confirm('Supprimer cette actu ?')) run(async () => { await rpc('admin_supprimer_actu', {p_code: code, p_id: b.dataset.del}); pageActus(); });
+    });
+  }
+}
+
+init();
+</script>
+</body>
+</html>
