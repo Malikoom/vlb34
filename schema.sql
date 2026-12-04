@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Volley Loisir Beaulieu : schéma complet de la base (Supabase / Postgres)
 -- Instantané de la prod pris le 5 décembre 2026 (inclut les migrations v2 à v7 et v9).
--- La v8 (admin_ajouter_invite à 4 arguments) n'était pas encore passée en prod :
+-- La v8 (admin_ajouter_invite à 4 arguments) est passée en prod juste après cet instantané :
 -- après ce fichier, lancer migrations/migration_v8_invites_nico.sql, puis les migrations v10 et suivantes.
 --
 -- Usage : base vide (nouveau projet Supabase) > SQL Editor > coller et exécuter.

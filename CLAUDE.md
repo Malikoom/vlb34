@@ -33,7 +33,7 @@ Séances : mardi 12h-14h et jeudi 20h-22h, toujours au même lieu. Coach : Nico.
 ## Base de données
 Tables : `joueurs` (prenom, equipe Blocklieu/AceCules/null, actif), `profils` (joueur_id, niveau 1-4, genre 1/2, passeur 0/1/2 : CONFIDENTIEL, lu uniquement par l'Edge Function), `seances` (date, debut, fin, annulee, note, apero, equipes_match, composition jsonb), `reponses` (statut present/pas_sur/absent/match, apero_choix oui/non, apero_apporte), `presences` (présence réelle saisie par Nico), `invites` (attente/accepte/refuse), `actus` (titre, texte, url, image, date_evenement, epingle), `reglages`.
 
-`schema.sql` (racine) : schéma complet, instantané de la prod du 5 décembre 2026 (inclut v2 à v7 et v9). Pour une base neuve : `schema.sql`, puis `migrations/migration_v8_invites_nico.sql` (pas encore passée en prod), puis les migrations v10 et suivantes.
+`schema.sql` (racine) : schéma complet, instantané de la prod du 5 décembre 2026 (inclut v2 à v7 et v9). Pour une base neuve : `schema.sql`, puis `migrations/migration_v8_invites_nico.sql` (passée en prod le 5/12/2026, après l'instantané), puis les migrations v10 et suivantes.
 Historique des migrations, dans l'ordre : `migration_v2.sql`, `migration_v3_actus.sql`, `migration_v4_actus_liens.sql`, `migration_v5_actus_image.sql`, `migration_v6_apero.sql`, `migration_v7_equipes.sql`, `migration_v8_invites_nico.sql`, `migration_v9_assiduite.sql`.
 Quand une migration remplace une fonction RPC, pousser `index.html` seulement après l'avoir lancée.
 Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des profils (niveaux réels) n'est JAMAIS dans le dépôt.
