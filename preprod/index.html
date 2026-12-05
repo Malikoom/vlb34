@@ -186,6 +186,7 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .chip.moi{background:var(--yel);color:#14203d}
 .chip.pas{background:#ff8a3d;color:#14203d}
 .chip.moi.pas{background:var(--yel);box-shadow:0 0 0 3px #ff8a3d}
+.chip.pas2{background:#ffd3b0;color:#14203d}
 .leg{display:flex;align-items:center;gap:6px;font-size:.85rem;margin:8px 0 0}
 .leg i{width:12px;height:12px;border-radius:50%;background:#ff8a3d;display:inline-block}
 .inviter{margin-top:12px}
@@ -325,6 +326,8 @@ function groupesDe(parts){
   return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${esc(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
 const NOM = t => String.fromCharCode(65 + t);   // équipes A, B, C, D, E, F
+// Clé de tirage stable (identique à cle_tirage() en SQL) : somme des codes des caractères × position
+const cleTirage = t => Array.from(t).reduce((a, c, i) => a + c.codePointAt(0) * (i + 1), 0);
 const LEG_PASSEUR = '<p class="leg mut"><i aria-hidden="true"></i>Passeur</p>';
 function terrainsHtml(eq, C, me, pas = []){
   let h = '';
@@ -499,17 +502,25 @@ async function adminEquipes(s){
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
-  // Passeur d'une équipe : son « rôle principal », à défaut son « si besoin » (même règle que le générateur)
+  // Un seul passeur surligné par équipe : rôle le plus haut (2 puis 1), égalité départagée par
+  // cleTirage(id séance:prénom), le même calcul que passeurs_du_jour() côté serveur (migration v12).
   const role = i => rp[lst[i].n] || 0;
-  const chip = (i, mx = 1) => { const p = mx > 0 && role(i) >= mx; return `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''} ${p ? 'pas' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}"${p ? ' title="Passeur"' : ''}>${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</div>`; };
+  const passeurDe = L => {
+    const mx = Math.max(0, ...L.map(role)); if(!mx) return -1;
+    const k = i => cleTirage(s.id + ':' + lst[i].n);
+    return L.filter(i => role(i) === mx).sort((a, b) => k(a) - k(b) || (lst[a].n < lst[b].n ? -1 : lst[a].n > lst[b].n ? 1 : 0))[0];
+  };
+  // p : 1 = passeur surligné, 2 = passeur de même rôle non tiré au sort (plus clair), 0 = rien ;
+  // dans « À placer » (pas une équipe), tous les passeurs sont signalés pour aider Nico
+  const chip = (i, p = role(i) > 0 ? 1 : 0) => { const t = p === 1 ? 'Passeur' : 'Passeur de même niveau, non tiré au sort'; return `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''} ${p === 1 ? 'pas' : p === 2 ? 'pas2' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}"${p ? ` title="${t}"` : ''}>${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}${p ? `<span class="sr"> (${t.toLowerCase()})</span>` : ''}</div>`; };
   const zone = (t, cls) => {
-    const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6, mx = Math.max(0, ...L.map(role));
-    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(i => chip(i, mx)).join('')}</div></div>`;
+    const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6, pi = passeurDe(L);
+    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(i => chip(i, i === pi ? 1 : pi >= 0 && role(i) === role(pi) ? 2 : 0)).join('')}</div></div>`;
   };
   function plateau(){
     let h = '';
     for(let k = 0; k < C; k++) h += `<div class="court"><div class="ch">Terrain ${k + 1}</div><div class="cb">${zone(2 * k, 'g')}<div class="net" title="Filet"></div>${zone(2 * k + 1, 'd')}</div></div>`;
-    if(Object.keys(rp).length) h += LEG_PASSEUR;
+    if(Object.keys(rp).length) h += '<p class="leg mut"><i aria-hidden="true"></i>Passeur<i aria-hidden="true" style="background:#ffd3b0;margin-left:10px"></i>Passeur de même niveau, non tiré au sort</p>';
     const libres = lst.map((x, i) => i).filter(i => !placé(i));
     const hauts = libres.filter(i => lst[i].k === 'present' || lst[i].k === 'pas_sur'), bas = libres.filter(i => !hauts.includes(i));
     h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
