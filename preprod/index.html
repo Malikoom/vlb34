@@ -732,12 +732,19 @@ async function adminAffinites(){
     <div class="sel"><select id="fa" aria-label="Premier joueur"><option value="">Joueur…</option>${opts}</select><select id="fb" aria-label="Second joueur"><option value="">Joueur…</option>${opts}</select></div>
     <div class="sel"><select id="fp" aria-label="Affinité">${AFF.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="prim" id="fs">Enregistrer</button></div>
     <p class="gsub">Paires renseignées (${L.length})</p>
-    ${L.length ? `<table class="stt">${L.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}<br><span class="mut sm">${lib(x.poids)}</span></td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>` : '<p class="mut">Aucune paire pour l’instant.</p>'}</div>`;
+    ${L.length ? [-2, -1, 1].map(p => {   // une zone repliable par catégorie, de la plus contraignante à la plus souple
+      const G = L.filter(x => x.poids === p);
+      return G.length ? acc('af:' + p, lib(p), `${G.length} paire${G.length > 1 ? 's' : ''}`,
+        `<table class="stt">${G.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}</td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>`, false) : '';
+    }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}</div>`;
   $('#ret').onclick = adminListe;
+  $('#app').querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   $('#fs').onclick = () => run(async () => {
     const a = $('#fa').value, b = $('#fb').value;
     if(!a || !b || a === b) throw new Error('Choisis deux joueurs différents.');
-    await rpc('admin_set_affinite', {p_code: code, p_a: a, p_b: b, p_poids: Number($('#fp').value)});
+    const p = Number($('#fp').value);
+    await rpc('admin_set_affinite', {p_code: code, p_a: a, p_b: b, p_poids: p});
+    etat.set('af:' + p, true);   // ouvre la catégorie de la paire enregistrée
     toast('Enregistré'); adminAffinites();
   });
   $('#app').querySelectorAll('[data-ra]').forEach(b => b.onclick = () => run(async () => {
