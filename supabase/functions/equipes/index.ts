@@ -4,7 +4,7 @@
 //   brouillon : Nico (code admin) demande une proposition ; rien n'est enregistré.
 //   auto      : un joueur « Présent » génère les équipes pendant la séance ; première demande gagnante, verrouillé.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { generer, choisirTerrains, type Joueur, type Mode } from './moteur.ts';
+import { generer, choisirTerrains, type Affinite, type Joueur, type Mode } from './moteur.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -49,6 +49,20 @@ async function profilsPour(ids: string[]) {
   });
 }
 
+/** Affinités entre les joueurs donnés (table confidentielle `affinites`), par prénom. */
+async function affinitesPour(joueurs: Joueur[]): Promise<Affinite[]> {
+  const noms = joueurs.filter(j => !j.n.endsWith('(invité)')).map(j => j.n);
+  if (noms.length < 2) return [];
+  const { data: js } = await db.from('joueurs').select('id, prenom').in('prenom', noms);
+  const nom = new Map((js ?? []).map((j: any) => [j.id, j.prenom]));
+  const ids = [...nom.keys()];
+  if (ids.length < 2) return [];
+  const { data: af, error } = await db.from('affinites').select('joueur_a, joueur_b, poids')
+    .in('joueur_a', ids).in('joueur_b', ids);
+  if (error) { console.error(error); return []; }   // table absente : on génère sans affinités
+  return (af ?? []).map((x: any) => ({ a: nom.get(x.joueur_a), b: nom.get(x.joueur_b), poids: x.poids }));
+}
+
 async function candidats(seance: string, inclurePasSur: boolean, extraNoms: string[] = []) {
   const statuts = inclurePasSur ? ['present', 'pas_sur'] : ['present'];
   const { data: rs } = await db.from('reponses').select('joueur_id, statut').eq('seance_id', seance).in('statut', statuts);
@@ -79,7 +93,8 @@ async function brouillon(b: any) {
     for (const [n, i] of Object.entries(b.fixes)) if (Number.isInteger(i)) fixes[n] = i as number;
   }
   const joueurs = await candidats(String(b.seance), !!b.inclurePasSur, Object.keys(fixes).filter(n => !n.endsWith('(invité)')));
-  const r = generer({ joueurs, terrains, mode, fixes });
+  const affinites = await affinitesPour(joueurs);
+  const r = generer({ joueurs, terrains, mode, fixes, affinites });
   return rep(r);
 }
 
@@ -101,7 +116,8 @@ async function auto(b: any) {
   if (joueurs.length < 6) return erreur('Pas assez de joueurs présents');
   const max = jourSemaine(s.date) === 2 ? 1 : (s.equipes_match?.length ? 2 : 3);
   const C = choisirTerrains(joueurs.length, max);
-  const r = generer({ joueurs, terrains: C, mode: 'equilibre' });
+  const affinites = await affinitesPour(joueurs);
+  const r = generer({ joueurs, terrains: C, mode: 'equilibre', affinites });
   const compo = {
     terrains: r.terrains, equipes: r.equipes, remplacants: r.nonPlaces,
     auto: true, genere_le: new Date().toISOString(),

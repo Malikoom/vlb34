@@ -464,8 +464,9 @@ async function adminListe(){
       <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>
-    <button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button>`;
+    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button></div>`;
   $('#st').onclick = adminStats;
+  $('#af').onclick = adminAffinites;
   $('#gen').onclick = () => run(async () => {
     const du = $('#du').value, au = $('#au').value;
     if(!du || !au) throw new Error('Choisis deux dates.');
@@ -693,6 +694,35 @@ async function adminStats(){
     });
   }
   afficher();
+}
+
+// Affinités entre joueurs (confidentiel, mode Nico) : pondèrent les modes Équilibré et Compétition
+const AFF = [[1, '👍 Bien ensemble'], [-1, '⚠️ À éviter'], [-2, '⛔ Jamais ensemble']];
+async function adminAffinites(){
+  let L;
+  try{ L = await rpc('admin_affinites', {p_code: code}); }
+  catch(e){ toast(e.message); return; }
+  const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
+  const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
+  const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
+  $('#app').innerHTML = bar('Affinités') + `<div class="box">
+    <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode Nico. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
+    <p class="gsub">Ajouter ou modifier une paire</p>
+    <div class="sel"><select id="fa" aria-label="Premier joueur"><option value="">Joueur…</option>${opts}</select><select id="fb" aria-label="Second joueur"><option value="">Joueur…</option>${opts}</select></div>
+    <div class="sel"><select id="fp" aria-label="Affinité">${AFF.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="prim" id="fs">Enregistrer</button></div>
+    <p class="gsub">Paires renseignées (${L.length})</p>
+    ${L.length ? `<table class="stt">${L.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}<br><span class="mut sm">${lib(x.poids)}</span></td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>` : '<p class="mut">Aucune paire pour l’instant.</p>'}</div>`;
+  $('#ret').onclick = adminListe;
+  $('#fs').onclick = () => run(async () => {
+    const a = $('#fa').value, b = $('#fb').value;
+    if(!a || !b || a === b) throw new Error('Choisis deux joueurs différents.');
+    await rpc('admin_set_affinite', {p_code: code, p_a: a, p_b: b, p_poids: Number($('#fp').value)});
+    toast('Enregistré'); adminAffinites();
+  });
+  $('#app').querySelectorAll('[data-ra]').forEach(b => b.onclick = () => run(async () => {
+    await rpc('admin_set_affinite', {p_code: code, p_a: b.dataset.ra, p_b: b.dataset.rb, p_poids: 0});
+    toast('Paire retirée'); adminAffinites();
+  }));
 }
 
 // ---------- Onglets et Actus ----------

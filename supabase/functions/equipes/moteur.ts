@@ -14,8 +14,12 @@ export interface Joueur {
   club: Club;                // équipe de compétition
 }
 
+/** Affinité entre deux joueurs (par nom) : +1 jouent bien ensemble, -1 à éviter, -2 jamais ensemble. */
+export interface Affinite { a: string; b: string; poids: number }
+
 export interface Entree {
   joueurs: Joueur[];
+  affinites?: Affinite[];            // confidentiel : n'entre que dans le score, ne sort jamais
   terrains: number;                  // nombre de terrains utilisés (2 équipes par terrain)
   mode: Mode;
   fixes?: Record<string, number>;    // joueurs déjà placés : nom -> index d'équipe (0 .. 2*terrains-1)
@@ -32,6 +36,9 @@ export interface Sortie {
 export const MAX_EQUIPE = 6;
 export const MIN_EQUIPE = 3;
 const TAILLE_MATCH = 4;              // équipes du match de compétition : 4 joueurs
+// Affinités : ±1 = simple départage entre compositions proches ; -2 = vraie contrainte (si possible).
+export const POIDS_AFFINITE = 3;
+export const PENALITE_JAMAIS = 300;
 
 /** Plus petit nombre de terrains (dans la limite `max`) pour que les équipes ne dépassent pas 6. */
 export function choisirTerrains(n: number, max: number): number {
@@ -58,6 +65,41 @@ function remplir(equipes: Joueur[][], libres: Joueur[], rng: () => number) {
     equipes[cands[Math.floor(rng() * cands.length)]].push(j);
   }
 }
+
+// ---------- affinités ----------
+type TableAff = Map<string, Map<string, number>>;
+function tableAffinites(liste: Affinite[] | undefined, noms: Set<string>): TableAff {
+  const t: TableAff = new Map();
+  for (const { a, b, poids } of liste ?? []) {
+    if (a === b || !noms.has(a) || !noms.has(b) || ![-2, -1, 1].includes(poids)) continue;
+    for (const [x, y] of [[a, b], [b, a]]) {
+      if (!t.has(x)) t.set(x, new Map());
+      t.get(x)!.set(y, poids);
+    }
+  }
+  return t;
+}
+/** Coût des affinités à l'intérieur des équipes : bonus si +1, malus si -1, forte pénalité si -2. */
+function coutAffinites(eq: Joueur[][], aff: TableAff): number {
+  if (!aff.size) return 0;
+  let c = 0;
+  for (const t of eq) {
+    for (let i = 0; i < t.length; i++) {
+      const m = aff.get(t[i].n);
+      if (!m) continue;
+      for (let k = i + 1; k < t.length; k++) {
+        const p = m.get(t[k].n);
+        if (p === undefined) continue;
+        c += p === -2 ? PENALITE_JAMAIS : -POIDS_AFFINITE * p;
+      }
+    }
+  }
+  return c;
+}
+const avecAffinites = (cout: (eq: Joueur[][]) => number, aff: TableAff) =>
+  aff.size ? (eq: Joueur[][]) => cout(eq) + coutAffinites(eq, aff) : cout;
+const jamaisEnsemble = (eq: Joueur[][], aff: TableAff) =>
+  eq.some(t => t.some((j, i) => t.slice(i + 1).some(k => aff.get(j.n)?.get(k.n) === -2)));
 
 // ---------- fonctions de coût (plus bas = meilleur) ----------
 function coutNiveau(eq: Joueur[][]): number {
@@ -125,7 +167,7 @@ function resoudre(
 }
 
 // ---------- modes ----------
-function equilibre(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], rng: () => number): Joueur[][] {
+function equilibre(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], aff: TableAff, rng: () => number): Joueur[][] {
   const deja = equipes.reduce((a, t) => a + t.length, 0);
   const capacite = Math.max(0, MAX_EQUIPE * equipes.length - deja);
   if (libres.length > capacite) {
@@ -134,7 +176,7 @@ function equilibre(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], r
     nonPlaces.push(...ordre.slice(capacite));
     libres = ordre.slice(0, capacite);
   }
-  return resoudre(equipes, libres, coutEquilibre, rng);
+  return resoudre(equipes, libres, avecAffinites(coutEquilibre, aff), rng);
 }
 
 /**
@@ -142,7 +184,7 @@ function equilibre(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], r
  * Si un groupe est incomplet, des joueurs sans équipe de compétition complètent (niveaux équilibrés
  * entre les deux équipes). Tous les autres joueurs se répartissent sur les terrains suivants.
  */
-function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], rng: () => number): Joueur[][] {
+function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], aff: TableAff, rng: () => number): Joueur[][] {
   const clubs: Club[] = ['Blocklieu', 'AceCules'];
   let reste = libres.slice();
   const sel: Joueur[][] = [[], []];
@@ -159,9 +201,13 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
     reste = reste.filter(j => !pris.includes(j));
   }
   // équilibrer les niveaux des deux équipes du match en remplaçant un joueur par un autre du même groupe
-  const ecart = () => Math.abs(moy([...equipes[0], ...sel[0]]) - moy([...equipes[1], ...sel[1]]));
+  // (les affinités départagent aussi, à l'échelle de l'écart de niveau)
+  const ecart = () => {
+    const eq = [[...equipes[0], ...sel[0]], [...equipes[1], ...sel[1]]];
+    return Math.abs(moy(eq[0]) - moy(eq[1])) + coutAffinites(eq, aff) / 50;
+  };
   let c = ecart();
-  for (let it = 0; it < 600 && c > 0; it++) {
+  for (let it = 0; it < 600 && (aff.size > 0 || c > 0); it++) {
     const t = rng() < 0.5 ? 0 : 1;
     if (!sel[t].length) continue;
     const i = Math.floor(rng() * sel[t].length);
@@ -188,11 +234,11 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
     nonPlaces.push(...m.slice(capacite));
     aPlacer = m.slice(0, capacite);
   }
-  return [equipes[0], equipes[1], ...resoudre(autres, aPlacer, coutNiveau, rng)];
+  return [equipes[0], equipes[1], ...resoudre(autres, aPlacer, avecAffinites(coutNiveau, aff), rng)];
 }
 
 // ---------- messages : génériques, jamais de niveau ni de nom ----------
-function diagnostics(eq: Joueur[][], nonPlaces: Joueur[], mode: Mode): string[] {
+function diagnostics(eq: Joueur[][], nonPlaces: Joueur[], mode: Mode, aff: TableAff): string[] {
   const av: string[] = [];
   const pl = (n: number, s: string, p: string) => (n > 1 ? p : s);
   if (nonPlaces.length) {
@@ -212,6 +258,7 @@ function diagnostics(eq: Joueur[][], nonPlaces: Joueur[], mode: Mode): string[] 
       || (w.length > 0 && Math.max(...w) - Math.min(...w) > 1);
     if (regle) av.push('Une règle de répartition n’a pas pu être respectée.');
   }
+  if (jamaisEnsemble(eq, aff)) av.push('Deux joueurs à ne jamais mettre ensemble sont dans la même équipe.');
   return av;
 }
 
@@ -231,15 +278,16 @@ export function generer(e: Entree): Sortie {
     if (Number.isInteger(t) && t >= 0 && t < k) equipes[t].push(j); else libres.push(j);
   }
   const nonPlaces: Joueur[] = [];
+  const aff = tableAffinites(e.affinites, noms);
   const resultat = e.mode === 'competition'
-    ? competition(equipes, libres, nonPlaces, rng)
-    : equilibre(equipes, libres, nonPlaces, rng);
+    ? competition(equipes, libres, nonPlaces, aff, rng)
+    : equilibre(equipes, libres, nonPlaces, aff, rng);
 
   const tri = (a: string, b: string) => a.localeCompare(b, 'fr');
   return {
     terrains: C,
     equipes: resultat.map(t => t.map(j => j.n).sort(tri)),
     nonPlaces: nonPlaces.map(j => j.n).sort(tri),
-    avertissements: diagnostics(resultat, nonPlaces, e.mode),
+    avertissements: diagnostics(resultat, nonPlaces, e.mode, aff),
   };
 }

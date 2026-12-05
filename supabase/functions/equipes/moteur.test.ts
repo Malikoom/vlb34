@@ -133,3 +133,74 @@ test('noms en double refusés', () => {
   j[1].n = j[0].n;
   assert.throws(() => generer({ joueurs: j, terrains: 1, mode: 'equilibre' }));
 });
+
+// ---------- affinités (paires synthétiques) ----------
+const ensemble = (r: { equipes: string[][] }, a: string, b: string) => r.equipes.some(t => t.includes(a) && t.includes(b));
+
+test('affinités : sans paire, résultat identique à avant', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const a = generer({ joueurs: jeu(24, seed), terrains: 2, mode: 'equilibre', rng: prng(seed) });
+    const b = generer({ joueurs: jeu(24, seed), terrains: 2, mode: 'equilibre', rng: prng(seed), affinites: [] });
+    assert.deepEqual(a, b);
+  }
+});
+
+test('affinités : « jamais ensemble » (-2) respecté en équilibré', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const affinites = [{ a: 'J5', b: 'J6', poids: -2 }, { a: 'J7', b: 'J8', poids: -2 }, { a: 'J5', b: 'J9', poids: -2 }];
+    const r = generer({ joueurs: jeu(12, seed), terrains: 1, mode: 'equilibre', rng: prng(seed), affinites });
+    for (const { a, b } of affinites) assert.ok(!ensemble(r, a, b), `seed ${seed} : ${a} et ${b} ensemble`);
+    assert.ok(!r.avertissements.some(x => x.includes('jamais')));
+  }
+});
+
+test('affinités : +1 rapproche, -1 éloigne (à règles égales)', () => {
+  let avecPlus = 0, sansPlus = 0, avecMoins = 0, sansMoins = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const base = { joueurs: jeu(24, seed), terrains: 2, mode: 'equilibre' as const };
+    const sans = generer({ ...base, rng: prng(seed) });
+    const plus = generer({ ...base, rng: prng(seed), affinites: [{ a: 'J10', b: 'J11', poids: 1 }] });
+    const moins = generer({ ...base, rng: prng(seed), affinites: [{ a: 'J12', b: 'J13', poids: -1 }] });
+    if (ensemble(sans, 'J10', 'J11')) sansPlus++;
+    if (ensemble(plus, 'J10', 'J11')) avecPlus++;
+    if (ensemble(sans, 'J12', 'J13')) sansMoins++;
+    if (ensemble(moins, 'J12', 'J13')) avecMoins++;
+  }
+  assert.ok(avecPlus > sansPlus, `+1 : ${avecPlus} vs ${sansPlus}`);
+  assert.ok(avecMoins < sansMoins, `-1 : ${avecMoins} vs ${sansMoins}`);
+});
+
+test('affinités : les règles restent prioritaires (+1 entre deux débutants ignoré)', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    // J1, J2, J3 sont débutants (niveau 1) dans jeu()
+    const r = generer({ joueurs: jeu(18, seed), terrains: 2, mode: 'equilibre', rng: prng(seed), affinites: [{ a: 'J1', b: 'J2', poids: 1 }] });
+    assert.ok(!ensemble(r, 'J1', 'J2'), `seed ${seed}`);
+  }
+});
+
+test('affinités : paires inconnues, en double ou poids invalide ignorés', () => {
+  const r = generer({
+    joueurs: jeu(12, 3), terrains: 1, mode: 'equilibre', rng: prng(3),
+    affinites: [{ a: 'Xx', b: 'J1', poids: -2 }, { a: 'J4', b: 'J4', poids: -2 }, { a: 'J4', b: 'J5', poids: 7 }],
+  });
+  assert.equal(r.equipes.flat().length, 12);
+});
+
+test('affinités : -2 forcé par Nico (joueurs fixés) → avertissement générique', () => {
+  const r = generer({
+    joueurs: jeu(12, 4), terrains: 1, mode: 'equilibre', rng: prng(4),
+    fixes: { J5: 0, J6: 0 }, affinites: [{ a: 'J5', b: 'J6', poids: -2 }],
+  });
+  assert.ok(ensemble(r, 'J5', 'J6'));
+  const av = r.avertissements.find(x => x.includes('jamais'));
+  assert.ok(av && !/J\d+/.test(av));
+});
+
+test('affinités : -2 respecté en compétition (match et autres terrains)', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    // J1..J6 Blocklieu (6 pour 4 places), J7..J11 AceCules, le reste sans club
+    const affinites = [{ a: 'J2', b: 'J3', poids: -2 }, { a: 'J20', b: 'J21', poids: -2 }];
+    const r = generer({ joueurs: jeu(30, seed, { bleu: 6, ace: 5 }), terrains: 3, mode: 'competition', rng: prng(seed), affinites });
+    for (const { a, b } of affinites) assert.ok(!ensemble(r, a, b), `seed ${seed} : ${a} et ${b} ensemble`);
+  }
+});
