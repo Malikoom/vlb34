@@ -698,8 +698,8 @@ async function adminStats(){
   let d;
   try{ d = await rpc('admin_assiduite', {p_code: code}); }
   catch(e){ toast(e.message); return; }
-  const COL = [['prenom', 'Joueur'], ['present', '✓'], ['pas_sur', '?'], ['absent', '✕'], ['match', 'M'], ['sans_reponse', '—']];
-  const LEG = {present: 'Présent', pas_sur: 'Pas sûr(e)', absent: 'Absent', match: 'Match', sans_reponse: 'Pas répondu'};
+  const COL = [['prenom', 'Joueur'], ['present', '✓'], ['pas_sur', '?'], ['absent', '✕'], ['sans_reponse', '—']];   // « Match » compte comme présent (v13)
+  const LEG = {present: 'Présent (match compris)', pas_sur: 'Pas sûr(e)', absent: 'Absent', sans_reponse: 'Pas répondu'};
   let tri = 'present', sens = -1;
   function afficher(){
     const L = d.joueurs.slice().sort((a, b) => (tri === 'prenom' ? a.prenom.localeCompare(b.prenom, 'fr') : a[tri] - b[tri]) * sens || a.prenom.localeCompare(b.prenom, 'fr'));
