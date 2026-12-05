@@ -135,7 +135,10 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .sel{display:flex;gap:8px;margin-top:8px}.sel select{flex:1;min-width:0}
 .gsub{margin:16px 0 4px;font-weight:700}
 .stt{width:100%;border-collapse:collapse}.stt td,.stt th{padding:6px 4px;text-align:center;border-bottom:1px solid var(--bd)}.stt td:first-child,.stt th:first-child{text-align:left}
-.srt{background:none;border:0;font:700 .95rem var(--f);color:var(--mut);padding:4px;cursor:pointer}.srt.on{color:var(--ink,inherit);text-decoration:underline}
+.srt{background:none;border:0;font:700 .95rem var(--f);color:var(--mut);padding:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}.srt.on{color:var(--ink,inherit)}
+.srt .fl{font-size:.8rem;width:.7em;color:var(--ink,inherit)}
+.pst{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font:700 .8rem/1 var(--f);color:#fff;vertical-align:middle}
+.pst.ok{background:var(--ok)}.pst.ps{background:var(--yel);color:#14203d}.pst.ko{background:var(--ko)}.pst.no{background:var(--mut)}
 .acts .prim{padding:8px 12px}
 details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10px 0}
 .eq{margin-bottom:12px}
@@ -698,15 +701,16 @@ async function adminStats(){
   let d;
   try{ d = await rpc('admin_assiduite', {p_code: code}); }
   catch(e){ toast(e.message); return; }
-  const COL = [['prenom', 'Joueur'], ['present', '✓'], ['pas_sur', '?'], ['absent', '✕'], ['sans_reponse', '—']];   // « Match » compte comme présent (v13)
+  const COL = [['prenom', 'Joueur'], ['present', '✓', 'ok'], ['pas_sur', '?', 'ps'], ['absent', '✕', 'ko'], ['sans_reponse', '—', 'no']];   // « Match » compte comme présent (v13)
+  const pst = ([k, c, cl]) => cl ? `<span class="pst ${cl}" aria-hidden="true">${c}</span>` : c;   // pastille de couleur, comme « Qui vient ? »
   const LEG = {present: 'Présent (match compris)', pas_sur: 'Pas sûr(e)', absent: 'Absent', sans_reponse: 'Pas répondu'};
   let tri = 'present', sens = -1;
   function afficher(){
     const L = d.joueurs.slice().sort((a, b) => (tri === 'prenom' ? a.prenom.localeCompare(b.prenom, 'fr') : a[tri] - b[tri]) * sens || a.prenom.localeCompare(b.prenom, 'fr'));
     $('#app').innerHTML = bar('Assiduité') + `<div class="box">
       <p class="mut" style="margin-top:0">Réponses d’inscription sur les ${d.total} séance${d.total > 1 ? 's' : ''} passée${d.total > 1 ? 's' : ''} (hors annulées). Touche une colonne pour trier.</p>
-      <p class="mut sm" style="margin:0 0 8px">${COL.slice(1).map(([k, c]) => `<b>${c}</b> ${LEG[k]}`).join(' · ')}</p>
-      <table class="stt"><tr>${COL.map(([k, c]) => `<th><button class="srt ${tri === k ? 'on' : ''}" data-s="${k}" aria-label="Trier par ${k === 'prenom' ? 'joueur' : LEG[k]}">${c}${tri === k ? (sens < 0 ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}</tr>
+      <p class="mut sm" style="margin:0 0 8px">${COL.slice(1).map(x => `${pst(x)} ${LEG[x[0]]}`).join(' · ')}</p>
+      <table class="stt"><tr>${COL.map(x => { const k = x[0]; return `<th${tri === k ? ` aria-sort="${sens < 0 ? 'descending' : 'ascending'}"` : ''}><button class="srt ${tri === k ? 'on' : ''}" data-s="${k}" aria-label="Trier par ${k === 'prenom' ? 'joueur' : LEG[k]}">${pst(x)}<span class="fl" aria-hidden="true">${tri === k ? (sens < 0 ? '▼' : '▲') : ''}</span></button></th>`; }).join('')}</tr>
       ${L.map(j => `<tr><td>${esc(j.prenom)}</td>${COL.slice(1).map(([k]) => `<td>${j[k]}</td>`).join('')}</tr>`).join('')}</table></div>`;
     $('#ret').onclick = adminListe;
     $('#app').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
