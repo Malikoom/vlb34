@@ -514,8 +514,8 @@ async function adminEquipes(s){
     return L.filter(i => role(i) === mx).sort((a, b) => k(a) - k(b) || (lst[a].n < lst[b].n ? -1 : lst[a].n > lst[b].n ? 1 : 0))[0];
   };
   // p : 1 = passeur surligné, 2 = passeur de même rôle non tiré au sort (plus clair), 0 = rien ;
-  // dans « À placer » (pas une équipe), tous les passeurs sont signalés pour aider Nico
-  const chip = (i, p = role(i) > 0 ? 1 : 0) => { const t = p === 1 ? 'Passeur' : 'Passeur de même niveau, non tiré au sort'; return `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''} ${p === 1 ? 'pas' : p === 2 ? 'pas2' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}"${p ? ` title="${t}"` : ''}>${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}${p ? `<span class="sr"> (${t.toLowerCase()})</span>` : ''}</div>`; };
+  // la couleur n'apparaît que dans les équipes (terrains), jamais dans « À placer »
+  const chip = (i, p = 0) => { const t = p === 1 ? 'Passeur' : 'Passeur de même niveau, non tiré au sort'; return `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''} ${p === 1 ? 'pas' : p === 2 ? 'pas2' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}"${p ? ` title="${t}"` : ''}>${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}${p ? `<span class="sr"> (${t.toLowerCase()})</span>` : ''}</div>`; };
   const zone = (t, cls) => {
     const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6, pi = passeurDe(L);
     return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(i => chip(i, i === pi ? 1 : pi >= 0 && role(i) === role(pi) ? 2 : 0)).join('')}</div></div>`;
