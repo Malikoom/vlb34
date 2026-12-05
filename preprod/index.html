@@ -184,6 +184,10 @@ details.autres>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6
 .ban.sum::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid #14203d;border-bottom:2px solid #14203d;transform:rotate(45deg)}
 details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .chip.moi{background:var(--yel);color:#14203d}
+.chip.pas{background:#ff8a3d;color:#14203d}
+.chip.moi.pas{background:var(--yel);box-shadow:0 0 0 3px #ff8a3d}
+.leg{display:flex;align-items:center;gap:6px;font-size:.85rem;margin:8px 0 0}
+.leg i{width:12px;height:12px;border-radius:50%;background:#ff8a3d;display:inline-block}
 .inviter{margin-top:12px}
 .envban{background:var(--yel);color:#14203d;font:700 .85rem/1.2 var(--f);text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0))}
 .envban+header{padding-top:12px}
@@ -298,8 +302,8 @@ function choisir(){
 
 // ---------- Vue joueur ----------
 async function maj(){
-  const [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({}))]);
-  seances = l; seances.forEach(s => s.compo = cm[s.id] || null); dessiner();
+  const [l, cm, pm] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({}))]);
+  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; }); dessiner();
 }
 setInterval(() => {
   const a = document.activeElement;
@@ -321,12 +325,13 @@ function groupesDe(parts){
   return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${esc(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
 const NOM = t => String.fromCharCode(65 + t);   // équipes A, B, C, D, E, F
-function terrainsHtml(eq, C, me){
+const LEG_PASSEUR = '<p class="leg mut"><i aria-hidden="true"></i>Passeur</p>';
+function terrainsHtml(eq, C, me, pas = []){
   let h = '';
   for(let t = 0; t < C; t++){
     const a = eq[2*t] || [], b = eq[2*t + 1] || [];
     if(!a.length && !b.length) continue;
-    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => `<span class="chip ${n === me ? 'moi' : ''}">${esc(n)}</span>`).join('')}</div></div>`;
+    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''}"${p ? ' title="Passeur"' : ''}>${esc(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
     h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${z(a, 'g', NOM(2 * t))}<div class="net" title="Filet"></div>${z(b, 'd', NOM(2 * t + 1))}</div></div>`;
   }
   return h;
@@ -348,8 +353,10 @@ function equipesBloc(s){
       <button class="prim" data-gen="${s.id}">Générer les équipes</button></section>`;
   }
   const me = (joueurs.find(j => j.id === moi) || {}).prenom;
-  let h = terrainsHtml(s.compo.equipes, s.compo.terrains, me);
+  const pas = s.passeurs || [];
+  let h = terrainsHtml(s.compo.equipes, s.compo.terrains, me, pas);
   if(!h) return '';
+  if(pas.length) h += LEG_PASSEUR;
   if(s.compo.remplacants && s.compo.remplacants.length) h += `<p class="mut">Remplaçants : ${s.compo.remplacants.map(esc).join(', ')}</p>`;
   if(s.compo.auto) h += '<p class="mut"><i>Équipes générées automatiquement</i></p>';
   return acc('e:' + s.id, 'Équipes du jour', '', h, false);
@@ -477,8 +484,8 @@ async function adminListe(){
   $('#app').querySelectorAll('[data-e]').forEach(b => b.onclick = () => adminEquipes(l.find(s => s.id === b.dataset.e)));
 }
 async function adminEquipes(s){
-  let d, cm;
-  try{ [d, cm] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({}))]); }
+  let d, cm, rp;
+  try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
   let C = compo ? compo.terrains : (jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3));   // mardi 1 ; jeudi 3, ou 2 s'il y a match
@@ -492,18 +499,21 @@ async function adminEquipes(s){
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
-  const chip = i => `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}">${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}</div>`;
+  // Passeur d'une équipe : son « rôle principal », à défaut son « si besoin » (même règle que le générateur)
+  const role = i => rp[lst[i].n] || 0;
+  const chip = (i, mx = 1) => { const p = mx > 0 && role(i) >= mx; return `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''} ${p ? 'pas' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}"${p ? ' title="Passeur"' : ''}>${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</div>`; };
   const zone = (t, cls) => {
-    const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6;
-    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(chip).join('')}</div></div>`;
+    const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6, mx = Math.max(0, ...L.map(role));
+    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(i => chip(i, mx)).join('')}</div></div>`;
   };
   function plateau(){
     let h = '';
     for(let k = 0; k < C; k++) h += `<div class="court"><div class="ch">Terrain ${k + 1}</div><div class="cb">${zone(2 * k, 'g')}<div class="net" title="Filet"></div>${zone(2 * k + 1, 'd')}</div></div>`;
+    if(Object.keys(rp).length) h += LEG_PASSEUR;
     const libres = lst.map((x, i) => i).filter(i => !placé(i));
     const hauts = libres.filter(i => lst[i].k === 'present' || lst[i].k === 'pas_sur'), bas = libres.filter(i => !hauts.includes(i));
-    h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(chip).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
-    if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(chip).join('')}</div></div></details>`;
+    h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
+    if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(i => chip(i)).join('')}</div></div></details>`;
     return h;
   }
   function majPlat(){
