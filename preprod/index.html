@@ -134,6 +134,8 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .pop p{margin:0 0 4px}.pop p:last-child{margin:0}
 .sel{display:flex;gap:8px;margin-top:8px}.sel select{flex:1;min-width:0}
 .gsub{margin:16px 0 4px;font-weight:700}
+.afal{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--mt);font-size:.9rem}
+.afal ul{margin:6px 0 0;padding-left:18px}.afal li{margin:4px 0}.afal li.r::marker{color:var(--ko)}.afal li.o::marker{color:var(--mt)}.afal li.r{color:var(--ko)}
 .stt{width:100%;border-collapse:collapse}.stt td,.stt th{padding:6px 4px;text-align:center;border-bottom:1px solid var(--bd)}.stt td:first-child,.stt th:first-child{text-align:left}
 .srt{background:none;border:0;font:700 .95rem var(--f);color:var(--mut);padding:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}.srt.on{color:var(--ink,inherit)}
 .srt .fl{font-size:.8rem;width:.7em;color:var(--ink,inherit)}
@@ -723,6 +725,41 @@ async function adminStats(){
 
 // Affinités entre joueurs (confidentiel, mode Nico) : pondèrent les modes Équilibré et Compétition
 const AFF = [[1, '👍 Bien ensemble'], [-1, '⚠️ À éviter'], [-2, '⛔ Jamais ensemble']];
+// Alertes de l'écran Affinités : elles préviennent seulement, rien n'est bloqué
+const AF_ECARTE = 3, AF_ECARTE_PART = 0.15;   // joueur mis à l'écart : « Jamais » ou « À éviter » avec ≥ 3 joueurs ou > 15 % des actifs
+const AF_TAILLE_EQUIPE = 6;                    // groupe soudé : rouge au-delà d'une équipe complète
+const AF_EQUIPES_TYPE = 6, AF_EQUIPES_MIN = 2; // séance type (jeudi, 3 terrains) : il doit rester ≥ 2 équipes possibles
+function alertesAffinites(L, nbActifs){
+  const A = [], nom = new Map(), neg = new Map(), jamais = new Map(), parent = new Map();
+  const plus1 = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for(const x of L){ nom.set(x.id_a, x.a); nom.set(x.id_b, x.b); }
+  const N = id => esc(nom.get(id));
+  const liste = ids => ids.map(N).sort((a, b) => a.localeCompare(b, 'fr')).join(', ');
+  // 1. joueur mis à l'écart
+  for(const x of L) if(x.poids < 0){ plus1(neg, x.id_a); plus1(neg, x.id_b); }
+  for(const [id, n] of neg) if(n >= AF_ECARTE || n > AF_ECARTE_PART * nbActifs)
+    A.push({r: false, t: `<b>${N(id)}</b> est mis(e) à l’écart : « Jamais » ou « À éviter » avec ${n} joueurs.`});
+  // 2. groupes soudés : paires « Bien ensemble » enchaînées (composantes connexes)
+  const rac = id => { while(parent.get(id) !== id) id = parent.get(id); return id; };
+  for(const x of L) if(x.poids === 1){
+    for(const id of [x.id_a, x.id_b]) if(!parent.has(id)) parent.set(id, id);
+    parent.set(rac(x.id_a), rac(x.id_b));
+  }
+  const blocs = new Map();
+  for(const id of parent.keys()){ const r = rac(id); if(!blocs.has(r)) blocs.set(r, []); blocs.get(r).push(id); }
+  for(const B of blocs.values()){
+    if(B.length >= 3) A.push({r: B.length > AF_TAILLE_EQUIPE, t: `Groupe soudé de ${B.length} joueurs (${liste(B)})${B.length > AF_TAILLE_EQUIPE ? ' : plus grand qu’une équipe, il ne peut pas tenir' : ' : ils auront tendance à toujours jouer ensemble'}.`});
+    // 3. contradiction : deux joueurs du même bloc en « Jamais ensemble »
+    const dans = new Set(B);
+    for(const x of L) if(x.poids === -2 && dans.has(x.id_a) && dans.has(x.id_b))
+      A.push({r: true, t: `Contradiction : <b>${N(x.id_a)}</b> et <b>${N(x.id_b)}</b> sont « Jamais ensemble » mais reliés par des « Bien ensemble » (${liste(B)}). Une règle sera forcément ignorée.`});
+  }
+  // 4. trop de contraintes : au pire, chaque « Jamais » bloque une équipe différente
+  for(const x of L) if(x.poids === -2){ plus1(jamais, x.id_a); plus1(jamais, x.id_b); }
+  for(const [id, n] of jamais) if(AF_EQUIPES_TYPE - n < AF_EQUIPES_MIN)
+    A.push({r: true, t: `Trop de contraintes pour <b>${N(id)}</b> : « Jamais ensemble » avec ${n} joueurs, il peut rester moins de ${AF_EQUIPES_MIN} équipes possibles sur une séance à ${AF_EQUIPES_TYPE} équipes.`});
+  return A.sort((a, b) => b.r - a.r);
+}
 async function adminAffinites(){
   let L;
   try{ L = await rpc('admin_affinites', {p_code: code}); }
@@ -730,7 +767,10 @@ async function adminAffinites(){
   const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
   const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
   const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
-  $('#app').innerHTML = bar('Affinités') + `<div class="box">
+  const alertes = alertesAffinites(L, joueurs.length);
+  $('#app').innerHTML = bar('Affinités')
+    + (alertes.length ? `<div class="afal" role="status"><b>⚠️ ${alertes.length} point${alertes.length > 1 ? 's' : ''} à vérifier</b><ul>${alertes.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '')
+    + `<div class="box">
     <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode Nico. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
     <p class="gsub">Ajouter ou modifier une paire</p>
     <div class="sel"><select id="fa" aria-label="Premier joueur"><option value="">Joueur…</option>${opts}</select><select id="fb" aria-label="Second joueur"><option value="">Joueur…</option>${opts}</select></div>
