@@ -286,3 +286,21 @@ test('compétition : les autres terrains suivent les règles du mode Équilibré
   }
   assert.ok(sansPasseur / total < 0.15, `sans passeur ${sansPasseur}/${total}`);
 });
+
+test('compétition : après fille et passeur, les plus forts de chaque côté (pas d’équilibrage)', () => {
+  const js = [
+    J('B1', 'Blocklieu', 1, 2, 4), J('B2', 'Blocklieu', 2, 0, 4), J('B3', 'Blocklieu', 1, 1, 3),
+    J('B4', 'Blocklieu', 1, 1, 4), J('B5', 'Blocklieu', 1, 0, 4), J('B6', 'Blocklieu', 1, 1, 4),
+    J('A1', 'AceCules', 1, 0, 4), J('A2', 'AceCules', 1, 1, 4), J('A3', 'AceCules', 2, 2, 3),
+    J('X1', null, 1, 0, 2), J('X2', null, 1, 0, 4), J('X3', null, 2, 0, 3),
+  ];
+  const vus = new Set<string>();
+  for (let seed = 1; seed <= 40; seed++) {
+    const r = generer({ joueurs: js, terrains: 1, mode: 'competition', rng: prng(seed) });
+    assert.ok(r.equipes[0].includes('B1') && r.equipes[0].includes('B2'), `seed ${seed}`);   // passeur 2 et fille
+    assert.ok(!r.equipes[0].includes('B3'), `seed ${seed} : le niveau 3 joue alors que des 4 attendent`);
+    assert.deepEqual(r.equipes[1], ['A1', 'A2', 'A3', 'X2'], `seed ${seed} : complément le plus fort`);
+    r.equipes[0].forEach(n => vus.add(n));
+  }
+  assert.ok(['B4', 'B5', 'B6'].every(n => vus.has(n)), 'les joueurs de même niveau tournent');
+});

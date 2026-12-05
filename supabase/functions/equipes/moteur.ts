@@ -196,8 +196,8 @@ function equilibre(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], a
 
 /**
  * Compétition : terrain 1 = match Blocklieu (équipe 0) contre AceCules (équipe 1), 4 joueurs par équipe.
- * Si un groupe est incomplet, des joueurs sans équipe de compétition complètent (niveaux équilibrés
- * entre les deux équipes). Les autres joueurs se répartissent sur les terrains suivants en mode Équilibré.
+ * Si un groupe est incomplet, des joueurs sans équipe de compétition complètent. Chaque équipe aligne
+ * ses joueurs les plus forts, après les règles fille et passeur. Les autres joueurs se répartissent sur les terrains suivants en mode Équilibré.
  */
 function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], aff: TableAff, rng: () => number): Joueur[][] {
   const clubs: Club[] = ['Blocklieu', 'AceCules'];
@@ -217,7 +217,7 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
   }
   // Ajuster les deux équipes du match en remplaçant un joueur par un autre (même club, ou sans club) :
   // au moins une fille par équipe, un passeur par équipe (« rôle principal » avant « si besoin »),
-  // puis niveaux équilibrés ; les affinités départagent, à l'échelle de l'écart de niveau.
+  // puis les joueurs les plus forts de chaque côté (pas d'équilibrage) ; les affinités départagent.
   // Un joueur sans club ne prend la place d'un joueur du club que pour apporter une fille ou un passeur manquants.
   const ecart = () => {
     const eq = [[...equipes[0], ...sel[0]], [...equipes[1], ...sel[1]]];
@@ -227,7 +227,7 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
       horsClub += Math.min(sel[t].filter(j => j.club === null).length, reste.filter(j => j.club === clubs[t]).length);
     }
     return coutMatch(eq) + PENALITE_HORS_CLUB * horsClub
-      + Math.abs(moy(eq[0]) - moy(eq[1])) + coutAffinites(eq, aff) / 50;
+      - (moy(eq[0]) + moy(eq[1])) + coutAffinites(eq, aff) / 50;
   };
   let c = ecart();
   for (let it = 0; it < 600; it++) {
