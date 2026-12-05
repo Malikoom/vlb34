@@ -95,8 +95,14 @@ test('compétition : terrain 1 Blocklieu contre AceCules, 4 par équipe', () => 
     const par = new Map(js.map(j => [j.n, j]));
     assert.equal(r.equipes[0].length, 4);
     assert.equal(r.equipes[1].length, 4);
-    assert.ok(r.equipes[0].every(n => par.get(n)!.club === 'Blocklieu'));
-    assert.ok(r.equipes[1].every(n => par.get(n)!.club === 'AceCules'));
+    // jamais un joueur de l'autre club ; un joueur sans club seulement s'il manque une fille ou un passeur au club
+    for (const [t, club] of [[0, 'Blocklieu'], [1, 'AceCules']] as const) {
+      assert.ok(r.equipes[t].every(n => [club, null].includes(par.get(n)!.club)));
+      const groupe = js.filter(j => j.club === club);
+      if (groupe.some(j => j.genre === 2) && groupe.some(j => j.passeur > 0)) {
+        assert.ok(r.equipes[t].every(n => par.get(n)!.club === club), `seed ${seed} équipe ${t}`);
+      }
+    }
     const tous = [...r.equipes.flat(), ...r.nonPlaces];
     assert.equal(new Set(tous).size, 30);
   }
@@ -203,4 +209,61 @@ test('affinités : -2 respecté en compétition (match et autres terrains)', () 
     const r = generer({ joueurs: jeu(30, seed, { bleu: 6, ace: 5 }), terrains: 3, mode: 'competition', rng: prng(seed), affinites });
     for (const { a, b } of affinites) assert.ok(!ensemble(r, a, b), `seed ${seed} : ${a} et ${b} ensemble`);
   }
+});
+
+// ---------- compétition : fille et passeur dans chaque équipe du match ----------
+const J = (n: string, club: Club, genre: 1 | 2, passeur: 0 | 1 | 2, niveau = 3): Joueur => ({ n, club, genre, passeur, niveau });
+
+test('compétition : une fille par équipe du match quand le club en a une', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const js = [
+      J('B1', 'Blocklieu', 1, 2), J('B2', 'Blocklieu', 1, 0), J('B3', 'Blocklieu', 1, 0), J('B4', 'Blocklieu', 1, 0),
+      J('B5', 'Blocklieu', 1, 0), J('B6', 'Blocklieu', 2, 0, 2),
+      J('A1', 'AceCules', 1, 2), J('A2', 'AceCules', 1, 0), J('A3', 'AceCules', 1, 0), J('A4', 'AceCules', 1, 0),
+      J('A5', 'AceCules', 2, 0, 2), ...jeu(10, seed).map(j => ({ ...j, n: 'X' + j.n })),
+    ];
+    const r = generer({ joueurs: js, terrains: 2, mode: 'competition', rng: prng(seed) });
+    assert.ok(r.equipes[0].includes('B6'), `seed ${seed}`);
+    assert.ok(r.equipes[1].includes('A5'), `seed ${seed}`);
+    assert.ok(r.equipes[0].every(n => n.startsWith('B')) && r.equipes[1].every(n => n.startsWith('A')));
+    assert.ok(!r.avertissements.some(a => a.includes('fille')));
+  }
+});
+
+test('compétition : passeur « rôle principal » prioritaire sur « si besoin »', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const js = [
+      J('B1', 'Blocklieu', 2, 1), J('B2', 'Blocklieu', 1, 1), J('B3', 'Blocklieu', 1, 0), J('B4', 'Blocklieu', 2, 0),
+      J('B5', 'Blocklieu', 1, 0), J('B6', 'Blocklieu', 1, 2, 2),
+      J('A1', 'AceCules', 2, 1), J('A2', 'AceCules', 1, 1), J('A3', 'AceCules', 1, 0), J('A4', 'AceCules', 2, 0),
+      J('A5', 'AceCules', 1, 0), J('A6', 'AceCules', 1, 2, 4),
+    ];
+    const r = generer({ joueurs: js, terrains: 1, mode: 'competition', rng: prng(seed) });
+    assert.ok(r.equipes[0].includes('B6'), `seed ${seed}`);
+    assert.ok(r.equipes[1].includes('A6'), `seed ${seed}`);
+  }
+});
+
+test('compétition : sans fille au club, une joueuse sans club complète l’équipe', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const js = [
+      J('B1', 'Blocklieu', 1, 2), J('B2', 'Blocklieu', 1, 0), J('B3', 'Blocklieu', 1, 0), J('B4', 'Blocklieu', 1, 0), J('B5', 'Blocklieu', 1, 0),
+      J('A1', 'AceCules', 2, 2), J('A2', 'AceCules', 1, 0), J('A3', 'AceCules', 1, 0), J('A4', 'AceCules', 1, 0),
+      J('X1', null, 1, 0), J('X2', null, 2, 0), J('X3', null, 1, 0),
+    ];
+    const r = generer({ joueurs: js, terrains: 1, mode: 'competition', rng: prng(seed) });
+    assert.ok(r.equipes[0].includes('X2'), `seed ${seed}`);
+    assert.equal(r.equipes[0].filter(n => n.startsWith('X')).length, 1);
+    assert.ok(r.equipes[0].includes('B1'));                 // le passeur reste
+    assert.ok(!r.avertissements.some(a => a.includes('fille')));
+  }
+});
+
+test('compétition : aucune fille disponible → avertissement générique', () => {
+  const js = [
+    J('B1', 'Blocklieu', 1, 2), J('B2', 'Blocklieu', 1, 0), J('B3', 'Blocklieu', 1, 0), J('B4', 'Blocklieu', 1, 0),
+    J('A1', 'AceCules', 2, 2), J('A2', 'AceCules', 1, 0), J('A3', 'AceCules', 1, 0), J('A4', 'AceCules', 1, 0),
+  ];
+  const r = generer({ joueurs: js, terrains: 1, mode: 'competition', rng: prng(1) });
+  assert.ok(r.avertissements.includes('Une équipe du match n’a pas de fille.'));
 });

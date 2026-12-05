@@ -136,6 +136,21 @@ function coutEquilibre(eq: Joueur[][]): number {
   return c;
 }
 
+/** Règles du match de compétition (par équipe) : une fille, un passeur, de préférence « rôle principal ». */
+export const PENALITE_MATCH_FILLE = 10;
+export const PENALITE_MATCH_PASSEUR = 10;
+export const PENALITE_MATCH_PASSEUR_SECOURS = 4;
+const PENALITE_HORS_CLUB = 8;        // < fille/passeur manquants, > passeur « si besoin » seulement
+function coutMatch(eq: Joueur[][]): number {
+  let c = 0;
+  for (const t of eq) {
+    if (!t.some(j => j.genre === 2)) c += PENALITE_MATCH_FILLE;
+    if (!t.some(j => j.passeur > 0)) c += PENALITE_MATCH_PASSEUR;
+    else if (!t.some(j => j.passeur === 2)) c += PENALITE_MATCH_PASSEUR_SECOURS;
+  }
+  return c;
+}
+
 // ---------- recherche : tirage aléatoire + échanges qui n'aggravent pas le coût ----------
 function resoudre(
   base: Joueur[][], libres: Joueur[], cout: (eq: Joueur[][]) => number,
@@ -200,24 +215,33 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
     sel[t].push(...pris);
     reste = reste.filter(j => !pris.includes(j));
   }
-  // équilibrer les niveaux des deux équipes du match en remplaçant un joueur par un autre du même groupe
-  // (les affinités départagent aussi, à l'échelle de l'écart de niveau)
+  // Ajuster les deux équipes du match en remplaçant un joueur par un autre (même club, ou sans club) :
+  // au moins une fille par équipe, un passeur par équipe (« rôle principal » avant « si besoin »),
+  // puis niveaux équilibrés ; les affinités départagent, à l'échelle de l'écart de niveau.
+  // Un joueur sans club ne prend la place d'un joueur du club que pour apporter une fille ou un passeur manquants.
   const ecart = () => {
     const eq = [[...equipes[0], ...sel[0]], [...equipes[1], ...sel[1]]];
-    return Math.abs(moy(eq[0]) - moy(eq[1])) + coutAffinites(eq, aff) / 50;
+    let horsClub = 0;
+    for (let t = 0; t < 2; t++) {
+      // places tenues par un joueur sans club alors qu'un joueur du club attend
+      horsClub += Math.min(sel[t].filter(j => j.club === null).length, reste.filter(j => j.club === clubs[t]).length);
+    }
+    return coutMatch(eq) + PENALITE_HORS_CLUB * horsClub
+      + Math.abs(moy(eq[0]) - moy(eq[1])) + coutAffinites(eq, aff) / 50;
   };
   let c = ecart();
-  for (let it = 0; it < 600 && (aff.size > 0 || c > 0); it++) {
+  for (let it = 0; it < 600; it++) {
     const t = rng() < 0.5 ? 0 : 1;
     if (!sel[t].length) continue;
     const i = Math.floor(rng() * sel[t].length);
     const sortant = sel[t][i];
-    const cands = reste.filter(j => j.club === sortant.club);
+    const cands = reste.filter(j => j.club === clubs[t] || j.club === null);
     if (!cands.length) continue;
     const entrant = cands[Math.floor(rng() * cands.length)];
-    sel[t][i] = entrant;
+    const k = reste.indexOf(entrant);
+    sel[t][i] = entrant; reste[k] = sortant;
     const c2 = ecart();
-    if (c2 <= c) { c = c2; reste[reste.indexOf(entrant)] = sortant; } else sel[t][i] = sortant;
+    if (c2 <= c) c = c2; else { sel[t][i] = sortant; reste[k] = entrant; }
   }
   equipes[0].push(...sel[0]);
   equipes[1].push(...sel[1]);
@@ -251,6 +275,9 @@ function diagnostics(eq: Joueur[][], nonPlaces: Joueur[], mode: Mode, aff: Table
     if (eq.length >= 2 && (eq[0].length < TAILLE_MATCH || eq[1].length < TAILLE_MATCH)) {
       av.push('Match incomplet : pas assez de joueurs pour deux équipes de 4.');
     }
+    const match = eq.slice(0, 2).filter(t => t.length);
+    if (match.some(t => !t.some(j => j.genre === 2))) av.push('Une équipe du match n’a pas de fille.');
+    if (match.some(t => !t.some(j => j.passeur > 0))) av.push('Une équipe du match n’a pas de passeur.');
   } else {
     if (actives.some(t => !t.some(j => j.passeur > 0))) av.push('Une équipe n’a pas de passeur.');
     const w = actives.map(t => t.filter(j => j.genre === 2).length);
