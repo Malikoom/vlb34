@@ -267,3 +267,22 @@ test('compétition : aucune fille disponible → avertissement générique', () 
   const r = generer({ joueurs: js, terrains: 1, mode: 'competition', rng: prng(1) });
   assert.ok(r.avertissements.includes('Une équipe du match n’a pas de fille.'));
 });
+
+test('compétition : les autres terrains suivent les règles du mode Équilibré', () => {
+  let sansPasseur = 0, total = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    // clubs sur J21..J30 ; les débutants J1..J3 (sans club) jouent sur les autres terrains
+    const js = jeu(30, seed).map((j, i) => ({ ...j, club: (i >= 20 ? (i < 25 ? 'Blocklieu' : 'AceCules') : null) as Club }));
+    const r = generer({ joueurs: js, terrains: 3, mode: 'competition', rng: prng(seed) });
+    const par = new Map(js.map(j => [j.n, j]));
+    const autres = r.equipes.slice(2);
+    const tailles = autres.map(t => t.length);
+    assert.ok(Math.max(...tailles) - Math.min(...tailles) <= 1, `tailles ${tailles}`);
+    for (const t of autres) {
+      total++;
+      assert.ok(t.filter(n => par.get(n)!.niveau <= 1).length <= 1, `seed ${seed} : débutants ensemble`);
+      if (!t.some(n => par.get(n)!.passeur > 0)) sansPasseur++;
+    }
+  }
+  assert.ok(sansPasseur / total < 0.15, `sans passeur ${sansPasseur}/${total}`);
+});

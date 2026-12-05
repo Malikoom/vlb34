@@ -197,7 +197,7 @@ function equilibre(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], a
 /**
  * Compétition : terrain 1 = match Blocklieu (équipe 0) contre AceCules (équipe 1), 4 joueurs par équipe.
  * Si un groupe est incomplet, des joueurs sans équipe de compétition complètent (niveaux équilibrés
- * entre les deux équipes). Tous les autres joueurs se répartissent sur les terrains suivants.
+ * entre les deux équipes). Les autres joueurs se répartissent sur les terrains suivants en mode Équilibré.
  */
 function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], aff: TableAff, rng: () => number): Joueur[][] {
   const clubs: Club[] = ['Blocklieu', 'AceCules'];
@@ -251,14 +251,8 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
     nonPlaces.push(...reste);
     return equipes;
   }
-  const capacite = Math.max(0, MAX_EQUIPE * autres.length - autres.reduce((a, t) => a + t.length, 0));
-  let aPlacer = reste;
-  if (aPlacer.length > capacite) {
-    const m = melanger(aPlacer, rng);
-    nonPlaces.push(...m.slice(capacite));
-    aPlacer = m.slice(0, capacite);
-  }
-  return [equipes[0], equipes[1], ...resoudre(autres, aPlacer, avecAffinites(coutNiveau, aff), rng)];
+  // autres terrains : mêmes règles que le mode Équilibré (passeurs, débutants, niveaux, genres, affinités)
+  return [equipes[0], equipes[1], ...equilibre(autres, reste, nonPlaces, aff, rng)];
 }
 
 // ---------- messages : génériques, jamais de niveau ni de nom ----------
@@ -278,6 +272,7 @@ function diagnostics(eq: Joueur[][], nonPlaces: Joueur[], mode: Mode, aff: Table
     const match = eq.slice(0, 2).filter(t => t.length);
     if (match.some(t => !t.some(j => j.genre === 2))) av.push('Une équipe du match n’a pas de fille.');
     if (match.some(t => !t.some(j => j.passeur > 0))) av.push('Une équipe du match n’a pas de passeur.');
+    if (eq.slice(2).some(t => t.length && !t.some(j => j.passeur > 0))) av.push('Une équipe des autres terrains n’a pas de passeur.');
   } else {
     if (actives.some(t => !t.some(j => j.passeur > 0))) av.push('Une équipe n’a pas de passeur.');
     const w = actives.map(t => t.filter(j => j.genre === 2).length);
