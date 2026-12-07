@@ -503,7 +503,10 @@ async function adminEquipes(s){
   try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
-  let C = compo ? compo.terrains : (jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3));   // mardi 1 ; jeudi 3, ou 2 s'il y a match
+  // Cmax : terrains disponibles (choix de Nico ; mardi 1 ; jeudi 3, ou 2 s'il y a match).
+  // C : terrains affichés ; la génération en utilise le moins possible (équipes jusqu'à 6).
+  let Cmax = jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3), C = compo ? compo.terrains : Cmax;
+  if(C > Cmax) Cmax = C;
   const lst = [];
   d.joueurs.filter(j => j.statut === 'present').forEach(j => lst.push({n: j.prenom, k: 'present'}));
   d.invites.filter(i => i.statut === 'accepte').forEach(i => lst.push({n: i.prenom + ' (invité)', k: 'present'}));
@@ -550,10 +553,16 @@ async function adminEquipes(s){
   function aleatoire(){
     // Place les joueurs non placés, un par un, dans l'équipe la moins remplie (au hasard en cas d'égalité) :
     // l'écart entre deux équipes ne dépasse jamais 1 joueur.
+    const cand0 = lst.map((x, i) => i).filter(i => !placé(i) && (lst[i].k === 'present' || (inclSurs && lst[i].k === 'pas_sur')));
+    if(!cand0.length){ toast('Personne à placer.'); return; }
+    // le moins de terrains possible (équipes jusqu'à 6), sans retirer ceux où des joueurs sont déjà placés
+    C = Cmax;
+    const deja = lst.map((x, i) => i).filter(placé);
+    const tFixes = Math.max(0, ...deja.map(i => Math.floor(aff[i] / 2) + 1));
+    C = Math.max(1, tFixes, Math.min(Cmax, Math.ceil((deja.length + cand0.length) / 12)));
     const cnt = Array(2 * C).fill(0);
     lst.forEach((x, i) => { if(placé(i)) cnt[aff[i]]++; });
-    const cand = lst.map((x, i) => i).filter(i => !placé(i) && (lst[i].k === 'present' || (inclSurs && lst[i].k === 'pas_sur')));
-    if(!cand.length){ toast('Personne à placer.'); return; }
+    const cand = cand0;
     for(let k = cand.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [cand[k], cand[j]] = [cand[j], cand[k]]; }
     cand.forEach(i => {
       const m = Math.min(...cnt), ts = cnt.map((c, t) => c === m ? t : -1).filter(t => t >= 0);
@@ -566,7 +575,8 @@ async function adminEquipes(s){
     const fixes = {}; if(garder) lst.forEach((x, i) => { if(placé(i)) fixes[x.n] = aff[i]; });
     const b = $('#rnd'); b.disabled = true;
     try{
-      const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: C, fixes, inclurePasSur: inclSurs});
+      const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: Cmax, fixes, inclurePasSur: inclSurs});
+      if(r.terrains) C = r.terrains;   // le moteur utilise le moins de terrains possible
       lst.forEach((x, i) => { if(!(x.n in fixes)){ const t = r.equipes.findIndex(L => L.includes(x.n)); aff[i] = t; } });
       avert = r.avertissements || []; selI = -1; majPlat(); $('#pop').hidden = !avert.length;
       toast('Proposition générée : à toi d’ajuster puis d’enregistrer');
@@ -581,7 +591,7 @@ async function adminEquipes(s){
       <div class="box">
         <h3 class="bt">Générer une proposition</h3>
         <div class="cfg">
-          <label class="fld">Terrains<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === C ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="fld">Terrains (max)<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === Cmax ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="fld">Mode<select id="md">${[['equilibre','Équilibré'], ['competition','Compétition'], ['aleatoire','Aléatoire']].map(([k, l]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         </div>
         <label class="ck" style="margin-top:12px"><input type="checkbox" id="ps" ${inclSurs ? 'checked' : ''}>Inclure les pas sûr(e)</label>
@@ -589,7 +599,7 @@ async function adminEquipes(s){
         <div class="acts"><button class="prim ic grow" id="rnd">${ICO.dice}Générer</button>
           <button class="prim sec" id="inf" hidden aria-label="Messages du générateur">⚠ <span id="infn"></span></button></div>
         <div class="pop" id="pop" hidden></div>
-        <p class="mut sm">Générer répartit tous les joueurs. Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
+        <p class="mut sm">Générer répartit tous les joueurs sur le moins de terrains possible (équipes de 3 à 6, au plus le nombre choisi). Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
       </div>
       <div class="stat" id="hint"></div>
       <h3 class="sech" style="margin-top:4px">Terrains</h3>
@@ -601,7 +611,7 @@ async function adminEquipes(s){
         <p class="mut sm">Une fois enregistrées, les équipes sont visibles par les joueurs sur la séance.</p>
       </div>`;
     $('#ret').onclick = adminListe;
-    $('#nt').onchange = e => { C = +e.target.value; rendre(); };
+    $('#nt').onchange = e => { C = Cmax = +e.target.value; rendre(); };
     $('#sv').onclick = () => run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); toast('Équipes enregistrées'); adminListe(); });
     $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ?')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); adminListe(); }); };
     $('#ps').onchange = e => { inclSurs = e.target.checked; };
