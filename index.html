@@ -75,6 +75,13 @@ textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd)
 .actu a{color:var(--ink)}
 .actu .evt{font-weight:600;margin:0 0 6px}
 .actu.past{opacity:.6}
+.actu .aa{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
+.actu .re{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.actu .re small{flex:1 1 100%;line-height:1.4;margin-top:2px}
+.reb{background:transparent;border:1.5px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:1.05rem;line-height:1.2;color:var(--txt);display:inline-flex;gap:5px;align-items:center}
+.reb b{font-size:.85rem}
+.reb.on{background:var(--yel);border-color:var(--yel);color:#173889}
+.actu.edit{outline:2px dashed var(--yel);outline-offset:2px}
 .thumb{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px;background:var(--bd)}
 #pv img{display:block;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:8px}
 a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-width:100%;overflow-wrap:anywhere}
@@ -269,8 +276,8 @@ async function rpc(fn, args){
   if(!r.ok) throw new Error((j && j.message) || 'Erreur réseau');
   return j;
 }
-async function edge(body){
-  const r = await fetch(`${URL_API}/functions/v1/equipes`, {
+async function edge(body, fn = 'equipes'){
+  const r = await fetch(`${URL_API}/functions/v1/${fn}`, {
     method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(body)
   });
   const j = await r.json().catch(() => null);
@@ -798,7 +805,8 @@ async function adminAffinites(){
 }
 
 // ---------- Onglets et Actus ----------
-let actus = [], imgApercu = null, urlApercu = '', apercuP = null;
+// imgApercu : image de l’actu en cours d’édition ; imgSrc : 'photo' (envoyée par Nico, prioritaire) ou 'lien' (Microlink)
+let actus = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null, enEdition = null;
 const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
 function pastille(){
@@ -814,14 +822,22 @@ function aller(t){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => aller(b.dataset.t));
 
+// Zone d’aperçu du formulaire : image actuelle (+ bouton Retirer) et message éventuel
+function majPv(msg = ''){
+  const e = $('#pv'); if(!e) return;
+  e.innerHTML = (imgApercu ? `<img src="${esc(imgApercu)}" alt="" onerror="this.remove()">
+      <p class="mut" style="margin:4px 0 0;font-size:.85rem">${imgSrc === 'photo' ? 'Photo envoyée' : 'Image récupérée depuis le lien'} : elle sera publiée avec l’actu.
+      <button type="button" class="lnk" id="rmimg" style="padding:0 0 0 4px">Retirer l’image</button></p>` : '') + msg;
+  const r = $('#rmimg'); if(r) r.onclick = () => { imgApercu = null; imgSrc = null; majPv(); };
+}
 function apercuLien(){
   const u = $('#au').value.trim();
   if(apercuP && u === urlApercu) return apercuP;   // déjà en cours ou déjà fait pour ce lien
-  urlApercu = u; imgApercu = null; apercuP = null;
-  const out = h => { const e = $('#pv'); if(e) e.innerHTML = h; };
-  out('');
+  urlApercu = u; apercuP = null;
+  if(imgSrc === 'lien'){ imgApercu = null; imgSrc = null; }   // l’image venait de l’ancien lien
+  majPv();
   if(!/^https?:\/\//i.test(u)) return Promise.resolve();
-  out('<p class="mut" style="margin:6px 0 0">Recherche de l’aperçu…</p>');
+  majPv('<p class="mut" style="margin:6px 0 0">Recherche de l’aperçu…</p>');
   apercuP = (async () => {
     try{
       const r = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(u));
@@ -830,55 +846,121 @@ function apercuLien(){
       const d = j.data;
       if(d.title && $('#at') && !$('#at').value.trim()) $('#at').value = d.title.slice(0, 120);
       if(d.description && $('#ax') && !$('#ax').value.trim()) $('#ax').value = d.description.slice(0, 500);
-      imgApercu = d.image && /^https:\/\//i.test(d.image.url || '') ? d.image.url : null;
-      out(imgApercu
-        ? `<img src="${esc(imgApercu)}" alt="" onerror="this.remove()"><p class="mut" style="margin:4px 0 0;font-size:.85rem">Aperçu récupéré : l’image sera publiée avec l’actu.</p>`
-        : '<p class="mut" style="margin:6px 0 0;font-size:.88rem">Aucune image trouvée pour ce lien (le site la bloque peut-être). L’actu sera publiée sans image.</p>');
+      const img = d.image && /^https:\/\//i.test(d.image.url || '') ? d.image.url : null;
+      if(imgSrc === 'photo') majPv();   // la photo envoyée reste prioritaire
+      else if(img){ imgApercu = img; imgSrc = 'lien'; majPv(); }
+      else majPv('<p class="mut" style="margin:6px 0 0;font-size:.88rem">Aucune image trouvée pour ce lien (le site la bloque peut-être). Tu peux ajouter une photo.</p>');
     }catch(e){
-      out(`<p style="color:var(--ko);margin:6px 0 0;font-size:.88rem">Aperçu indisponible (${esc(e.message)}). Tu peux publier sans image.</p>`);
+      majPv(`<p style="color:var(--ko);margin:6px 0 0;font-size:.88rem">Aperçu indisponible (${esc(e.message)}). Tu peux ajouter une photo ou publier sans image.</p>`);
     }
   })();
   return apercuP;
 }
+// Réduit la photo (1200 px max, JPEG) dans le navigateur avant l’envoi
+function reduirePhoto(f){
+  return new Promise((ok, ko) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.82));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('Photo illisible (format non pris en charge ?)')); };
+    im.src = u;
+  });
+}
+async function envoyerPhoto(f){
+  majPv('<p class="mut" style="margin:6px 0 0">Envoi de la photo…</p>');
+  try{
+    const r = await edge({code, image: await reduirePhoto(f)}, 'actus_image');
+    imgApercu = r.url; imgSrc = 'photo'; majPv();
+  }catch(e){
+    majPv(`<p style="color:var(--ko);margin:6px 0 0;font-size:.88rem">${esc(e.message)}</p>`);
+  }
+}
+// Réactions : une par joueur et par actu ; retaper la sienne l’enlève. Les prénoms sont visibles de tous.
+const REACTIONS = ['👍', '❤️', '😂', '🔥', '🙋'];
+function reacts(a){
+  const L = a.reactions || [], mien = (L.find(x => x.id === moi) || {}).emoji;
+  const btns = REACTIONS.map(e => { const n = L.filter(x => x.emoji === e).length;
+    return `<button class="reb ${mien === e ? 'on' : ''}" data-re="${a.id}" data-e="${e}" aria-pressed="${mien === e}" aria-label="Réagir ${e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
+  const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(x.prenom) + '</b>' : esc(x.prenom)).join(', ')}`).join(' · ');
+  return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
+}
 async function pageActus(){
-  imgApercu = null; urlApercu = ''; apercuP = null;
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
   await chargerActus();
   store.set('actus_vu', String(maxA())); pastille();
   const adm = modeNico, A = $('#app'), aujd = ajd();
+  const ed = adm && enEdition ? actus.find(a => a.id === enEdition) : null;
+  if(!ed) enEdition = null;
+  // état du formulaire : vide, ou rempli avec l’actu à modifier (sans relancer l’aperçu de son lien)
+  imgApercu = ed && ed.image ? ed.image : null; imgSrc = imgApercu ? (imgApercu.includes('/storage/v1/object/public/actus/') ? 'photo' : 'lien') : null;
+  urlApercu = ed ? (ed.url || '') : ''; apercuP = ed ? Promise.resolve() : null;
   const dom = u => { try{ return new URL(u).hostname.replace(/^www\./, '') }catch(e){ return u } };
-  A.innerHTML = (adm ? `<div class="box"><b>Publier une actu</b>
-      <input id="at" placeholder="Titre (ex. Tournoi mixte de Lunel)" maxlength="120" style="width:100%;margin-top:8px">
-      <input id="au" type="url" inputmode="url" placeholder="Lien https://… (facultatif)" maxlength="500" style="width:100%;margin-top:8px">
-      <p class="mut" style="margin:4px 0 0;font-size:.85rem">L’aperçu (titre, image) se récupère tout seul une fois le lien collé.</p><div id="pv"></div>
+  const v = k => ed ? esc(ed[k] || '') : '';
+  A.innerHTML = (adm ? `<div class="box" id="fa"><b>${ed ? 'Modifier l’actu' : 'Publier une actu'}</b>
+      <input id="at" placeholder="Titre (ex. Tournoi mixte de Lunel)" maxlength="120" style="width:100%;margin-top:8px" value="${v('titre')}">
+      <input id="au" type="url" inputmode="url" placeholder="Lien https://… (facultatif)" maxlength="500" style="width:100%;margin-top:8px" value="${v('url')}">
+      <p class="mut" style="margin:4px 0 0;font-size:.85rem">L’aperçu (titre, image) se récupère tout seul une fois le lien collé. Une photo ajoutée passe avant l’image du lien.</p>
+      <div id="pv"></div>
+      <input id="af" type="file" accept="image/*" hidden>
+      <button type="button" class="prim sec" id="afb" style="margin-top:8px">📷 Ajouter une photo</button>
       <label class="mut" for="ad" style="display:block;margin-top:8px">Date de l’événement (facultatif)</label>
-      <input id="ad" type="date">
-      <textarea id="ax" rows="3" maxlength="4000" placeholder="Texte (facultatif)"></textarea>
-      <label class="ck"><input type="checkbox" id="ap">Épingler en haut</label>
-      <button class="prim" id="pub">Publier</button></div>` : '')
-    + (actus.length ? actus.map(a => `<article class="box actu ${a.epingle ? 'pin' : ''} ${a.date_evenement && a.date_evenement < aujd ? 'past' : ''}">
-        ${a.image && a.url && /^https:\/\//i.test(a.image) ? `<a href="${esc(a.url)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : ''}
+      <input id="ad" type="date" value="${v('date_evenement')}">
+      <textarea id="ax" rows="3" maxlength="4000" placeholder="Texte (facultatif)">${v('texte')}</textarea>
+      <label class="ck"><input type="checkbox" id="ap" ${ed && ed.epingle ? 'checked' : ''}>Épingler en haut</label>
+      <button class="prim" id="pub">${ed ? 'Enregistrer' : 'Publier'}</button>
+      ${ed ? '<button class="lnk" id="ann" style="margin-left:12px">Annuler</button>' : ''}</div>` : '')
+    + (actus.length ? actus.map(a => {
+        const img = a.image && /^https:\/\//i.test(a.image) ? `<img class="thumb" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.closest('.im').remove()">` : '';
+        const ouvre = a.url && /^https?:\/\//i.test(a.url);
+        return `<article class="box actu ${a.epingle ? 'pin' : ''} ${a.date_evenement && a.date_evenement < aujd ? 'past' : ''} ${ed && ed.id === a.id ? 'edit' : ''}">
+        ${img ? (ouvre ? `<a class="im" href="${esc(a.url)}" target="_blank" rel="noopener">${img}</a>` : `<div class="im">${img}</div>`) : ''}
         <small class="mut">${a.epingle ? '📌 ' : ''}Publié le ${new Date(a.created_at).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}</small>
         <h3>${esc(a.titre)}</h3>
         ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
         ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
-        ${a.url && /^https?:\/\//i.test(a.url) ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
-        ${adm ? `<button class="lnk" data-del="${a.id}">Supprimer</button>` : ''}</article>`).join('')
+        ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
+        ${reacts(a)}
+        ${adm ? `<div class="aa"><button class="lnk" data-mod="${a.id}">Modifier</button>
+          <button class="lnk" data-pin="${a.id}" data-v="${a.epingle ? 0 : 1}">${a.epingle ? 'Désépingler' : '📌 Épingler'}</button>
+          <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`;
+      }).join('')
       : '<div class="box mut">Pas encore d’actu.</div>');
+  A.querySelectorAll('[data-re]').forEach(b => b.onclick = () => run(async () => {
+    if(!moi) throw new Error('Choisis d’abord ton prénom dans l’onglet Entraînements.');
+    A.querySelectorAll(`[data-re="${b.dataset.re}"]`).forEach(x => x.disabled = true);
+    try{
+      await rpc('actu_reagir', {p_actu: b.dataset.re, p_joueur: moi, p_emoji: b.classList.contains('on') ? null : b.dataset.e});
+      const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
+    }finally{ A.querySelectorAll(`[data-re="${b.dataset.re}"]`).forEach(x => x.disabled = false); }
+  }));
   if(adm){
+    majPv();
     $('#au').onchange = apercuLien;
+    $('#afb').onclick = () => $('#af').click();
+    $('#af').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) envoyerPhoto(f); };
+    if(ed) $('#ann').onclick = () => { enEdition = null; pageActus(); };
     $('#pub').onclick = () => run(async () => {
       if($('#au').value.trim()) await apercuLien();   // attend l’aperçu s’il est encore en cours
       const titre = $('#at').value.trim(); if(!titre) throw new Error('Il faut un titre.');
-      await rpc('admin_publier_actu', {p_code: code, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked});
-      toast('Actu publiée'); pageActus();
+      const p = {p_code: code, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
+      if(ed) await rpc('admin_modifier_actu', {...p, p_id: ed.id}); else await rpc('admin_publier_actu', p);
+      toast(ed ? 'Actu modifiée' : 'Actu publiée'); enEdition = null; pageActus();
     });
+    A.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { enEdition = b.dataset.mod; pageActus().then(() => $('#fa').scrollIntoView({behavior: 'smooth'})); });
+    A.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => run(async () => {
+      await rpc('admin_epingler_actu', {p_code: code, p_id: b.dataset.pin, p_epingle: b.dataset.v === '1'});
+      toast(b.dataset.v === '1' ? 'Actu épinglée' : 'Actu désépinglée'); const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
+    }));
     A.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      if(confirm('Supprimer cette actu ?')) run(async () => { await rpc('admin_supprimer_actu', {p_code: code, p_id: b.dataset.del}); pageActus(); });
+      if(confirm('Supprimer cette actu ?')) run(async () => { await rpc('admin_supprimer_actu', {p_code: code, p_id: b.dataset.del}); if(enEdition === b.dataset.del) enEdition = null; pageActus(); });
     });
   }
 }
-
 init();
 </script>
 </body>
