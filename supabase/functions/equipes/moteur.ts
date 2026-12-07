@@ -20,14 +20,14 @@ export interface Affinite { a: string; b: string; poids: number }
 export interface Entree {
   joueurs: Joueur[];
   affinites?: Affinite[];            // confidentiel : n'entre que dans le score, ne sort jamais
-  terrains: number;                  // nombre de terrains utilisés (2 équipes par terrain)
+  terrains: number;                  // nombre MAXIMUM de terrains (2 équipes par terrain) : le moteur en utilise le moins possible
   mode: Mode;
   fixes?: Record<string, number>;    // joueurs déjà placés : nom -> index d'équipe (0 .. 2*terrains-1)
   rng?: () => number;                // injectable pour les tests
 }
 
 export interface Sortie {
-  terrains: number;
+  terrains: number;                  // terrains réellement utilisés (≤ Entree.terrains)
   equipes: string[][];               // équipe 2t contre équipe 2t+1 sur le terrain t+1
   nonPlaces: string[];               // remplaçants : trop de joueurs pour les terrains
   avertissements: string[];          // messages génériques, sans niveau ni nom
@@ -39,10 +39,17 @@ const TAILLE_MATCH = 4;              // équipes du match de compétition : 4 jo
 // Affinités : ±1 = simple départage entre compositions proches ; -2 = vraie contrainte (si possible).
 export const POIDS_AFFINITE = 3;
 export const PENALITE_JAMAIS = 300;
+// Un niveau 1 ne joue pas dans une équipe de 3. Juste en dessous de « deux débutants ensemble » (60) :
+// si les deux règles se contredisent, on garde les débutants séparés.
+export const PENALITE_DEBUTANT_A_3 = 55;
 
-/** Plus petit nombre de terrains (dans la limite `max`) pour que les équipes ne dépassent pas 6. */
-export function choisirTerrains(n: number, max: number): number {
-  return Math.max(1, Math.min(max, Math.ceil(n / (2 * MAX_EQUIPE))));
+/**
+ * Plus petit nombre de terrains (entre `min` et `max`) pour que les équipes ne dépassent pas 6 :
+ * mieux vaut un 5 contre 5 sur un terrain qu'un 3 contre 3 et un 2 contre 2 sur deux.
+ * `min` : terrains où des joueurs sont déjà placés à la main.
+ */
+export function choisirTerrains(n: number, max: number, min = 1): number {
+  return Math.max(1, min, Math.min(max, Math.ceil(n / (2 * MAX_EQUIPE))));
 }
 
 // ---------- outils ----------
@@ -129,6 +136,8 @@ function coutEquilibre(eq: Joueur[][]): number {
     if (deb > 1) c += 60 * (deb * (deb - 1)) / 2;
     const faibles = t.filter(j => j.niveau <= 2).length;
     if (faibles > 1) c += 6 * (faibles * (faibles - 1)) / 2;
+    // pas de débutant dans une équipe de 3
+    if (t.length <= MIN_EQUIPE) c += PENALITE_DEBUTANT_A_3 * deb;
     // genres répartis à proportion de la taille de l'équipe
     const w = t.filter(j => j.genre === 2).length;
     c += 6 * (w - (W * t.length) / n) ** 2;
@@ -209,11 +218,15 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
     sel[t].push(...pris);
     reste = reste.filter(j => !pris.includes(j));
   }
-  for (let t = 0; t < 2; t++) {
-    const besoin = Math.max(0, TAILLE_MATCH - equipes[t].length - sel[t].length);
-    const pris = melanger(reste.filter(j => j.club === null), rng).slice(0, besoin);
-    sel[t].push(...pris);
-    reste = reste.filter(j => !pris.includes(j));
+  // le terrain 1 est toujours en 4 contre 4 : d'abord des joueurs sans club, puis, s'il en manque,
+  // des joueurs de l'autre club
+  for (const filtre of [(j: Joueur) => j.club === null, () => true]) {
+    for (let t = 0; t < 2; t++) {
+      const besoin = Math.max(0, TAILLE_MATCH - equipes[t].length - sel[t].length);
+      const pris = melanger(reste.filter(filtre), rng).slice(0, besoin);
+      sel[t].push(...pris);
+      reste = reste.filter(j => !pris.includes(j));
+    }
   }
   // Ajuster les deux équipes du match en remplaçant un joueur par un autre (même club, ou sans club) :
   // au moins une fille par équipe, un passeur par équipe (« rôle principal » avant « si besoin »),
@@ -224,7 +237,7 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
     let horsClub = 0;
     for (let t = 0; t < 2; t++) {
       // places tenues par un joueur sans club alors qu'un joueur du club attend
-      horsClub += Math.min(sel[t].filter(j => j.club === null).length, reste.filter(j => j.club === clubs[t]).length);
+      horsClub += Math.min(sel[t].filter(j => j.club !== clubs[t]).length, reste.filter(j => j.club === clubs[t]).length);
     }
     return coutMatch(eq) + PENALITE_HORS_CLUB * horsClub
       - (moy(eq[0]) + moy(eq[1])) + coutAffinites(eq, aff) / 50;
@@ -235,7 +248,7 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
     if (!sel[t].length) continue;
     const i = Math.floor(rng() * sel[t].length);
     const sortant = sel[t][i];
-    const cands = reste.filter(j => j.club === clubs[t] || j.club === null);
+    const cands = reste.filter(j => j.club === clubs[t] || j.club === null || j.club === sortant.club);
     if (!cands.length) continue;
     const entrant = cands[Math.floor(rng() * cands.length)];
     const k = reste.indexOf(entrant);
@@ -246,20 +259,31 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
   equipes[0].push(...sel[0]);
   equipes[1].push(...sel[1]);
 
-  const autres = equipes.slice(2);
-  if (!autres.length) {            // un seul terrain : les autres joueurs restent remplaçants
+  // autres terrains : le moins possible (équipes de 3 à 6) ; s'il reste moins de 6 joueurs
+  // (pas de quoi faire deux équipes de 3), ils sont remplaçants sur le match
+  const fixesAutres = equipes.slice(2);
+  const nAutres = reste.length + fixesAutres.reduce((a, t) => a + t.length, 0);
+  const terrainsFixes = fixesAutres.reduce((m, t, i) => (t.length ? Math.floor(i / 2) + 1 : m), 0);
+  const nb = fixesAutres.length && nAutres >= 2 * MIN_EQUIPE
+    ? choisirTerrains(nAutres, fixesAutres.length / 2, terrainsFixes)
+    : terrainsFixes;
+  const autres = fixesAutres.slice(0, 2 * nb);
+  if (!autres.length) {
     nonPlaces.push(...reste);
-    return equipes;
+    return [equipes[0], equipes[1]];
   }
   // autres terrains : mêmes règles que le mode Équilibré (passeurs, débutants, niveaux, genres, affinités)
   return [equipes[0], equipes[1], ...equilibre(autres, reste, nonPlaces, aff, rng)];
 }
 
 // ---------- messages : génériques, jamais de niveau ni de nom ----------
+const debutantA3 = (t: Joueur[]) => t.length > 0 && t.length <= MIN_EQUIPE && t.some(j => j.niveau <= 1);
 function diagnostics(eq: Joueur[][], nonPlaces: Joueur[], mode: Mode, aff: TableAff): string[] {
   const av: string[] = [];
   const pl = (n: number, s: string, p: string) => (n > 1 ? p : s);
-  if (nonPlaces.length) {
+  if (nonPlaces.length && mode === 'competition' && eq.length === 2 && nonPlaces.length < 2 * MIN_EQUIPE) {
+    av.push(`${nonPlaces.length} ${pl(nonPlaces.length, 'joueur remplaçant', 'joueurs remplaçants')} sur le match : pas assez pour ouvrir un autre terrain (deux équipes de 3).`);
+  } else if (nonPlaces.length) {
     av.push(`${nonPlaces.length} ${pl(nonPlaces.length, 'joueur', 'joueurs')} sans équipe (remplaçant) : trop nombreux pour les terrains disponibles.`);
   }
   if (eq.some(t => t.length > 0 && t.length < MIN_EQUIPE)) av.push('Une équipe a moins de 3 joueurs.');
@@ -273,10 +297,12 @@ function diagnostics(eq: Joueur[][], nonPlaces: Joueur[], mode: Mode, aff: Table
     if (match.some(t => !t.some(j => j.genre === 2))) av.push('Une équipe du match n’a pas de fille.');
     if (match.some(t => !t.some(j => j.passeur > 0))) av.push('Une équipe du match n’a pas de passeur.');
     if (eq.slice(2).some(t => t.length && !t.some(j => j.passeur > 0))) av.push('Une équipe des autres terrains n’a pas de passeur.');
+    if (eq.slice(2).some(debutantA3)) av.push('Une règle de répartition n’a pas pu être respectée.');
   } else {
     if (actives.some(t => !t.some(j => j.passeur > 0))) av.push('Une équipe n’a pas de passeur.');
     const w = actives.map(t => t.filter(j => j.genre === 2).length);
     const regle = actives.some(t => t.filter(j => j.niveau <= 1).length > 1)
+      || actives.some(debutantA3)
       || (w.length > 0 && Math.max(...w) - Math.min(...w) > 1);
     if (regle) av.push('Une règle de répartition n’a pas pu être respectée.');
   }
@@ -301,13 +327,19 @@ export function generer(e: Entree): Sortie {
   }
   const nonPlaces: Joueur[] = [];
   const aff = tableAffinites(e.affinites, noms);
-  const resultat = e.mode === 'competition'
-    ? competition(equipes, libres, nonPlaces, aff, rng)
-    : equilibre(equipes, libres, nonPlaces, aff, rng);
+  let resultat: Joueur[][];
+  if (e.mode === 'competition') {
+    resultat = competition(equipes, libres, nonPlaces, aff, rng);
+  } else {
+    // le moins de terrains possible, sans retirer ceux où Nico a déjà placé des joueurs
+    const terrainsFixes = equipes.reduce((m, t, i) => (t.length ? Math.floor(i / 2) + 1 : m), 0);
+    const nb = choisirTerrains(e.joueurs.length, C, terrainsFixes);
+    resultat = equilibre(equipes.slice(0, 2 * nb), libres, nonPlaces, aff, rng);
+  }
 
   const tri = (a: string, b: string) => a.localeCompare(b, 'fr');
   return {
-    terrains: C,
+    terrains: resultat.length / 2,
     equipes: resultat.map(t => t.map(j => j.n).sort(tri)),
     nonPlaces: nonPlaces.map(j => j.n).sort(tri),
     avertissements: diagnostics(resultat, nonPlaces, e.mode, aff),

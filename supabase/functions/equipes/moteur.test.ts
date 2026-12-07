@@ -40,6 +40,7 @@ test('choisirTerrains', () => {
   assert.equal(choisirTerrains(30, 2), 2);
   assert.equal(choisirTerrains(30, 1), 1);
   assert.equal(choisirTerrains(0, 3), 1);
+  assert.equal(choisirTerrains(8, 3, 3), 3);        // joueurs déjà placés sur le terrain 3
 });
 
 test('équilibré : chacun placé une fois, tailles à 1 près, ≤ 6', () => {
@@ -303,4 +304,58 @@ test('compétition : après fille et passeur, les plus forts de chaque côté (p
     r.equipes[0].forEach(n => vus.add(n));
   }
   assert.ok(['B4', 'B5', 'B6'].every(n => vus.has(n)), 'les joueurs de même niveau tournent');
+});
+
+// ---------- nombre de terrains, équipes de 3, match en 4 contre 4 ----------
+test('équilibré : le moins de terrains possible (5 contre 5 plutôt que 3c3 + 2c2)', () => {
+  for (const [n, attendu] of [[6, 1], [10, 1], [12, 1], [13, 2], [14, 2], [24, 2], [25, 3], [30, 3]] as const) {
+    const r = generer({ joueurs: jeu(n, n), terrains: 3, mode: 'equilibre', rng: prng(n) });
+    assert.equal(r.terrains, attendu, `n=${n}`);
+    assert.equal(r.equipes.length, 2 * attendu, `n=${n}`);
+    assert.ok(r.equipes.every(t => t.length >= 3 && t.length <= 6), `n=${n} : ${r.equipes.map(t => t.length)}`);
+    assert.equal(r.nonPlaces.length, 0);
+  }
+});
+
+test('équilibré : les terrains où Nico a placé des joueurs sont gardés', () => {
+  const r = generer({ joueurs: jeu(10, 3), terrains: 3, mode: 'equilibre', fixes: { J7: 5 }, rng: prng(3) });
+  assert.equal(r.terrains, 3);
+  assert.ok(r.equipes[5].includes('J7'));
+});
+
+test('pas de niveau 1 dans une équipe de 3', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    for (const n of [7, 13, 14, 15]) {
+      // autant de débutants que d'équipes de 4 : un pour 7 (4+3) et 13 (4+3+3+3), deux pour 14 et 15
+      const nb = n >= 14 ? 2 : 1;
+      const js = jeu(n, seed).map((j, i) => ({ ...j, niveau: i < nb ? 1 : Math.max(2, j.niveau) }));
+      const r = generer({ joueurs: js, terrains: 3, mode: 'equilibre', rng: prng(seed) });
+      const par = new Map(js.map(j => [j.n, j]));
+      for (const t of r.equipes) {
+        if (t.length <= 3) assert.ok(!t.some(x => par.get(x)!.niveau <= 1), `seed ${seed} n=${n} : ${r.equipes.map(t => t.length)}`);
+      }
+    }
+  }
+});
+
+test('compétition : terrain 1 toujours en 4 contre 4, complété par l’autre club si besoin', () => {
+  // 6 Blocklieu, 2 AceCules, personne sans club
+  const js = jeu(8, 2, { bleu: 6, ace: 2 });
+  const r = generer({ joueurs: js, terrains: 3, mode: 'competition', rng: prng(2) });
+  assert.equal(r.terrains, 1);
+  assert.equal(r.equipes[0].length, 4);
+  assert.equal(r.equipes[1].length, 4);
+  assert.ok(!r.avertissements.some(a => a.includes('incomplet')));
+});
+
+test('compétition : autres terrains seulement à partir de 6 joueurs restants, le moins possible', () => {
+  for (const [n, terrains, remplacants] of [[12, 1, 4], [13, 1, 5], [14, 2, 0], [20, 2, 0], [21, 3, 0]] as const) {
+    const r = generer({ joueurs: jeu(n, n, { bleu: 5, ace: 5 }), terrains: 3, mode: 'competition', rng: prng(n) });
+    assert.equal(r.terrains, terrains, `n=${n}`);
+    assert.equal(r.nonPlaces.length, remplacants, `n=${n}`);
+    assert.equal(r.equipes[0].length, 4);
+    assert.equal(r.equipes[1].length, 4);
+    assert.ok(r.equipes.slice(2).every(t => t.length >= 3 && t.length <= 6), `n=${n} : ${r.equipes.map(t => t.length)}`);
+    if (remplacants) assert.ok(r.avertissements.some(a => a.includes('sur le match')));
+  }
 });
