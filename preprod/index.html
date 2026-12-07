@@ -76,10 +76,11 @@ textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd)
 .actu .evt{font-weight:600;margin:0 0 6px}
 .actu.past{opacity:.6}
 .actu .aa{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
-.actu .int{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
-.actu .int small{flex:1 1 100%;line-height:1.35}
-.intb{background:transparent;color:var(--ink);border:2px solid var(--bd);border-radius:999px;padding:6px 14px;font-weight:600;font-size:.95rem}
-.intb.on{background:var(--yel);border-color:var(--yel);color:#173889}
+.actu .re{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.actu .re small{flex:1 1 100%;line-height:1.4;margin-top:2px}
+.reb{background:transparent;border:1.5px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:1.05rem;line-height:1.2;color:var(--txt);display:inline-flex;gap:5px;align-items:center}
+.reb b{font-size:.85rem}
+.reb.on{background:var(--yel);border-color:var(--yel);color:#173889}
 .actu.edit{outline:2px dashed var(--yel);outline-offset:2px}
 .thumb{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px;background:var(--bd)}
 #pv img{display:block;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:8px}
@@ -889,6 +890,15 @@ async function envoyerPhoto(f){
     majPv(`<p style="color:var(--ko);margin:6px 0 0;font-size:.88rem">${esc(e.message)}</p>`);
   }
 }
+// Réactions : une par joueur et par actu ; retaper la sienne l’enlève. Les prénoms sont visibles de tous.
+const REACTIONS = ['👍', '❤️', '😂', '🔥', '🙋'];
+function reacts(a){
+  const L = a.reactions || [], mien = (L.find(x => x.id === moi) || {}).emoji;
+  const btns = REACTIONS.map(e => { const n = L.filter(x => x.emoji === e).length;
+    return `<button class="reb ${mien === e ? 'on' : ''}" data-re="${a.id}" data-e="${e}" aria-pressed="${mien === e}" aria-label="Réagir ${e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
+  const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(x.prenom) + '</b>' : esc(x.prenom)).join(', ')}`).join(' · ');
+  return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
+}
 async function pageActus(){
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
   await chargerActus();
@@ -924,20 +934,20 @@ async function pageActus(){
         ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
         ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
         ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
-        ${(() => { const L = a.interesses || [], moiDedans = L.some(x => x.id === moi);
-          return `<div class="int"><button class="intb ${moiDedans ? 'on' : ''}" data-int="${a.id}" data-v="${moiDedans ? 0 : 1}" aria-pressed="${moiDedans}">🙋 Ça m’intéresse${L.length ? ` · ${L.length}` : ''}</button>
-          ${L.length ? `<small class="mut">${L.map(x => x.id === moi ? '<b>' + esc(x.prenom) + '</b>' : esc(x.prenom)).join(', ')}</small>` : ''}</div>`; })()}
+        ${reacts(a)}
         ${adm ? `<div class="aa"><button class="lnk" data-mod="${a.id}">Modifier</button>
           <button class="lnk" data-pin="${a.id}" data-v="${a.epingle ? 0 : 1}">${a.epingle ? 'Désépingler' : '📌 Épingler'}</button>
           <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`;
       }).join('')
       : '<div class="box mut">Pas encore d’actu.</div>');
-  A.querySelectorAll('[data-int]').forEach(b => b.onclick = () => run(async () => {
+  A.querySelectorAll('[data-re]').forEach(b => b.onclick = () => run(async () => {
     if(!moi) throw new Error('Choisis d’abord ton prénom dans l’onglet Entraînements.');
-    b.disabled = true;
-    await rpc('actu_interet', {p_actu: b.dataset.int, p_joueur: moi, p_oui: b.dataset.v === '1'});
-    const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
-  }).finally(() => { b.disabled = false; }));
+    A.querySelectorAll(`[data-re="${b.dataset.re}"]`).forEach(x => x.disabled = true);
+    try{
+      await rpc('actu_reagir', {p_actu: b.dataset.re, p_joueur: moi, p_emoji: b.classList.contains('on') ? null : b.dataset.e});
+      const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
+    }finally{ A.querySelectorAll(`[data-re="${b.dataset.re}"]`).forEach(x => x.disabled = false); }
+  }));
   if(adm){
     majPv();
     $('#au').onchange = apercuLien;

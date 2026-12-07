@@ -50,38 +50,46 @@ revoke all on function admin_epingler_actu(text, uuid, boolean) from public;
 grant execute on function admin_modifier_actu(text, uuid, text, text, text, date, text, boolean) to anon, authenticated;
 grant execute on function admin_epingler_actu(text, uuid, boolean) to anon, authenticated;
 
--- ---------- « Ça m'intéresse » sur les actus ----------
--- Un joueur (identité choisie dans la liste, comme pour les réponses) marque son intérêt ;
--- tout le monde voit le nombre et les prénoms. Supprimer l'actu supprime les intérêts.
-create table if not exists actus_interets (
+-- ---------- Réactions sur les actus ----------
+-- Chaque joueur (identité choisie dans la liste, comme pour les réponses) peut laisser UNE réaction
+-- par actu, parmi 👍 ❤️ 😂 🔥 🙋 ; retaper la même l'enlève, en taper une autre la remplace.
+-- Tout le monde voit les compteurs et les prénoms. Supprimer l'actu supprime ses réactions.
+drop function if exists actu_interet(uuid, uuid, boolean);   -- essai préprod abandonné
+drop table if exists actus_interets;
+create table if not exists actus_reactions (
   actu_id uuid not null references actus(id) on delete cascade,
   joueur_id uuid not null references joueurs(id) on delete cascade,
+  emoji text not null check (emoji in ('👍', '❤️', '😂', '🔥', '🙋')),
   created_at timestamptz not null default now(),
   primary key (actu_id, joueur_id)
 );
-alter table actus_interets enable row level security;   -- aucune politique : accès par RPC uniquement
+alter table actus_reactions enable row level security;   -- aucune politique : accès par RPC uniquement
 
-create or replace function actu_interet(p_actu uuid, p_joueur uuid, p_oui boolean) returns void
+-- p_emoji null ou vide : retire la réaction du joueur
+create or replace function actu_reagir(p_actu uuid, p_joueur uuid, p_emoji text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not exists (select 1 from joueurs where id = p_joueur and actif) then raise exception 'Joueur inconnu'; end if;
   if not exists (select 1 from actus where id = p_actu) then raise exception 'Actu introuvable (supprimée ?)'; end if;
-  if coalesce(p_oui, false) then
-    insert into actus_interets (actu_id, joueur_id) values (p_actu, p_joueur) on conflict do nothing;
+  if coalesce(p_emoji, '') = '' then
+    delete from actus_reactions where actu_id = p_actu and joueur_id = p_joueur;
+  elsif p_emoji in ('👍', '❤️', '😂', '🔥', '🙋') then
+    insert into actus_reactions (actu_id, joueur_id, emoji) values (p_actu, p_joueur, p_emoji)
+    on conflict (actu_id, joueur_id) do update set emoji = excluded.emoji, created_at = now();
   else
-    delete from actus_interets where actu_id = p_actu and joueur_id = p_joueur;
+    raise exception 'Réaction inconnue';
   end if;
 end $$;
-revoke all on function actu_interet(uuid, uuid, boolean) from public;
-grant execute on function actu_interet(uuid, uuid, boolean) to anon, authenticated;
+revoke all on function actu_reagir(uuid, uuid, text) from public;
+grant execute on function actu_reagir(uuid, uuid, text) to anon, authenticated;
 
--- actus_liste renvoie en plus « interesses » : [{id, prenom}] dans l'ordre des clics
+-- actus_liste renvoie en plus « reactions » : [{id, prenom, emoji}] dans l'ordre des clics
 create or replace function actus_liste() returns json
 language sql security definer set search_path = public stable as $$
   select coalesce(json_agg(a order by a.epingle desc, a.created_at desc), '[]'::json)
   from (select x.id, x.titre, x.texte, x.url, x.image, x.date_evenement, x.epingle, x.created_at,
-               (select coalesce(json_agg(json_build_object('id', j.id, 'prenom', j.prenom) order by i.created_at), '[]'::json)
-                from actus_interets i join joueurs j on j.id = i.joueur_id
-                where i.actu_id = x.id) as interesses
+               (select coalesce(json_agg(json_build_object('id', j.id, 'prenom', j.prenom, 'emoji', r.emoji) order by r.created_at), '[]'::json)
+                from actus_reactions r join joueurs j on j.id = r.joueur_id
+                where r.actu_id = x.id) as reactions
         from actus x order by x.epingle desc, x.created_at desc limit 30) a;
 $$;
