@@ -134,8 +134,13 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .pop p{margin:0 0 4px}.pop p:last-child{margin:0}
 .sel{display:flex;gap:8px;margin-top:8px}.sel select{flex:1;min-width:0}
 .gsub{margin:16px 0 4px;font-weight:700}
+.afal{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--mt);font-size:.9rem}
+.afal ul{margin:6px 0 0;padding-left:18px}.afal li{margin:4px 0}.afal li.r::marker{color:var(--ko)}.afal li.o::marker{color:var(--mt)}.afal li.r{color:var(--ko)}
 .stt{width:100%;border-collapse:collapse}.stt td,.stt th{padding:6px 4px;text-align:center;border-bottom:1px solid var(--bd)}.stt td:first-child,.stt th:first-child{text-align:left}
-.srt{background:none;border:0;font:700 .95rem var(--f);color:var(--mut);padding:4px;cursor:pointer}.srt.on{color:var(--ink,inherit);text-decoration:underline}
+.srt{background:none;border:0;font:700 .95rem var(--f);color:var(--mut);padding:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}.srt.on{color:var(--ink,inherit)}
+.srt .fl{font-size:.8rem;width:.7em;color:var(--ink,inherit)}
+.pst{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font:700 .8rem/1 var(--f);color:#fff;vertical-align:middle}
+.pst.ok{background:var(--ok)}.pst.ps{background:var(--yel);color:#14203d}.pst.ko{background:var(--ko)}.pst.no{background:var(--mut)}
 .acts .prim{padding:8px 12px}
 details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10px 0}
 .eq{margin-bottom:12px}
@@ -184,6 +189,11 @@ details.autres>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6
 .ban.sum::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid #14203d;border-bottom:2px solid #14203d;transform:rotate(45deg)}
 details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .chip.moi{background:var(--yel);color:#14203d}
+.chip.pas{background:#ff8a3d;color:#14203d}
+.chip.moi.pas{background:var(--yel);box-shadow:0 0 0 3px #ff8a3d}
+.chip.pas2{background:#ffd3b0;color:#14203d}
+.leg{display:flex;align-items:center;gap:6px;font-size:.85rem;margin:8px 0 0}
+.leg i{width:12px;height:12px;border-radius:50%;background:#ff8a3d;display:inline-block}
 .inviter{margin-top:12px}
 .envban{background:var(--yel);color:#14203d;font:700 .85rem/1.2 var(--f);text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0))}
 .envban+header{padding-top:12px}
@@ -298,8 +308,8 @@ function choisir(){
 
 // ---------- Vue joueur ----------
 async function maj(){
-  const [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({}))]);
-  seances = l; seances.forEach(s => s.compo = cm[s.id] || null); dessiner();
+  const [l, cm, pm] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({}))]);
+  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; }); dessiner();
 }
 setInterval(() => {
   const a = document.activeElement;
@@ -321,12 +331,15 @@ function groupesDe(parts){
   return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${esc(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
 const NOM = t => String.fromCharCode(65 + t);   // équipes A, B, C, D, E, F
-function terrainsHtml(eq, C, me){
+// Clé de tirage stable (identique à cle_tirage() en SQL) : somme des codes des caractères × position
+const cleTirage = t => Array.from(t).reduce((a, c, i) => a + c.codePointAt(0) * (i + 1), 0);
+const LEG_PASSEUR = '<p class="leg mut"><i aria-hidden="true"></i>Passeur</p>';
+function terrainsHtml(eq, C, me, pas = []){
   let h = '';
   for(let t = 0; t < C; t++){
     const a = eq[2*t] || [], b = eq[2*t + 1] || [];
     if(!a.length && !b.length) continue;
-    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => `<span class="chip ${n === me ? 'moi' : ''}">${esc(n)}</span>`).join('')}</div></div>`;
+    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''}"${p ? ' title="Passeur"' : ''}>${esc(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
     h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${z(a, 'g', NOM(2 * t))}<div class="net" title="Filet"></div>${z(b, 'd', NOM(2 * t + 1))}</div></div>`;
   }
   return h;
@@ -348,8 +361,10 @@ function equipesBloc(s){
       <button class="prim" data-gen="${s.id}">Générer les équipes</button></section>`;
   }
   const me = (joueurs.find(j => j.id === moi) || {}).prenom;
-  let h = terrainsHtml(s.compo.equipes, s.compo.terrains, me);
+  const pas = s.passeurs || [];
+  let h = terrainsHtml(s.compo.equipes, s.compo.terrains, me, pas);
   if(!h) return '';
+  if(pas.length) h += LEG_PASSEUR;
   if(s.compo.remplacants && s.compo.remplacants.length) h += `<p class="mut">Remplaçants : ${s.compo.remplacants.map(esc).join(', ')}</p>`;
   if(s.compo.auto) h += '<p class="mut"><i>Équipes générées automatiquement</i></p>';
   return acc('e:' + s.id, 'Équipes du jour', '', h, false);
@@ -464,8 +479,9 @@ async function adminListe(){
       <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>
-    <button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button>`;
+    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button></div>`;
   $('#st').onclick = adminStats;
+  $('#af').onclick = adminAffinites;
   $('#gen').onclick = () => run(async () => {
     const du = $('#du').value, au = $('#au').value;
     if(!du || !au) throw new Error('Choisis deux dates.');
@@ -476,8 +492,8 @@ async function adminListe(){
   $('#app').querySelectorAll('[data-e]').forEach(b => b.onclick = () => adminEquipes(l.find(s => s.id === b.dataset.e)));
 }
 async function adminEquipes(s){
-  let d, cm;
-  try{ [d, cm] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({}))]); }
+  let d, cm, rp;
+  try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
   let C = compo ? compo.terrains : (jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3));   // mardi 1 ; jeudi 3, ou 2 s'il y a match
@@ -491,18 +507,29 @@ async function adminEquipes(s){
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
-  const chip = i => `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}">${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}</div>`;
+  // Un seul passeur surligné par équipe : rôle le plus haut (2 puis 1), égalité départagée par
+  // cleTirage(id séance:prénom), le même calcul que passeurs_du_jour() côté serveur (migration v12).
+  const role = i => rp[lst[i].n] || 0;
+  const passeurDe = L => {
+    const mx = Math.max(0, ...L.map(role)); if(!mx) return -1;
+    const k = i => cleTirage(s.id + ':' + lst[i].n);
+    return L.filter(i => role(i) === mx).sort((a, b) => k(a) - k(b) || (lst[a].n < lst[b].n ? -1 : lst[a].n > lst[b].n ? 1 : 0))[0];
+  };
+  // p : 1 = passeur surligné, 2 = passeur de même rôle non tiré au sort (plus clair), 0 = rien ;
+  // la couleur n'apparaît que dans les équipes (terrains), jamais dans « À placer »
+  const chip = (i, p = 0) => { const t = p === 1 ? 'Passeur' : 'Passeur de même niveau, non tiré au sort'; return `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''} ${p === 1 ? 'pas' : p === 2 ? 'pas2' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}"${p ? ` title="${t}"` : ''}>${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}${p ? `<span class="sr"> (${t.toLowerCase()})</span>` : ''}</div>`; };
   const zone = (t, cls) => {
-    const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6;
-    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(chip).join('')}</div></div>`;
+    const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6, pi = passeurDe(L);
+    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(i => chip(i, i === pi ? 1 : pi >= 0 && role(i) === role(pi) ? 2 : 0)).join('')}</div></div>`;
   };
   function plateau(){
     let h = '';
     for(let k = 0; k < C; k++) h += `<div class="court"><div class="ch">Terrain ${k + 1}</div><div class="cb">${zone(2 * k, 'g')}<div class="net" title="Filet"></div>${zone(2 * k + 1, 'd')}</div></div>`;
+    if(Object.keys(rp).length) h += '<p class="leg mut"><i aria-hidden="true"></i>Passeur<i aria-hidden="true" style="background:#ffd3b0;margin-left:10px"></i>Passeur de même niveau, non tiré au sort</p>';
     const libres = lst.map((x, i) => i).filter(i => !placé(i));
     const hauts = libres.filter(i => lst[i].k === 'present' || lst[i].k === 'pas_sur'), bas = libres.filter(i => !hauts.includes(i));
-    h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(chip).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
-    if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(chip).join('')}</div></div></details>`;
+    h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
+    if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(i => chip(i)).join('')}</div></div></details>`;
     return h;
   }
   function majPlat(){
@@ -676,15 +703,16 @@ async function adminStats(){
   let d;
   try{ d = await rpc('admin_assiduite', {p_code: code}); }
   catch(e){ toast(e.message); return; }
-  const COL = [['prenom', 'Joueur'], ['present', '✓'], ['pas_sur', '?'], ['absent', '✕'], ['match', 'M'], ['sans_reponse', '—']];
-  const LEG = {present: 'Présent', pas_sur: 'Pas sûr(e)', absent: 'Absent', match: 'Match', sans_reponse: 'Pas répondu'};
+  const COL = [['prenom', 'Joueur'], ['present', '✓', 'ok'], ['pas_sur', '?', 'ps'], ['absent', '✕', 'ko'], ['sans_reponse', '—', 'no']];   // « Match » compte comme présent (v13)
+  const pst = ([k, c, cl]) => cl ? `<span class="pst ${cl}" aria-hidden="true">${c}</span>` : c;   // pastille de couleur, comme « Qui vient ? »
+  const LEG = {present: 'Présent (match compris)', pas_sur: 'Pas sûr(e)', absent: 'Absent', sans_reponse: 'Pas répondu'};
   let tri = 'present', sens = -1;
   function afficher(){
     const L = d.joueurs.slice().sort((a, b) => (tri === 'prenom' ? a.prenom.localeCompare(b.prenom, 'fr') : a[tri] - b[tri]) * sens || a.prenom.localeCompare(b.prenom, 'fr'));
     $('#app').innerHTML = bar('Assiduité') + `<div class="box">
       <p class="mut" style="margin-top:0">Réponses d’inscription sur les ${d.total} séance${d.total > 1 ? 's' : ''} passée${d.total > 1 ? 's' : ''} (hors annulées). Touche une colonne pour trier.</p>
-      <p class="mut sm" style="margin:0 0 8px">${COL.slice(1).map(([k, c]) => `<b>${c}</b> ${LEG[k]}`).join(' · ')}</p>
-      <table class="stt"><tr>${COL.map(([k, c]) => `<th><button class="srt ${tri === k ? 'on' : ''}" data-s="${k}" aria-label="Trier par ${k === 'prenom' ? 'joueur' : LEG[k]}">${c}${tri === k ? (sens < 0 ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}</tr>
+      <p class="mut sm" style="margin:0 0 8px">${COL.slice(1).map(x => `${pst(x)} ${LEG[x[0]]}`).join(' · ')}</p>
+      <table class="stt"><tr>${COL.map(x => { const k = x[0]; return `<th${tri === k ? ` aria-sort="${sens < 0 ? 'descending' : 'ascending'}"` : ''}><button class="srt ${tri === k ? 'on' : ''}" data-s="${k}" aria-label="Trier par ${k === 'prenom' ? 'joueur' : LEG[k]}">${pst(x)}<span class="fl" aria-hidden="true">${tri === k ? (sens < 0 ? '▼' : '▲') : ''}</span></button></th>`; }).join('')}</tr>
       ${L.map(j => `<tr><td>${esc(j.prenom)}</td>${COL.slice(1).map(([k]) => `<td>${j[k]}</td>`).join('')}</tr>`).join('')}</table></div>`;
     $('#ret').onclick = adminListe;
     $('#app').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
@@ -693,6 +721,80 @@ async function adminStats(){
     });
   }
   afficher();
+}
+
+// Affinités entre joueurs (confidentiel, mode Nico) : pondèrent les modes Équilibré et Compétition
+const AFF = [[1, '👍 Bien ensemble'], [-1, '⚠️ À éviter'], [-2, '⛔ Jamais ensemble']];
+// Alertes de l'écran Affinités : elles préviennent seulement, rien n'est bloqué
+const AF_ECARTE = 3, AF_ECARTE_PART = 0.15;   // joueur mis à l'écart : « Jamais » ou « À éviter » avec ≥ 3 joueurs ou > 15 % des actifs
+const AF_TAILLE_EQUIPE = 6;                    // groupe soudé : rouge au-delà d'une équipe complète
+const AF_EQUIPES_TYPE = 6, AF_EQUIPES_MIN = 2; // séance type (jeudi, 3 terrains) : il doit rester ≥ 2 équipes possibles
+function alertesAffinites(L, nbActifs){
+  const A = [], nom = new Map(), neg = new Map(), jamais = new Map(), parent = new Map();
+  const plus1 = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for(const x of L){ nom.set(x.id_a, x.a); nom.set(x.id_b, x.b); }
+  const N = id => esc(nom.get(id));
+  const liste = ids => ids.map(N).sort((a, b) => a.localeCompare(b, 'fr')).join(', ');
+  // 1. joueur mis à l'écart
+  for(const x of L) if(x.poids < 0){ plus1(neg, x.id_a); plus1(neg, x.id_b); }
+  for(const [id, n] of neg) if(n >= AF_ECARTE || n > AF_ECARTE_PART * nbActifs)
+    A.push({r: false, t: `<b>${N(id)}</b> est mis(e) à l’écart : « Jamais » ou « À éviter » avec ${n} joueurs.`});
+  // 2. groupes soudés : paires « Bien ensemble » enchaînées (composantes connexes)
+  const rac = id => { while(parent.get(id) !== id) id = parent.get(id); return id; };
+  for(const x of L) if(x.poids === 1){
+    for(const id of [x.id_a, x.id_b]) if(!parent.has(id)) parent.set(id, id);
+    parent.set(rac(x.id_a), rac(x.id_b));
+  }
+  const blocs = new Map();
+  for(const id of parent.keys()){ const r = rac(id); if(!blocs.has(r)) blocs.set(r, []); blocs.get(r).push(id); }
+  for(const B of blocs.values()){
+    if(B.length >= 3) A.push({r: B.length > AF_TAILLE_EQUIPE, t: `Groupe soudé de ${B.length} joueurs (${liste(B)})${B.length > AF_TAILLE_EQUIPE ? ' : plus grand qu’une équipe, il ne peut pas tenir' : ' : ils auront tendance à toujours jouer ensemble'}.`});
+    // 3. contradiction : deux joueurs du même bloc en « Jamais ensemble »
+    const dans = new Set(B);
+    for(const x of L) if(x.poids === -2 && dans.has(x.id_a) && dans.has(x.id_b))
+      A.push({r: true, t: `Contradiction : <b>${N(x.id_a)}</b> et <b>${N(x.id_b)}</b> sont « Jamais ensemble » mais reliés par des « Bien ensemble » (${liste(B)}). Une règle sera forcément ignorée.`});
+  }
+  // 4. trop de contraintes : au pire, chaque « Jamais » bloque une équipe différente
+  for(const x of L) if(x.poids === -2){ plus1(jamais, x.id_a); plus1(jamais, x.id_b); }
+  for(const [id, n] of jamais) if(AF_EQUIPES_TYPE - n < AF_EQUIPES_MIN)
+    A.push({r: true, t: `Trop de contraintes pour <b>${N(id)}</b> : « Jamais ensemble » avec ${n} joueurs, il peut rester moins de ${AF_EQUIPES_MIN} équipes possibles sur une séance à ${AF_EQUIPES_TYPE} équipes.`});
+  return A.sort((a, b) => b.r - a.r);
+}
+async function adminAffinites(){
+  let L;
+  try{ L = await rpc('admin_affinites', {p_code: code}); }
+  catch(e){ toast(e.message); return; }
+  const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
+  const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
+  const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
+  const alertes = alertesAffinites(L, joueurs.length);
+  $('#app').innerHTML = bar('Affinités')
+    + (alertes.length ? `<div class="afal" role="status"><b>⚠️ ${alertes.length} point${alertes.length > 1 ? 's' : ''} à vérifier</b><ul>${alertes.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '')
+    + `<div class="box">
+    <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode Nico. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
+    <p class="gsub">Ajouter ou modifier une paire</p>
+    <div class="sel"><select id="fa" aria-label="Premier joueur"><option value="">Joueur…</option>${opts}</select><select id="fb" aria-label="Second joueur"><option value="">Joueur…</option>${opts}</select></div>
+    <div class="sel"><select id="fp" aria-label="Affinité">${AFF.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="prim" id="fs">Enregistrer</button></div>
+    <p class="gsub">Paires renseignées (${L.length})</p>
+    ${L.length ? [-2, -1, 1].map(p => {   // une zone repliable par catégorie, de la plus contraignante à la plus souple
+      const G = L.filter(x => x.poids === p);
+      return G.length ? acc('af:' + p, lib(p), `${G.length} paire${G.length > 1 ? 's' : ''}`,
+        `<table class="stt">${G.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}</td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>`, false) : '';
+    }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}</div>`;
+  $('#ret').onclick = adminListe;
+  $('#app').querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
+  $('#fs').onclick = () => run(async () => {
+    const a = $('#fa').value, b = $('#fb').value;
+    if(!a || !b || a === b) throw new Error('Choisis deux joueurs différents.');
+    const p = Number($('#fp').value);
+    await rpc('admin_set_affinite', {p_code: code, p_a: a, p_b: b, p_poids: p});
+    etat.set('af:' + p, true);   // ouvre la catégorie de la paire enregistrée
+    toast('Enregistré'); adminAffinites();
+  });
+  $('#app').querySelectorAll('[data-ra]').forEach(b => b.onclick = () => run(async () => {
+    await rpc('admin_set_affinite', {p_code: code, p_a: b.dataset.ra, p_b: b.dataset.rb, p_poids: 0});
+    toast('Paire retirée'); adminAffinites();
+  }));
 }
 
 // ---------- Onglets et Actus ----------
