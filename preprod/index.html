@@ -210,6 +210,28 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .lk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--bd)}
 .lk b{flex:1 1 120px}.lk code{font-size:.85rem;color:var(--mut)}
 .lk .acts{margin:0;display:flex;gap:6px;flex-wrap:wrap}.lk .prim{padding:7px 10px;font-size:.88rem}
+/* Espace perso : avatar (tête seule, SVG dessiné ici) */
+.av{display:inline-block;vertical-align:middle;flex:none;border-radius:50%}
+#who .av{margin-right:6px}
+.gr li .av,.re small .av,.al .nm .av{margin-right:4px;vertical-align:-4px}
+.chip .av{margin:-2px 4px 0 -6px;vertical-align:middle}
+.me-hd{display:flex;align-items:center;gap:14px}
+.me-hd h2{margin:0}
+.me-hd p{margin:2px 0 0}
+.opt{margin-top:12px}
+.opt>span{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
+.opt .ch{display:flex;flex-wrap:wrap;gap:6px}
+.opt .ch button{border:2px solid var(--bd);background:transparent;border-radius:12px;padding:3px;line-height:0}
+.opt .ch button.on{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
+.pf{display:flex;gap:8px;margin-top:6px}.pf input{flex:1;min-width:0}
+.afl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.afl li{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--bd);border-radius:999px;padding:3px 4px 3px 6px;font-weight:600;font-size:.92rem}
+.afl li .x{border:0;background:none;color:var(--ko);font-weight:700;padding:2px 6px}
+.nivs{display:grid;gap:6px;margin-top:8px}
+.nivs button{text-align:left;border:2px solid var(--bd);background:transparent;color:var(--txt);border-radius:10px;padding:8px 12px}
+.nivs button b{display:block}.nivs button small{color:var(--mut)}
+.nivs button.on{border-color:var(--yel);background:rgba(237,196,6,.14)}
+.afadd{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.afadd select{flex:1 1 100%}.afadd button{flex:1}
 </style>
 </head>
 <body>
@@ -221,6 +243,7 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 <nav class="tabs" role="tablist">
   <button role="tab" data-t="entr" class="on" aria-selected="true">Entraînements</button>
   <button role="tab" data-t="actus" aria-selected="false">Actus</button>
+  <button role="tab" data-t="moi" aria-selected="false">Mon espace</button>
 </nav>
 <main id="app"><p class="mut">Chargement…</p></main>
 <div id="toast" role="status"></div>
@@ -285,6 +308,51 @@ async function rpc(fn, args, reessai = true){
   if(!r.ok) throw new Error((j && j.message) || 'Erreur réseau');
   return j;
 }
+
+// ---------- Avatar et pseudo (espace perso, v16) ----------
+// Avatar = petits entiers {t teint, c coiffure, h cheveux, y yeux, a accessoire, f fond}, dessiné en SVG ici (rien de stocké en image)
+const AV = {
+  t: ['#f6d7bd', '#e8b48f', '#c98c62', '#9a6340', '#6b4128'],
+  h: ['#1f1a17', '#4a2e1c', '#8a5a2b', '#e2bb5c', '#c4521e', '#a7a9b0'],
+  f: ['#173889', '#edc406', '#1d8f4e', '#c93d3d', '#6a58c9', '#2aa1c4'],
+  noms: {t: ['Très clair', 'Clair', 'Mat', 'Foncé', 'Très foncé'], c: ['Court', 'Long', 'Bouclé', 'Queue', 'Rasé', 'Crête'],
+    h: ['Noir', 'Brun', 'Châtain', 'Blond', 'Roux', 'Gris'], y: ['Ouverts', 'Souriants', 'Clin d’œil'], a: ['Aucun', 'Bandeau', 'Lunettes', 'Casquette'],
+    f: ['Bleu', 'Jaune', 'Vert', 'Rouge', 'Violet', 'Turquoise']}
+};
+const AV_DEF = {t: 1, c: 0, h: 1, y: 0, a: 0, f: 0};
+function avatarSvg(a, px = 24, ini = '?'){
+  if(!a) return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#173889" stroke="#edc406" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="30" fill="#edc406">${esc(ini)}</text></svg>`;
+  const v = k => Number.isInteger(a[k]) ? a[k] : AV_DEF[k];
+  const peau = AV.t[v('t')] || AV.t[1], ch = AV.h[v('h')] || AV.h[1], fd = AV.f[v('f')] || AV.f[0], c = v('c'), y = v('y'), acc = v('a');
+  let g = `<circle cx="32" cy="32" r="32" fill="${fd}"/>`;
+  // cheveux derrière la tête
+  if(c === 1) g += `<path d="M14 30 Q14 10 32 10 Q50 10 50 30 L52 56 L12 56 Z" fill="${ch}"/>`;
+  if(c === 2) g += [[18,20],[26,13],[38,13],[46,20],[49,31],[15,31]].map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="9" fill="${ch}"/>`).join('');
+  if(c === 3) g += `<circle cx="47" cy="22" r="7" fill="${ch}"/>`;
+  // cou et tête
+  g += `<rect x="26" y="44" width="12" height="12" rx="4" fill="${peau}"/><path d="M14 64 Q16 52 32 52 Q48 52 50 64 Z" fill="#fff" opacity=".9"/>`;
+  g += `<ellipse cx="32" cy="32" rx="15" ry="17" fill="${peau}"/><circle cx="17" cy="33" r="3" fill="${peau}"/><circle cx="47" cy="33" r="3" fill="${peau}"/>`;
+  // cheveux devant
+  if(c === 0) g += `<path d="M17 28 Q17 13 32 13 Q47 13 47 28 Q40 20 32 21 Q24 20 17 28 Z" fill="${ch}"/>`;
+  if(c === 1) g += `<path d="M17 30 Q17 13 32 13 Q47 13 47 30 Q44 21 32 20 Q22 21 17 30 Z" fill="${ch}"/>`;
+  if(c === 2) g += `<path d="M17 27 Q18 15 32 15 Q46 15 47 27 Q40 21 32 22 Q24 21 17 27 Z" fill="${ch}"/>`;
+  if(c === 3) g += `<path d="M17 28 Q17 13 32 13 Q47 13 47 28 Q38 19 26 22 Q20 24 17 28 Z" fill="${ch}"/>`;
+  if(c === 4) g += `<path d="M18 25 Q20 15 32 15 Q44 15 46 25 Q40 19 32 19 Q24 19 18 25 Z" fill="${ch}" opacity=".35"/>`;
+  if(c === 5) g += `<path d="M27 21 L29 6 L33 14 L36 5 L38 16 L42 10 L40 22 Q32 18 27 21 Z" fill="${ch}"/>`;
+  // yeux et bouche
+  const oeil = (x, ferme) => ferme ? `<path d="M${x - 3} 33 Q${x} 30 ${x + 3} 33" stroke="#14203d" stroke-width="2" fill="none" stroke-linecap="round"/>` : `<circle cx="${x}" cy="32" r="2.2" fill="#14203d"/>`;
+  g += oeil(26, y === 1) + oeil(38, y === 1 || y === 2);
+  g += `<path d="M26 40 Q32 45 38 40" stroke="#14203d" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  // accessoire
+  if(acc === 1) g += `<rect x="16" y="22" width="32" height="5" rx="2" fill="#edc406"/>`;
+  if(acc === 2) g += `<g stroke="#14203d" stroke-width="1.8" fill="none"><circle cx="26" cy="32" r="5"/><circle cx="38" cy="32" r="5"/><path d="M31 32 H33 M21 31 L17 30 M43 31 L47 30"/></g>`;
+  if(acc === 3) g += `<path d="M16 24 Q16 10 32 10 Q48 10 48 24 Z" fill="#173889"/><path d="M30 22 H56 Q54 27 46 27 H30 Z" fill="#173889"/><circle cx="32" cy="11" r="2" fill="#edc406"/>`;
+  return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="avc"><circle cx="32" cy="32" r="32"/></clipPath></defs><g clip-path="url(#avc)">${g}</g></svg>`;
+}
+const parPrenom = n => joueurs.find(j => j.prenom === n);
+// Nom affiché côté joueur : le pseudo s'il existe (le prénom reste la clé partout, et ce que voit le mode Nico)
+const aff = n => { const j = parPrenom(n); return j && j.pseudo ? j.pseudo : n; };
+const nomAv = (n, px = 18) => { const j = parPrenom(n); return (j ? avatarSvg(j.avatar, px, (j.pseudo || j.prenom)[0].toUpperCase()) : '') + esc(aff(n)); };
 
 // ---------- Session (lien personnel) ----------
 // Connexion anonyme Supabase (sans mot de passe), rattachée au joueur par claim(code). Jetons gardés dans le stockage local.
@@ -402,20 +470,24 @@ setInterval(() => {
 async function charger(){
   const p = joueurs.find(j => j.id === moi);
   if(!p){ moi = null; store.del('moi'); return choisir(); }
+  entete(p);
+  await run(maj);
+}
+// En-tête « Salut … » avec le mini avatar et le pseudo
+function entete(p){
   const lie = !!sess && store.get('lie');
-  $('#who').innerHTML = `Salut ${esc(p.prenom)} · <button id="chg">${lie ? 'ce n’est pas moi' : 'changer'}</button>`;
+  $('#who').innerHTML = `${avatarSvg(p.avatar, 22, (p.pseudo || p.prenom)[0].toUpperCase())}Salut ${esc(p.pseudo || p.prenom)} · <button id="chg">${lie ? 'ce n’est pas moi' : 'changer'}</button>`;
   $('#chg').onclick = () => run(async () => {
     if(lie && !confirm('Déconnecter cet appareil ? Il faudra rouvrir ton lien personnel.')) return;
-    await oublierSession(); choisir();
+    await oublierSession(); marquerTab('entr'); choisir();
   });
-  await run(maj);
 }
 const GR = [['present','✓','ok','Présents'], ['pas_sur','?','ps','Pas sûr(e)'], ['match','M','mt','Match'], ['absent','✕','ko','Absents']];
 const groupes = s => groupesDe(s.participants);
 function groupesDe(parts){
   const g = GR.map(([k,c,cl,l]) => ({k, c, cl, l, L: parts.filter(p => p.statut === k)})).filter(x => x.L.length);
   if(!g.length) return '<p class="mut">Personne n’a encore répondu.</p>';
-  return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${esc(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${nomAv(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
 const NOM = t => String.fromCharCode(65 + t);   // équipes A, B, C, D, E, F
 // Clé de tirage stable (identique à cle_tirage() en SQL) : somme des codes des caractères × position
@@ -426,7 +498,7 @@ function terrainsHtml(eq, C, me, pas = []){
   for(let t = 0; t < C; t++){
     const a = eq[2*t] || [], b = eq[2*t + 1] || [];
     if(!a.length && !b.length) continue;
-    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''}"${p ? ' title="Passeur"' : ''}>${esc(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
+    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''}"${p ? ' title="Passeur"' : ''}>${nomAv(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
     h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${z(a, 'g', NOM(2 * t))}<div class="net" title="Filet"></div>${z(b, 'd', NOM(2 * t + 1))}</div></div>`;
   }
   return h;
@@ -465,8 +537,8 @@ function aperoBloc(s){
       <div class="apf" hidden><input maxlength="80" placeholder="Tu apportes quoi ? (facultatif)"><button class="prim" data-av="${s.id}">Valider</button></div>`;
   } else {
     corps = (L.length ? `<ul class="al">${L.map(x => x.id === moi
-        ? `<li class="mine"><div class="nm">${esc(x.prenom)}<button class="x" data-ad="${s.id}" aria-label="Me désinscrire de l’apéro" title="Me désinscrire">✕</button></div><input data-ap="${s.id}" value="${esc(x.apporte || '')}" maxlength="80" placeholder="Ce que tu apportes" aria-label="Ce que tu apportes"></li>`
-        : `<li><div class="nm">${esc(x.prenom)}</div><span class="ap">${x.apporte ? esc(x.apporte) : '<i>à définir</i>'}</span></li>`).join('')}</ul>`
+        ? `<li class="mine"><div class="nm">${nomAv(x.prenom)}<button class="x" data-ad="${s.id}" aria-label="Me désinscrire de l’apéro" title="Me désinscrire">✕</button></div><input data-ap="${s.id}" value="${esc(x.apporte || '')}" maxlength="80" placeholder="Ce que tu apportes" aria-label="Ce que tu apportes"></li>`
+        : `<li><div class="nm">${nomAv(x.prenom)}</div><span class="ap">${x.apporte ? esc(x.apporte) : '<i>à définir</i>'}</span></li>`).join('')}</ul>`
       : '<p class="mut">Personne pour l’instant.</p>')
       + (s.moi_apero === 'non' ? `<p class="mut" style="margin-top:8px">Tu as répondu non. <button class="lnk" data-ar="${s.id}">Finalement, je viens</button></p>` : '');
   }
@@ -533,10 +605,10 @@ async function demanderCode(){
 }
 function ongletActif(){ return document.querySelector('.tabs .on').dataset.t; }
 async function basculerNico(){
-  if(modeNico){ modeNico = false; majLock(); ongletActif() === 'actus' ? pageActus() : charger(); return; }
+  if(modeNico){ modeNico = false; majLock(); aller(ongletActif()); return; }
   if(!await demanderCode()) return;
   modeNico = true; majLock();
-  ongletActif() === 'actus' ? pageActus() : adminListe();
+  aller(ongletActif());
 }
 const bar = (t, racine) => racine ? `<h2>${t}</h2>` : `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
 async function adminListe(){
@@ -566,8 +638,9 @@ async function adminListe(){
       <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>
-    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button><button class="prim sec ic" id="lp">${ICO.link}Liens personnels</button></div>`;
+    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button><button class="prim sec ic" id="lp">${ICO.link}Liens personnels</button><button class="prim sec ic" id="nv">${ICO.chart}Niveaux déclarés</button></div>`;
   $('#st').onclick = adminStats;
+  $('#nv').onclick = adminNiveaux;
   $('#lp').onclick = adminLiens;
   $('#af').onclick = adminAffinites;
   $('#gen').onclick = () => run(async () => {
@@ -899,8 +972,8 @@ function alertesAffinites(L, nbActifs){
   return A.sort((a, b) => b.r - a.r);
 }
 async function adminAffinites(){
-  let L;
-  try{ L = await rpc('admin_affinites', {p_code: code}); }
+  let L, S;
+  try{ [L, S] = await Promise.all([rpc('admin_affinites', {p_code: code}), rpc('admin_souhaits', {p_code: code}).catch(() => [])]); }
   catch(e){ toast(e.message); return; }
   const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
   const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
@@ -918,7 +991,12 @@ async function adminAffinites(){
       const G = L.filter(x => x.poids === p);
       return G.length ? acc('af:' + p, lib(p), `${G.length} paire${G.length > 1 ? 's' : ''}`,
         `<table class="stt">${G.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}</td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>`, false) : '';
-    }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}</div>`;
+    }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}
+    <p class="gsub">Souhaits des joueurs (${S.length})</p>
+    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. Ils comptent comme « Bien ensemble » / « À éviter » (les deux avis d’une paire s’additionnent), sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
+    ${S.length ? [1, -1].map(p => { const G = S.filter(x => x.poids === p);
+      return G.length ? acc('sh:' + p, p === 1 ? '👍 Aime jouer avec' : '🙅 Préfère éviter', `${G.length}`,
+        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} → ${esc(x.pour)}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait pour l’instant.</p>'}</div>`;
   $('#ret').onclick = adminListe;
   $('#app').querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   $('#fs').onclick = () => run(async () => {
@@ -948,10 +1026,134 @@ async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){
 function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); }
 function aller(t){
   marquerTab(t);
-  if(t === 'actus') pageActus(); else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
+  if(t === 'actus') pageActus(); else if(t === 'moi'){ pageMoi(); pastille(); } else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => aller(b.dataset.t));
+
+// ---------- Mon espace (v16) : pseudo et mini avatar, seulement avec le lien personnel ----------
+let brouillonAv = null;
+async function pageMoi(){
+  const A = $('#app');
+  const lie = !!sess && store.get('lie');
+  if(!lie){
+    A.innerHTML = `<div class="box"><h2>Mon espace</h2>
+      <p>Ici tu pourras choisir ton pseudo, te faire un mini avatar, indiquer ton niveau et avec qui tu aimes jouer.</p>
+      <p class="mut">Pour que personne ne modifie ton profil à ta place, il faut d’abord ouvrir ton lien personnel envoyé par Nico, ou saisir le code à 8 caractères qui l’accompagne.</p>
+      <form class="codef" id="cf"><input id="cc" placeholder="Saisir mon code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="70" aria-label="Mon code personnel"><button class="prim">Valider</button></form></div>`;
+    $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#cc').value.trim(); if(!v) return;
+      run(async () => { const b = $('#cf button'); b.disabled = true;
+        try{ const p = await rattacher(v); toast(`Bienvenue ${p.prenom} !`); joueurs = await rpc('liste_joueurs'); entete(joueurs.find(j => j.id === p.id) || p); await pageMoi(); } finally{ b.disabled = false; } }); };
+    return;
+  }
+  A.innerHTML = '<p class="mut">Chargement…</p>';
+  let p;
+  try{ p = await rpc('mon_profil'); }catch(e){ A.innerHTML = `<div class="box err">${esc(e.message)}</div>`; return; }
+  if(!p){ A.innerHTML = '<div class="box">Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico.</div>'; return; }
+  brouillonAv = Object.assign({}, AV_DEF, p.avatar || {});
+  const ini = () => (($('#ps') && $('#ps').value.trim()) || p.prenom)[0].toUpperCase();
+  const ligne = (k, lab) => `<div class="opt"><span>${lab}</span><div class="ch" role="radiogroup" aria-label="${lab}">${AV.noms[k].map((n, i) =>
+      `<button type="button" role="radio" data-k="${k}" data-v="${i}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`;
+  A.innerHTML = `<div class="box"><div class="me-hd"><span id="apv"></span><div><h2 id="mnom"></h2><p class="mut">Prénom pour Nico et les équipes : ${esc(p.prenom)}</p></div></div>
+      <div class="opt"><span>Pseudo</span>
+        <div class="pf"><input id="ps" maxlength="20" placeholder="${esc(p.prenom)}" value="${esc(p.pseudo || '')}" autocomplete="off" aria-label="Pseudo"></div>
+        <p class="mut" style="margin:4px 0 0;font-size:.85rem">Affiché aux autres joueurs à la place de ton prénom (2 à 20 caractères). Laisse vide pour garder ton prénom.</p></div>
+    </div>
+    <div class="box"><b>Mon avatar</b>
+      ${p.avatar ? '' : '<p class="mut" style="margin:4px 0 0;font-size:.88rem">Pas encore d’avatar : tes initiales s’affichent. Compose-le ci-dessous.</p>'}
+      ${ligne('t', 'Teint')}${ligne('c', 'Coiffure')}${ligne('h', 'Cheveux')}${ligne('y', 'Yeux')}${ligne('a', 'Accessoire')}${ligne('f', 'Fond')}
+      <p style="margin-top:12px">${p.avatar ? '<button type="button" class="lnk" id="avx">Retirer mon avatar (revenir aux initiales)</button>' : ''}</p>
+    </div>
+    <button class="prim" id="msave" style="width:100%">Enregistrer</button>
+    <div class="box" id="mniv" style="margin-top:12px"><p class="mut">Chargement du niveau…</p></div>
+    <div class="box" id="maff"><p class="mut">Chargement des affinités…</p></div>`;
+  majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
+  majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
+  let sansAvatar = false;
+  const dessinerAv = () => {
+    $('#apv').innerHTML = avatarSvg(sansAvatar ? null : brouillonAv, 72, ini());
+    $('#mnom').textContent = $('#ps').value.trim() || p.prenom;
+    A.querySelectorAll('.ch button').forEach(b => {
+      const k = b.dataset.k, v = +b.dataset.v, on = !sansAvatar && brouillonAv[k] === v;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+      b.innerHTML = avatarSvg(Object.assign({}, brouillonAv, {[k]: v}), 44);
+    });
+  };
+  A.querySelectorAll('.ch button').forEach(b => b.onclick = () => { sansAvatar = false; brouillonAv[b.dataset.k] = +b.dataset.v; dessinerAv(); });
+  $('#ps').oninput = dessinerAv;
+  if($('#avx')) $('#avx').onclick = () => { sansAvatar = true; dessinerAv(); toast('Avatar retiré : pense à enregistrer'); };
+  dessinerAv();
+  $('#msave').onclick = () => run(async () => {
+    const b = $('#msave'); b.disabled = true;
+    try{
+      const r = await rpc('maj_mon_profil', {p_pseudo: $('#ps').value.trim() || null, p_avatar: sansAvatar ? null : brouillonAv});
+      const j = joueurs.find(x => x.id === r.id); if(j){ j.pseudo = r.pseudo; j.avatar = r.avatar; }
+      toast('Profil enregistré');
+      if(j && j.id === moi) entete(j);
+      await pageMoi();
+    } finally{ b.disabled = false; }
+  });
+}
+
+// Mon niveau : auto-évaluation privée ; le joueur ne voit jamais le niveau de Nico, qui valide ou non
+const NIVEAUX = [[1, 'Débutant(e)', 'Je découvre ou je reprends : les gestes de base ne sont pas encore acquis.'],
+  [2, 'Je me débrouille', 'Je fais des passes et des manchettes, le service passe souvent.'],
+  [3, 'À l’aise', 'Je construis le jeu en 3 touches, j’attaque et je sers régulièrement.'],
+  [4, 'Confirmé(e)', 'J’ai joué en club ou en compétition, je tiens tous les postes.']];
+async function majNiveau(n){
+  if(n === undefined) n = await rpc('mon_niveau');
+  const box = $('#mniv'); if(!box) return;
+  box.innerHTML = `<b>Mon niveau</b>
+    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seul Nico voit ta réponse. Elle l’aide à faire des équipes équilibrées ; c’est lui qui décide du niveau utilisé.</p>
+    <div class="nivs" role="radiogroup" aria-label="Mon niveau">${NIVEAUX.map(([v, l, d]) => `<button type="button" role="radio" aria-checked="${n === v}" class="${n === v ? 'on' : ''}" data-niv="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+    ${n ? '<p class="mut" style="margin:8px 0 0;font-size:.85rem">Envoyé à Nico. Retape ton choix pour le retirer.</p>' : ''}`;
+  box.querySelectorAll('[data-niv]').forEach(b => b.onclick = () => run(async () => {
+    box.querySelectorAll('button').forEach(x => x.disabled = true);
+    const v = +b.dataset.niv;
+    try{ await majNiveau(await rpc('maj_mon_niveau', {p_niveau: v === n ? null : v})); toast(v === n ? 'Niveau retiré' : 'Niveau envoyé à Nico'); }
+    finally{ box.querySelectorAll('button').forEach(x => x.disabled = false); }
+  }));
+}
+
+// Mode Nico : niveaux déclarés à traiter (niveau actuel visible seulement ici)
+async function adminNiveaux(){
+  let L;
+  try{ L = await rpc('admin_niveaux_declares', {p_code: code}); }catch(e){ toast(e.message); return; }
+  const lib = v => v ? `${v} · ${NIVEAUX[v - 1][1]}` : '—';
+  $('#app').innerHTML = bar('Niveaux déclarés') + `<div class="box">
+    <p class="mut" style="margin-top:0">Chaque joueur peut indiquer son niveau dans « Mon espace », sans voir le tien. Ne s’affichent ici que les déclarations différentes de ton niveau actuel. « Valider » remplace ton niveau par le sien ; « Garder » laisse le tien.</p>
+    ${L.length ? `<table class="stt"><tr><th>Joueur</th><th>Déclaré</th><th>Actuel</th><th></th></tr>${L.map(x => `<tr><td>${esc(x.prenom)}</td><td>${lib(x.declare)}</td><td>${lib(x.actuel)}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="lnk" data-nv="${x.id}" data-ok="1">Valider</button> <button class="lnk" data-nv="${x.id}" data-ok="0">Garder</button></td></tr>`).join('')}</table>`
+      : '<p class="mut">Rien à traiter.</p>'}</div>`;
+  $('#ret').onclick = adminListe;
+  $('#app').querySelectorAll('[data-nv]').forEach(b => b.onclick = () => run(async () => {
+    await rpc('admin_decider_niveau', {p_code: code, p_joueur: b.dataset.nv, p_valider: b.dataset.ok === '1'});
+    toast(b.dataset.ok === '1' ? 'Niveau mis à jour' : 'Niveau actuel conservé'); adminNiveaux();
+  }));
+}
+
+// Mes affinités : souhaits privés (seuls le joueur et Nico les voient), pris en compte par le moteur ; la paire de Nico prime
+async function majAffinites(L){
+  if(!L) L = await rpc('mes_affinites');
+  const box = $('#maff'); if(!box) return;
+  const pris = new Set(L.map(x => x.id));
+  const autres = joueurs.filter(j => j.id !== moi && !pris.has(j.id)).sort((a, b) => (a.pseudo || a.prenom).localeCompare(b.pseudo || b.prenom, 'fr'));
+  const liste = (p, vide) => { const G = L.filter(x => x.poids === p);
+    return G.length ? `<ul class="afl">${G.map(x => `<li>${nomAv(x.prenom)}<button class="x" data-afx="${x.id}" aria-label="Retirer ${esc(aff(x.prenom))}">✕</button></li>`).join('')}</ul>` : `<p class="mut" style="margin:4px 0 0">${vide}</p>`; };
+  box.innerHTML = `<b>Mes affinités</b>
+    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seuls toi et Nico voyez ces choix. Ils comptent un peu dans la composition des équipes, sans passer avant l’équilibre des niveaux. 5 joueurs max par liste.</p>
+    <div class="opt"><span>👍 J’aime jouer avec</span>${liste(1, 'Personne pour l’instant.')}</div>
+    <div class="opt"><span>🙅 Je préfère éviter</span>${liste(-1, 'Personne pour l’instant.')}</div>
+    <div class="afadd"><select id="afj" aria-label="Choisir un joueur"><option value="">Choisir un joueur…</option>${autres.map(j => `<option value="${j.id}">${esc(j.pseudo ? `${j.pseudo} (${j.prenom})` : j.prenom)}</option>`).join('')}</select>
+      <button class="prim sec" data-afp="1">👍 Avec</button><button class="prim sec" data-afp="-1">🙅 Éviter</button></div>`;
+  const envoyer = (cible, poids) => run(async () => {
+    box.querySelectorAll('button,select').forEach(x => x.disabled = true);
+    try{ await majAffinites(await rpc('maj_mon_affinite', {p_cible: cible, p_poids: poids})); }
+    finally{ box.querySelectorAll('button,select').forEach(x => x.disabled = false); }
+  });
+  box.querySelectorAll('[data-afx]').forEach(b => b.onclick = () => envoyer(b.dataset.afx, 0));
+  box.querySelectorAll('[data-afp]').forEach(b => b.onclick = () => { const c = $('#afj').value; if(!c) return toast('Choisis d’abord un joueur.'); envoyer(c, +b.dataset.afp); });
+}
 
 // Zone d’aperçu du formulaire : image actuelle (+ bouton Retirer) et message éventuel
 function majPv(msg = ''){
@@ -1017,7 +1219,7 @@ function reacts(a){
   const L = a.reactions || [], mien = (L.find(x => x.id === moi) || {}).emoji;
   const btns = REACTIONS.map(e => { const n = L.filter(x => x.emoji === e).length;
     return `<button class="reb ${mien === e ? 'on' : ''}" data-re="${a.id}" data-e="${e}" aria-pressed="${mien === e}" aria-label="Réagir ${e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
-  const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(x.prenom) + '</b>' : esc(x.prenom)).join(', ')}`).join(' · ');
+  const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(aff(x.prenom)) + '</b>' : esc(aff(x.prenom))).join(', ')}`).join(' · ');
   return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
 }
 async function pageActus(){

@@ -49,7 +49,7 @@ async function profilsPour(ids: string[]) {
   });
 }
 
-/** Affinités entre les joueurs donnés (table confidentielle `affinites`), par prénom. */
+/** Affinités entre les joueurs donnés (tables confidentielles `affinites` et `souhaits_affinite`), par prénom. */
 async function affinitesPour(joueurs: Joueur[]): Promise<Affinite[]> {
   const noms = joueurs.filter(j => !j.n.endsWith('(invité)')).map(j => j.n);
   if (noms.length < 2) return [];
@@ -57,8 +57,12 @@ async function affinitesPour(joueurs: Joueur[]): Promise<Affinite[]> {
   const nom = new Map((js ?? []).map((j: any) => [j.id, j.prenom]));
   const ids = [...nom.keys()];
   if (ids.length < 2) return [];
-  const { data: af, error } = await db.from('affinites').select('joueur_a, joueur_b, poids')
-    .in('joueur_a', ids).in('joueur_b', ids);
+  // v16 : affinités de Nico + souhaits des joueurs (la paire de Nico prime), calculées en SQL
+  let { data: af, error } = await db.rpc('affinites_moteur', { p_ids: ids });
+  if (error) {   // base sans v16 : affinités de Nico seules
+    ({ data: af, error } = await db.from('affinites').select('joueur_a, joueur_b, poids')
+      .in('joueur_a', ids).in('joueur_b', ids));
+  }
   if (error) { console.error(error); return []; }   // table absente : on génère sans affinités
   return (af ?? []).map((x: any) => ({ a: nom.get(x.joueur_a), b: nom.get(x.joueur_b), poids: x.poids }));
 }
