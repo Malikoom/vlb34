@@ -116,6 +116,11 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .al li.mine{background:rgba(237,196,6,.14);border-radius:8px;padding-left:6px;padding-right:6px}
 .al li.mine input{width:100%;padding:7px 9px}
 .al .x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:transparent;color:var(--ko);font-weight:700;padding:0;line-height:1}
+.moib{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));right:58px;width:46px;height:46px;border-radius:50%;border:0;background:none;padding:0;display:grid;place-items:center}
+.moib .av{width:42px;height:42px;margin:0}
+.moib.on{box-shadow:0 0 0 3px var(--yel)}
+.envban+header .moib{top:6px}
+header>div{padding-right:96px;min-width:0}
 .lock{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:var(--yel);display:grid;place-items:center;padding:0}
 .tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .ic{display:inline-flex;align-items:center;gap:6px}
@@ -212,7 +217,6 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .lk .acts{margin:0;display:flex;gap:6px;flex-wrap:wrap}.lk .prim{padding:7px 10px;font-size:.88rem}
 /* Espace perso : avatar (tête seule, SVG dessiné ici) */
 .av{display:inline-block;vertical-align:middle;flex:none;border-radius:50%}
-#who .av{margin-right:6px}
 .gr li .av,.re small .av,.al .nm .av{margin-right:4px;vertical-align:-4px}
 .chip .av{margin:-2px 4px 0 -6px;vertical-align:middle}
 .me-hd{display:flex;align-items:center;gap:14px}
@@ -242,12 +246,12 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 <header>
   <img id="logo" alt="Logo du club" onerror="this.remove()">
   <div><h1>Volley Loisir Beaulieu</h1><p id="who"></p></div>
+  <button id="moib" class="moib" aria-label="Mon espace" title="Mon espace"></button>
   <button id="lock" class="lock" aria-label="Mode Nico"></button>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-t="entr" class="on" aria-selected="true">Entraînements</button>
   <button role="tab" data-t="actus" aria-selected="false">Actus</button>
-  <button role="tab" data-t="moi" aria-selected="false">Mon espace</button>
 </nav>
 <main id="app"><p class="mut">Chargement…</p></main>
 <div id="toast" role="status"></div>
@@ -507,7 +511,7 @@ async function init(){
 
 // ---------- Choix du prénom ----------
 function choisir(alerte = ''){
-  $('#who').textContent = '';
+  $('#who').textContent = ''; majMoib();
   $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
     ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}
     <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne.</p>
@@ -547,7 +551,8 @@ async function charger(){
 // En-tête « Salut … » avec le mini avatar et le pseudo
 function entete(p){
   const lie = !!sess && store.get('lie');
-  $('#who').innerHTML = `${avatarSvg(p.avatar, 22, (p.pseudo || p.prenom)[0].toUpperCase())}Salut ${esc(p.pseudo || p.prenom)} · <button id="chg">${lie ? 'ce n’est pas moi' : 'changer'}</button>`;
+  majMoib();
+  $('#who').innerHTML = `Salut ${esc(p.pseudo || p.prenom)} · <button id="chg">${lie ? 'ce n’est pas moi' : 'changer'}</button>`;
   $('#chg').onclick = () => run(async () => {
     if(lie && !confirm('Déconnecter cet appareil ? Il faudra rouvrir ton lien personnel.')) return;
     await oublierSession(); marquerTab('entr'); choisir();
@@ -674,7 +679,7 @@ async function demanderCode(){
   try{ await rpc('admin_verifier', {p_code: c}); code = c; store.set('code', c); return true; }
   catch(e){ toast(e.message); return false; }
 }
-function ongletActif(){ return document.querySelector('.tabs .on').dataset.t; }
+function ongletActif(){ const b = document.querySelector('.tabs .on'); return b ? b.dataset.t : 'moi'; }   // 'moi' : espace perso (avatar en haut à droite)
 async function basculerNico(){
   if(modeNico){ modeNico = false; majLock(); aller(ongletActif()); return; }
   if(!await demanderCode()) return;
@@ -1090,17 +1095,24 @@ let actus = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null,
 const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
 function pastille(){
-  const actif = document.querySelector('.tabs .on').dataset.t === 'actus';
+  const actif = ongletActif() === 'actus';
   document.querySelector('[data-t=actus]').classList.toggle('new', !actif && maxA() > Number(store.get('actus_vu') || 0));
 }
 async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){} pastille(); }
-function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); }
+function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $('#moib').classList.toggle('on', t === 'moi'); }
+// Bouton avatar en haut à droite : ouvre « Mon espace »
+function majMoib(){
+  const j = joueurs.find(x => x.id === moi);
+  $('#moib').innerHTML = j ? avatarSvg(j.avatar, 42, (j.pseudo || j.prenom)[0].toUpperCase())
+    : `<svg class="av" width="42" height="42" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.14)"/><circle cx="32" cy="26" r="9" fill="none" stroke="#edc406" stroke-width="4"/><path d="M16 50 Q32 34 48 50" fill="none" stroke="#edc406" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
 function aller(t){
   marquerTab(t);
   if(t === 'actus') pageActus(); else if(t === 'moi'){ pageMoi(); pastille(); } else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => aller(b.dataset.t));
+$('#moib').onclick = () => aller('moi');
 
 // ---------- Mon espace (v16) : pseudo et mini avatar, seulement avec le lien personnel ----------
 let brouillonAv = null;
