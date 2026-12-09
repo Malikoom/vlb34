@@ -220,8 +220,12 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .me-hd p{margin:2px 0 0}
 .opt{margin-top:12px}
 .opt>span{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
-.opt .ch{display:flex;flex-wrap:wrap;gap:6px}
-.opt .ch button{border:2px solid var(--bd);background:transparent;border-radius:12px;padding:3px;line-height:0}
+.opt .ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.opt .ch button{border:2px solid var(--bd);background:transparent;border-radius:12px;padding:3px;line-height:0;display:flex;justify-content:center}
+.opt .ch button svg{width:100%;height:auto;max-width:56px}
+.opt .ch.pa{display:flex;flex-wrap:wrap;gap:8px}
+.opt .ch.pa button{border-radius:50%;padding:3px;width:44px;height:44px}
+.opt .ch.pa i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
 .opt .ch button.on{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
 .pf{display:flex;gap:8px;margin-top:6px}.pf input{flex:1;min-width:0}
 .afl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
@@ -310,44 +314,111 @@ async function rpc(fn, args, reessai = true){
 }
 
 // ---------- Avatar et pseudo (espace perso, v16) ----------
-// Avatar = petits entiers {t teint, c coiffure, h cheveux, y yeux, a accessoire, f fond}, dessiné en SVG ici (rien de stocké en image)
+// Avatar style manga = petits entiers, dessiné en SVG ici (rien de stocké en image) :
+// t teint, c coiffure (0-4 femme, 5-9 homme), h cheveux, b barbe, y yeux, e expression, a accessoire, f fond (tout le monde porte le maillot du club)
 const AV = {
-  t: ['#f6d7bd', '#e8b48f', '#c98c62', '#9a6340', '#6b4128'],
-  h: ['#1f1a17', '#4a2e1c', '#8a5a2b', '#e2bb5c', '#c4521e', '#a7a9b0'],
-  f: ['#173889', '#edc406', '#1d8f4e', '#c93d3d', '#6a58c9', '#2aa1c4'],
-  noms: {t: ['Très clair', 'Clair', 'Mat', 'Foncé', 'Très foncé'], c: ['Court', 'Long', 'Bouclé', 'Queue', 'Rasé', 'Crête'],
-    h: ['Noir', 'Brun', 'Châtain', 'Blond', 'Roux', 'Gris'], y: ['Ouverts', 'Souriants', 'Clin d’œil'], a: ['Aucun', 'Bandeau', 'Lunettes', 'Casquette'],
-    f: ['Bleu', 'Jaune', 'Vert', 'Rouge', 'Violet', 'Turquoise']}
+  peau: [['#fbe3cf', '#efc4a6'], ['#f1c8a4', '#dfa47e'], ['#d79f74', '#b87d55'], ['#a46b44', '#82512f'], ['#6e4429', '#55321c']],
+  chev: [['#24201f', '#4a4442'], ['#5a3620', '#8a5a3a'], ['#9b6a35', '#c89a5e'], ['#efc75e', '#fff0b0'], ['#c9502a', '#f08a5a'], ['#b9bcc4', '#e6e8ee']],
+  iris: ['#5b3a22', '#8a6a2a', '#3f8a4e', '#3a78c8', '#6f7d8c'],
+  max: {t: 4, c: 9, h: 5, b: 4, y: 4, e: 4, a: 4, f: 2},
+  noms: {t: ['Très clair', 'Clair', 'Mat', 'Foncé', 'Très foncé'],
+    c: ['Carré', 'Queue haute', 'Macarons', 'Long', 'Afro', 'Chauve', 'Court', 'Dégradé', 'Chignon', 'Rasé'],
+    h: ['Noir', 'Brun', 'Châtain', 'Blond', 'Roux', 'Gris'], b: ['Aucune', '3 jours', 'Courte', 'Bouc', 'Moustache'],
+    y: ['Marron', 'Noisette', 'Vert', 'Bleu', 'Gris'], e: ['Normal', 'Grand sourire', 'Concentré', 'Cri d’attaque', 'Clin d’œil'],
+    a: ['Aucun', 'Bandeau éponge', 'Lunettes de sport', 'Bandana', 'Solaires'], f: ['Aucun', 'Club', 'Beach']}
 };
-const AV_DEF = {t: 1, c: 0, h: 1, y: 0, a: 0, f: 0};
+const AV_DEF = {t: 1, c: 6, h: 1, b: 0, y: 0, e: 0, a: 0, f: 1};
+const AV_NAVY = '#173889', AV_YEL = '#edc406', AV_INK = '#1b1726';
+const AV_L = `stroke="${AV_INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"`;
+const AV_COIF = ['f_carre', 'f_queue', 'f_odango', 'f_long', 'f_afro', 'h_chauve', 'h_court', 'h_degrade', 'h_bun', 'h_rase'];
+let avN = 0;
+function avFond(f){
+  if(f === 0) return '<rect width="100" height="100" fill="#fff"/>';
+  if(f === 2) return '<rect width="100" height="100" fill="#8fd6ef"/><circle cx="80" cy="20" r="10" fill="#ffe066"/><path d="M0 62 Q25 56 50 62 T100 62 V100 H0Z" fill="#2aa1c4"/><path d="M0 78 Q30 72 60 78 T100 77 V100 H0Z" fill="#f1d9a7"/>';
+  return `<rect width="100" height="100" fill="${AV_NAVY}"/><path d="M100 0 V100 H0Z" fill="${AV_YEL}"/>`;
+}
+function avDerriere(c, h){
+  if(c === 'f_long') return `<path d="M24 46 Q22 18 50 15 Q78 18 76 46 L80 96 L70 88 L64 98 L58 90 L42 90 L36 98 L30 88 L20 96Z" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_carre') return `<path d="M25 46 Q23 18 50 16 Q77 18 75 46 L77 74 L70 68 L66 76 L60 70 H40 L34 76 L30 68 L23 74Z" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_queue') return `<path d="M66 22 Q92 18 90 46 Q88 64 76 80 L78 66 L70 72 Q80 50 70 34Z" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_odango') return `<circle cx="28" cy="20" r="11" fill="${h}" ${AV_L}/><circle cx="72" cy="20" r="11" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_afro') return [[26,34],[34,20],[50,14],[66,20],[74,34],[78,48],[22,48],[20,62],[80,62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="${h}" ${AV_L}/>`).join('');
+  if(c === 'h_bun') return `<circle cx="50" cy="13" r="8" fill="${h}" ${AV_L}/>`;
+  return '';
+}
+const AV_DEVANT = {
+  h_court: 'M26 50 Q22 20 50 16 Q78 20 74 50 L70 40 L67 47 L63 34 L57 43 L51 31 L45 43 L39 33 L35 46 L30 39Z',
+  h_degrade: 'M29 40 Q28 16 50 14 Q72 16 71 40 L66 34 L60 38 L55 30 L48 36 L42 29 L37 37 L33 33Z',
+  h_rase: 'M29 40 Q30 21 50 20 Q70 21 71 40 Q62 31 50 31 Q38 31 29 40Z',
+  h_bun: 'M27 44 Q25 18 50 17 Q75 18 73 44 Q66 30 50 29 Q34 30 27 44Z',
+  f_carre: 'M25 56 Q22 18 50 16 Q78 18 75 56 L71 44 L68 50 L64 36 L58 44 L52 32 L46 44 L40 34 L35 46 L31 40Z',
+  f_long: 'M25 54 Q22 18 50 16 Q78 18 75 54 L71 42 L67 48 L62 34 L57 42 L50 30 L44 42 L38 34 L34 46 L29 40Z',
+  f_queue: 'M26 50 Q24 18 50 16 Q76 18 74 50 L70 40 L66 46 L62 32 L55 41 L49 30 L44 41 L38 33 L34 45 L30 39Z',
+  f_odango: 'M26 50 Q24 19 50 17 Q76 19 74 50 L70 40 L66 46 L61 33 L55 41 L50 31 L45 41 L39 33 L34 45 L30 39Z',
+  f_afro: 'M28 42 Q30 24 50 22 Q70 24 72 42 L66 36 L60 42 L54 34 L48 41 L42 34 L36 42Z'
+};
+function avDevant(c, h, hl){
+  let o = c === 'h_court' ? `<path d="M30 30 L22 12 L36 20 L38 4 L48 16 L56 2 L60 18 L76 10 L70 30Z" fill="${h}" ${AV_L}/>` : '';
+  const d = AV_DEVANT[c]; if(!d) return o;
+  o += `<path d="${d}" fill="${h}" ${AV_L}${c === 'h_rase' ? ' opacity=".45"' : ''}/>`;
+  if(c !== 'h_rase') o += `<path d="M34 26 Q42 20 52 21 L50 24 Q42 24 36 29Z" fill="${hl}" opacity=".8"/>`;
+  return o;
+}
+function avOeil(x, iris, e, droit){
+  if(e === 1) return `<path d="M${x-6} 54 Q${x} 46 ${x+6} 54" fill="none" stroke="${AV_INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(e === 4 && droit) return `<path d="M${x-6} 50 L${x+5} 53 L${x-6} 56" fill="none" stroke="${AV_INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const top = e === 2 ? 50 : 47;
+  let o = `<path d="M${x-7} 52 Q${x-7} ${top} ${x} ${top} Q${x+7} ${top} ${x+7} 52 Q${x+7} 60 ${x} 60 Q${x-7} 60 ${x-7} 52Z" fill="#fff"/>`
+    + `<ellipse cx="${x}" cy="54" rx="5" ry="6" fill="${iris}"/><ellipse cx="${x}" cy="55" rx="2.6" ry="3.2" fill="${AV_INK}"/>`
+    + `<circle cx="${x-2}" cy="51.5" r="1.8" fill="#fff"/><circle cx="${x+2}" cy="57" r=".9" fill="#fff"/>`
+    + `<path d="M${x-8} ${top+3} Q${x} ${top-3} ${x+8} ${top+2}" fill="none" stroke="${AV_INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if(e === 2) o += `<path d="M${x-7} 51 H${x+7}" stroke="${AV_INK}" stroke-width="2"/>`;
+  return o;
+}
+function avVisage(e, iris){
+  let o = avOeil(41, iris, e, false) + avOeil(59, iris, e, true);
+  o += e === 2 || e === 3 ? `<path d="M34 41 L45 44 M66 41 L55 44" stroke="${AV_INK}" stroke-width="2" stroke-linecap="round"/>`
+    : `<path d="M35 42 Q40 40 45 42 M55 42 Q60 40 65 42" stroke="${AV_INK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  o += `<path d="M50 61 L48.5 64 H50.5" stroke="${AV_INK}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".6"/>`;
+  if(e === 1) o += `<path d="M43 68 Q50 70 57 68 Q55 76 50 76 Q45 76 43 68Z" fill="#8c2232" ${AV_L}/><path d="M46 73 Q50 71 54 73 Q50 76 46 73Z" fill="#f08a96"/>`;
+  else if(e === 3) o += `<path d="M43 67 L57 67 L50 79Z" fill="#8c2232" ${AV_L}/><path d="M46 74 L54 74 L50 78Z" fill="#f08a96"/>`;
+  else if(e === 2) o += `<path d="M46 70 H54" stroke="${AV_INK}" stroke-width="1.8" stroke-linecap="round"/>`;
+  else if(e === 4) o += `<path d="M45 68 Q50 72 55 68" stroke="${AV_INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M51 70 Q53 74 55 70" fill="#f08a96" stroke="${AV_INK}" stroke-width="1"/>`;
+  else o += `<path d="M46 69 Q50 71.5 54 69" stroke="${AV_INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  o += '<ellipse cx="35" cy="63" rx="4" ry="2" fill="#ff7b8a" opacity=".35"/><ellipse cx="65" cy="63" rx="4" ry="2" fill="#ff7b8a" opacity=".35"/>';
+  return o;
+}
+function avBarbe(b, h){
+  if(b === 1) return `<path d="M30 58 Q32 78 50 81 Q68 78 70 58 Q66 72 50 74 Q34 72 30 58Z" fill="${h}" opacity=".3"/>`;
+  if(b === 2) return `<path d="M29 54 Q30 82 50 84 Q70 82 71 54 Q66 66 58 66 Q50 62 42 66 Q34 66 29 54Z" fill="${h}" ${AV_L}/><path d="M44 70 Q50 72 56 70" stroke="${AV_INK}" stroke-width="1.6" fill="none"/>`;
+  if(b === 3) return `<path d="M44 74 Q50 88 56 74 Q50 77 44 74Z" fill="${h}" ${AV_L}/>`;
+  if(b === 4) return `<path d="M40 67 Q45 61 50 65 Q55 61 60 67 Q55 65 50 67 Q45 65 40 67Z" fill="${h}" ${AV_L}/>`;
+  return '';
+}
+function avAccessoire(a){
+  if(a === 1) return `<rect x="25" y="32" width="50" height="9" rx="4" fill="#fff" ${AV_L}/><rect x="26" y="35" width="48" height="3" fill="${AV_NAVY}"/>`;
+  if(a === 2) return `<path d="M26 48 Q50 42 74 48 L72 57 Q62 60 54 56 L50 54 L46 56 Q38 60 28 57Z" fill="${AV_NAVY}" ${AV_L}/><path d="M31 49 Q38 47 45 49" stroke="#8fd6ef" stroke-width="2" fill="none"/>`;
+  if(a === 3) return `<path d="M25 38 Q24 17 50 16 Q76 17 75 38 Q50 30 25 38Z" fill="#c93d3d" ${AV_L}/><g fill="#fff"><circle cx="38" cy="26" r="1.5"/><circle cx="50" cy="23" r="1.5"/><circle cx="62" cy="26" r="1.5"/></g><path d="M74 34 L86 30 L82 42Z" fill="#c93d3d" ${AV_L}/>`;
+  if(a === 4) return `<g fill="${AV_INK}"><path d="M31 49 H47 L45 58 Q39 61 33 58Z"/><path d="M53 49 H69 L67 58 Q61 61 55 58Z"/></g><path d="M47 51 H53 M31 50 L25 48 M69 50 L75 48" stroke="${AV_INK}" stroke-width="2"/><path d="M34 51 L38 51" stroke="#fff" stroke-width="1.5" opacity=".7"/>`;
+  return '';
+}
+function avBas(peauOmbre){
+  return `<path d="M42 76 H58 V90 H42Z" fill="${peauOmbre}" ${AV_L}/><path d="M14 100 Q16 84 50 82 Q84 84 86 100Z" fill="${AV_NAVY}" ${AV_L}/>`
+    + `<path d="M39 83 L50 93 L61 83" stroke="${AV_YEL}" stroke-width="3.5" fill="none"/>`;
+}
+// Valeur entière dans [0, max] sinon valeur par défaut (données venant du serveur ou anciennes versions)
+const avVal = (a, k) => Number.isInteger(a[k]) && a[k] >= 0 && a[k] <= AV.max[k] ? a[k] : AV_DEF[k];
 function avatarSvg(a, px = 24, ini = '?'){
   if(!a) return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#173889" stroke="#edc406" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="30" fill="#edc406">${esc(ini)}</text></svg>`;
-  const v = k => Number.isInteger(a[k]) ? a[k] : AV_DEF[k];
-  const peau = AV.t[v('t')] || AV.t[1], ch = AV.h[v('h')] || AV.h[1], fd = AV.f[v('f')] || AV.f[0], c = v('c'), y = v('y'), acc = v('a');
-  let g = `<circle cx="32" cy="32" r="32" fill="${fd}"/>`;
-  // cheveux derrière la tête
-  if(c === 1) g += `<path d="M14 30 Q14 10 32 10 Q50 10 50 30 L52 56 L12 56 Z" fill="${ch}"/>`;
-  if(c === 2) g += [[18,20],[26,13],[38,13],[46,20],[49,31],[15,31]].map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="9" fill="${ch}"/>`).join('');
-  if(c === 3) g += `<circle cx="47" cy="22" r="7" fill="${ch}"/>`;
-  // cou et tête
-  g += `<rect x="26" y="44" width="12" height="12" rx="4" fill="${peau}"/><path d="M14 64 Q16 52 32 52 Q48 52 50 64 Z" fill="#fff" opacity=".9"/>`;
-  g += `<ellipse cx="32" cy="32" rx="15" ry="17" fill="${peau}"/><circle cx="17" cy="33" r="3" fill="${peau}"/><circle cx="47" cy="33" r="3" fill="${peau}"/>`;
-  // cheveux devant
-  if(c === 0) g += `<path d="M17 28 Q17 13 32 13 Q47 13 47 28 Q40 20 32 21 Q24 20 17 28 Z" fill="${ch}"/>`;
-  if(c === 1) g += `<path d="M17 30 Q17 13 32 13 Q47 13 47 30 Q44 21 32 20 Q22 21 17 30 Z" fill="${ch}"/>`;
-  if(c === 2) g += `<path d="M17 27 Q18 15 32 15 Q46 15 47 27 Q40 21 32 22 Q24 21 17 27 Z" fill="${ch}"/>`;
-  if(c === 3) g += `<path d="M17 28 Q17 13 32 13 Q47 13 47 28 Q38 19 26 22 Q20 24 17 28 Z" fill="${ch}"/>`;
-  if(c === 4) g += `<path d="M18 25 Q20 15 32 15 Q44 15 46 25 Q40 19 32 19 Q24 19 18 25 Z" fill="${ch}" opacity=".35"/>`;
-  if(c === 5) g += `<path d="M27 21 L29 6 L33 14 L36 5 L38 16 L42 10 L40 22 Q32 18 27 21 Z" fill="${ch}"/>`;
-  // yeux et bouche
-  const oeil = (x, ferme) => ferme ? `<path d="M${x - 3} 33 Q${x} 30 ${x + 3} 33" stroke="#14203d" stroke-width="2" fill="none" stroke-linecap="round"/>` : `<circle cx="${x}" cy="32" r="2.2" fill="#14203d"/>`;
-  g += oeil(26, y === 1) + oeil(38, y === 1 || y === 2);
-  g += `<path d="M26 40 Q32 45 38 40" stroke="#14203d" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  // accessoire
-  if(acc === 1) g += `<rect x="16" y="22" width="32" height="5" rx="2" fill="#edc406"/>`;
-  if(acc === 2) g += `<g stroke="#14203d" stroke-width="1.8" fill="none"><circle cx="26" cy="32" r="5"/><circle cx="38" cy="32" r="5"/><path d="M31 32 H33 M21 31 L17 30 M43 31 L47 30"/></g>`;
-  if(acc === 3) g += `<path d="M16 24 Q16 10 32 10 Q48 10 48 24 Z" fill="#173889"/><path d="M30 22 H56 Q54 27 46 27 H30 Z" fill="#173889"/><circle cx="32" cy="11" r="2" fill="#edc406"/>`;
-  return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="avc"><circle cx="32" cy="32" r="32"/></clipPath></defs><g clip-path="url(#avc)">${g}</g></svg>`;
+  const v = k => avVal(a, k), p = AV.peau[v('t')], [hc, hl] = AV.chev[v('h')], c = AV_COIF[v('c')], cid = 'avc' + (++avN);
+  let g = avFond(v('f')) + avDerriere(c, hc) + avBas(p[1]);
+  g += `<path d="M30 44 Q29 64 40 75 Q46 81 50 81 Q54 81 60 75 Q71 64 70 44 Q70 24 50 24 Q30 24 30 44Z" fill="${p[0]}" ${AV_L}/>`;
+  g += `<path d="M28 52 Q24 50 26 56 Q27 60 31 60" fill="${p[0]}" ${AV_L}/><path d="M72 52 Q76 50 74 56 Q73 60 69 60" fill="${p[0]}" ${AV_L}/>`;
+  g += `<path d="M31 44 Q40 40 50 46 Q60 40 69 44 L69 40 Q50 32 31 40Z" fill="${p[1]}" opacity=".6"/>`;
+  if(c === 'h_chauve') g += '<path d="M38 30 Q44 26 50 27" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/>';
+  g += avBarbe(v('b'), hc) + avDevant(c, hc, hl) + avVisage(v('e'), AV.iris[v('y')]);
+  g += avAccessoire(v('a'));
+  return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${cid}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${cid})">${g}</g><circle cx="50" cy="50" r="48.5" fill="none" stroke="${AV_INK}" stroke-width="3"/></svg>`;
 }
 const parPrenom = n => joueurs.find(j => j.prenom === n);
 // Nom affiché côté joueur : le pseudo s'il existe (le prénom reste la clé partout, et ce que voit le mode Nico)
@@ -1050,10 +1121,13 @@ async function pageMoi(){
   let p;
   try{ p = await rpc('mon_profil'); }catch(e){ A.innerHTML = `<div class="box err">${esc(e.message)}</div>`; return; }
   if(!p){ A.innerHTML = '<div class="box">Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico.</div>'; return; }
-  brouillonAv = Object.assign({}, AV_DEF, p.avatar || {});
+  brouillonAv = Object.fromEntries(Object.keys(AV_DEF).map(k => [k, avVal(p.avatar || {}, k)]));   // ignore les clés inconnues ou hors limites
   const ini = () => (($('#ps') && $('#ps').value.trim()) || p.prenom)[0].toUpperCase();
-  const ligne = (k, lab) => `<div class="opt"><span>${lab}</span><div class="ch" role="radiogroup" aria-label="${lab}">${AV.noms[k].map((n, i) =>
-      `<button type="button" role="radio" data-k="${k}" data-v="${i}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`;
+  // une ligne de choix (5 max : une ligne sur téléphone) ; pastilles de couleur pour cheveux et yeux
+  const ligne = (k, lab, de = 0, a = AV.max[k]) => `<div class="opt"><span>${lab}</span><div class="ch" role="radiogroup" aria-label="${lab}">${AV.noms[k].slice(de, a + 1).map((n, i) =>
+      `<button type="button" role="radio" data-k="${k}" data-v="${de + i}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`;
+  const pastilles = (k, lab, cols) => `<div class="opt"><span>${lab}</span><div class="ch pa" role="radiogroup" aria-label="${lab}">${cols.map((c, i) =>
+      `<button type="button" role="radio" data-k="${k}" data-v="${i}" data-pastille="1" title="${AV.noms[k][i]}" aria-label="${AV.noms[k][i]}"><i style="background:${c}"></i></button>`).join('')}</div></div>`;
   A.innerHTML = `<div class="box"><div class="me-hd"><span id="apv"></span><div><h2 id="mnom"></h2><p class="mut">Prénom pour Nico et les équipes : ${esc(p.prenom)}</p></div></div>
       <div class="opt"><span>Pseudo</span>
         <div class="pf"><input id="ps" maxlength="20" placeholder="${esc(p.prenom)}" value="${esc(p.pseudo || '')}" autocomplete="off" aria-label="Pseudo"></div>
@@ -1061,7 +1135,8 @@ async function pageMoi(){
     </div>
     <div class="box"><b>Mon avatar</b>
       ${p.avatar ? '' : '<p class="mut" style="margin:4px 0 0;font-size:.88rem">Pas encore d’avatar : tes initiales s’affichent. Compose-le ci-dessous.</p>'}
-      ${ligne('t', 'Teint')}${ligne('c', 'Coiffure')}${ligne('h', 'Cheveux')}${ligne('y', 'Yeux')}${ligne('a', 'Accessoire')}${ligne('f', 'Fond')}
+      ${ligne('t', 'Teint')}${ligne('c', 'Coiffure femme', 0, 4)}${ligne('c', 'Coiffure homme', 5, 9)}${pastilles('h', 'Cheveux', AV.chev.map(x => x[0]))}
+      ${ligne('b', 'Barbe et moustache')}${pastilles('y', 'Yeux', AV.iris)}${ligne('e', 'Expression')}${ligne('a', 'Accessoire')}${ligne('f', 'Fond')}
       <p style="margin-top:12px">${p.avatar ? '<button type="button" class="lnk" id="avx">Retirer mon avatar (revenir aux initiales)</button>' : ''}</p>
     </div>
     <button class="prim" id="msave" style="width:100%">Enregistrer</button>
@@ -1076,7 +1151,7 @@ async function pageMoi(){
     A.querySelectorAll('.ch button').forEach(b => {
       const k = b.dataset.k, v = +b.dataset.v, on = !sansAvatar && brouillonAv[k] === v;
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
-      b.innerHTML = avatarSvg(Object.assign({}, brouillonAv, {[k]: v}), 44);
+      if(!b.dataset.pastille) b.innerHTML = avatarSvg(Object.assign({}, brouillonAv, {[k]: v}), 56);
     });
   };
   A.querySelectorAll('.ch button').forEach(b => b.onclick = () => { sansAvatar = false; brouillonAv[b.dataset.k] = +b.dataset.v; dessinerAv(); });

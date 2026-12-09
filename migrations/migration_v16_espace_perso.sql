@@ -9,19 +9,22 @@ alter table public.joueurs add column if not exists avatar jsonb;
 -- Pseudo unique (sans tenir compte de la casse) parmi les pseudos ; le contrôle contre les prénoms est dans la fonction
 create unique index if not exists joueurs_pseudo_key on public.joueurs (lower(pseudo)) where pseudo is not null;
 
--- Avatar : {"t": teint 0-4, "c": coiffure 0-5, "h": couleur cheveux 0-5, "y": yeux 0-2, "a": accessoire 0-3, "f": fond 0-5}
+-- Avatar style manga : {"t": teint 0-4, "c": coiffure 0-9 (0-4 femme, 5-9 homme), "h": cheveux 0-5, "b": barbe 0-4,
+--                       "y": yeux 0-4, "e": expression 0-4, "a": accessoire 0-4, "f": fond 0-2} (maillot du club pour tous)
 create or replace function public.avatar_valide(a jsonb) returns boolean
 language sql immutable as $$
   select a is null or (
     jsonb_typeof(a) = 'object'
-    and coalesce((select bool_and(k in ('t','c','h','y','a','f')) from jsonb_object_keys(a) k), true)
+    and coalesce((select bool_and(k in ('t','c','h','b','y','e','a','f')) from jsonb_object_keys(a) k), true)
     and coalesce((select bool_and(jsonb_typeof(v) = 'number' and (v::text)::numeric = trunc((v::text)::numeric)) from jsonb_each(a) e(k, v)), true)
     and coalesce((a->>'t')::int, 0) between 0 and 4
-    and coalesce((a->>'c')::int, 0) between 0 and 5
+    and coalesce((a->>'c')::int, 0) between 0 and 9
     and coalesce((a->>'h')::int, 0) between 0 and 5
-    and coalesce((a->>'y')::int, 0) between 0 and 2
-    and coalesce((a->>'a')::int, 0) between 0 and 3
-    and coalesce((a->>'f')::int, 0) between 0 and 5
+    and coalesce((a->>'b')::int, 0) between 0 and 4
+    and coalesce((a->>'y')::int, 0) between 0 and 4
+    and coalesce((a->>'e')::int, 0) between 0 and 4
+    and coalesce((a->>'a')::int, 0) between 0 and 4
+    and coalesce((a->>'f')::int, 0) between 0 and 2
   )
 $$;
 alter table public.joueurs drop constraint if exists joueurs_avatar_ok;
