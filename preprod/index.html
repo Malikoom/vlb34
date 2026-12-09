@@ -204,6 +204,12 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .inviter{margin-top:12px}
 .envban{background:var(--yel);color:#14203d;font:700 .85rem/1.2 var(--f);text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0))}
 .envban+header{padding-top:12px}
+.codef{display:flex;gap:8px;margin-top:8px}.codef input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.08em}
+.sep{border:0;border-top:1px solid var(--bd);margin:16px 0 12px}
+.err{color:var(--ko);font-weight:600}
+.lk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--bd)}
+.lk b{flex:1 1 120px}.lk code{font-size:.85rem;color:var(--mut)}
+.lk .acts{margin:0;display:flex;gap:6px;flex-wrap:wrap}.lk .prim{padding:7px 10px;font-size:.88rem}
 </style>
 </head>
 <body>
@@ -262,20 +268,71 @@ const ICO = {
   next: svg('<polyline points="9 18 15 12 9 6"/>'),
   userplus: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/>'),
   users: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  link: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
   chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>')
 };
 function majLock(){ const b = $('#lock'); b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode Nico' : 'Entrer en mode Nico'); }
 
 let joueurs = [], moi = null, seances = [], code = null, modeNico = false;
 
-async function rpc(fn, args){
-  const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, {
-    method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(args || {})
-  });
+async function rpc(fn, args, reessai = true){
+  const h = {apikey:CLE,'Content-Type':'application/json'};
+  const t = await jetonValide();
+  if(t) h.Authorization = 'Bearer ' + t;   // session anonyme rattachée à un joueur : le serveur sait qui parle
+  const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, {method:'POST', headers:h, body:JSON.stringify(args || {})});
   const j = await r.json().catch(() => null);
+  if(r.status === 401 && t && reessai){ await rafraichir(true); return rpc(fn, args, false); }   // jeton refusé : on le renouvelle une fois
   if(!r.ok) throw new Error((j && j.message) || 'Erreur réseau');
   return j;
 }
+
+// ---------- Session (lien personnel) ----------
+// Connexion anonyme Supabase (sans mot de passe), rattachée au joueur par claim(code). Jetons gardés dans le stockage local.
+let sess = null;
+try{ sess = JSON.parse(store.get('sess') || 'null'); }catch(e){}
+function garderSession(d){
+  sess = d ? {at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000} : null;
+  sess ? store.set('sess', JSON.stringify(sess)) : store.del('sess');
+}
+async function auth(chemin, corps){
+  const r = await fetch(`${URL_API}/auth/v1/${chemin}`, {method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(corps)});
+  const j = await r.json().catch(() => null);
+  if(!r.ok){
+    const e = new Error(j && j.error_code === 'anonymous_provider_disabled' ? 'Connexion par lien pas encore activée sur ce site'
+      : r.status === 429 ? 'Trop d’essais depuis ce réseau, réessaie dans un moment' : (j && (j.msg || j.error_description || j.message)) || 'Erreur réseau');
+    e.status = r.status; throw e;
+  }
+  return j;
+}
+let refreshEnCours = null;
+async function rafraichir(force){
+  if(!sess) return null;
+  if(!force && Date.now() < sess.exp - 60000) return sess.at;
+  if(!refreshEnCours) refreshEnCours = auth('token?grant_type=refresh_token', {refresh_token: sess.rt})
+    .then(d => { garderSession(d); return sess.at; })
+    .catch(e => { if(e.status >= 400 && e.status < 500) garderSession(null); return null; })   // jeton révoqué : session perdue
+    .finally(() => { refreshEnCours = null; });
+  return refreshEnCours;
+}
+const jetonValide = () => rafraichir(false);
+// Rattache cet appareil au joueur du code (jeton long du lien ou code court de 8 caractères)
+async function rattacher(c){
+  if(!sess) garderSession(await auth('signup', {}));   // crée la session anonyme seulement quand on a un code
+  const p = await rpc('claim', {p_code: c});
+  moi = p.id; store.set('moi', p.id); store.set('lie', '1');
+  return p;
+}
+async function oublierSession(){
+  if(sess) await rpc('quitter').catch(() => {});
+  garderSession(null); store.del('lie'); store.del('moi'); moi = null;
+}
+function lireCodeUrl(){
+  const m = location.hash.match(/[#&]c=([^&]+)/);
+  if(!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);   // le lien est un secret : on l’enlève de la barre d’adresse
+  return decodeURIComponent(m[1]);
+}
+window.addEventListener('hashchange', () => { if(/[#&]c=/.test(location.hash)) location.reload(); });   // lien ouvert dans un onglet déjà sur le site
 async function edge(body, fn = 'equipes'){
   const r = await fetch(`${URL_API}/functions/v1/${fn}`, {
     method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(body)
@@ -290,20 +347,38 @@ async function run(f){ try{ await f() }catch(e){ toast(e.message) } }
 async function init(){
   try{ joueurs = await rpc('liste_joueurs'); }
   catch(e){ $('#app').innerHTML = `<div class="box">Impossible de charger les données : ${esc(e.message)}</div>`; return; }
-  moi = store.get('moi');
-  if(!joueurs.some(j => j.id === moi)) moi = null;
   code = store.get('code');
   majLock(); $('#lock').onclick = basculerNico;
-  moi ? charger() : choisir();
   chargerActus();
+  let alerte = '';
+  const c = lireCodeUrl();
+  if(c){
+    try{ const p = await rattacher(c); toast(`Bienvenue ${p.prenom} !`); return charger(); }
+    catch(e){ return choisir(`Ce lien ne marche pas : ${e.message}. Demande un nouveau lien à Nico ou saisis ton code.`); }
+  }
+  if(sess){
+    const p = await rpc('mon_profil').catch(() => undefined);
+    if(p && p.id){ moi = p.id; store.set('moi', p.id); return charger(); }
+    if(p === null || !sess){ garderSession(null); store.del('moi'); alerte = 'Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico ou saisis ton code.'; }
+  } else if(store.get('lie')){ store.del('lie'); store.del('moi'); alerte = 'Session expirée : rouvre ton lien personnel ou saisis ton code.'; }
+  moi = alerte ? null : store.get('moi');
+  if(!joueurs.some(j => j.id === moi)) moi = null;
+  moi ? charger() : choisir(alerte);
 }
 
 // ---------- Choix du prénom ----------
-function choisir(){
+function choisir(alerte = ''){
   $('#who').textContent = '';
-  $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2><p class="mut">Ton choix est mémorisé sur cet appareil.</p>
+  $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
+    ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}
+    <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne.</p>
+    <form class="codef" id="cf"><input id="cc" placeholder="Saisir mon code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="70" aria-label="Mon code personnel"><button class="prim">Valider</button></form>
+    <hr class="sep"><p class="mut">Pas encore de lien ? Choisis ton prénom (mémorisé sur cet appareil).</p>
     <input id="q" type="search" placeholder="Rechercher ton prénom" autocomplete="off" style="width:100%">
     <div class="list" id="liste"></div></div>`;
+  $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#cc').value.trim(); if(!v) return;
+    run(async () => { const b = $('#cf button'); b.disabled = true;
+      try{ const p = await rattacher(v); toast(`Bienvenue ${p.prenom} !`); await charger(); } finally{ b.disabled = false; } }); };
   const draw = () => {
     const q = $('#q').value.trim().toLowerCase();
     $('#liste').innerHTML = joueurs.filter(j => j.prenom.toLowerCase().includes(q))
@@ -326,8 +401,13 @@ setInterval(() => {
 }, 30000);
 async function charger(){
   const p = joueurs.find(j => j.id === moi);
-  $('#who').innerHTML = `Salut ${esc(p.prenom)} · <button id="chg">changer</button>`;
-  $('#chg').onclick = () => { store.del('moi'); moi = null; choisir(); };
+  if(!p){ moi = null; store.del('moi'); return choisir(); }
+  const lie = !!sess && store.get('lie');
+  $('#who').innerHTML = `Salut ${esc(p.prenom)} · <button id="chg">${lie ? 'ce n’est pas moi' : 'changer'}</button>`;
+  $('#chg').onclick = () => run(async () => {
+    if(lie && !confirm('Déconnecter cet appareil ? Il faudra rouvrir ton lien personnel.')) return;
+    await oublierSession(); choisir();
+  });
   await run(maj);
 }
 const GR = [['present','✓','ok','Présents'], ['pas_sur','?','ps','Pas sûr(e)'], ['match','M','mt','Match'], ['absent','✕','ko','Absents']];
@@ -486,8 +566,9 @@ async function adminListe(){
       <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>
-    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button></div>`;
+    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button><button class="prim sec ic" id="lp">${ICO.link}Liens personnels</button></div>`;
   $('#st').onclick = adminStats;
+  $('#lp').onclick = adminLiens;
   $('#af').onclick = adminAffinites;
   $('#gen').onclick = () => run(async () => {
     const du = $('#du').value, au = $('#au').value;
@@ -738,6 +819,46 @@ async function adminStats(){
     });
   }
   afficher();
+}
+
+// Liens personnels (mode Nico) : à envoyer à chacun en message privé, jamais dans le groupe
+const lienPerso = t => `${location.origin}${location.pathname}#c=${t}`;
+const codeLisible = c => c ? c.slice(0, 4) + '-' + c.slice(4) : '';
+const msgPerso = j => `Salut ${j.prenom} ! Voici ton lien personnel pour le site des entraînements du volley : ${lienPerso(j.token)}\nOuvre-le une fois sur ton téléphone, il s’en souviendra. Ne le partage pas : il permet de répondre à ta place. Si on te demande un code : ${codeLisible(j.code_court)}`;
+async function copier(t){
+  try{ await navigator.clipboard.writeText(t); return; }catch(e){}
+  const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+  document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove();
+  if(!ok) throw new Error('Copie impossible sur ce navigateur');
+}
+async function adminLiens(){
+  let L;
+  try{ L = await rpc('admin_liens', {p_code: code}); }
+  catch(e){ toast(e.message); return; }
+  const q0 = $('#ql') ? $('#ql').value : '';
+  $('#app').innerHTML = bar('Liens personnels') + `<div class="box">
+    <p class="mut" style="margin-top:0">Envoie à chaque joueur <b>son</b> message en privé (WhatsApp), jamais dans le groupe. « Renouveler » invalide l’ancien lien et déconnecte ses appareils : à faire si un lien a circulé.</p>
+    <input id="ql" type="search" placeholder="Rechercher un joueur" autocomplete="off" style="width:100%" value="${esc(q0)}">
+    <div id="ll"></div></div>`;
+  $('#ret').onclick = adminListe;
+  const draw = () => {
+    const q = $('#ql').value.trim().toLowerCase();
+    $('#ll').innerHTML = L.filter(j => j.prenom.toLowerCase().includes(q)).map(j => `<div class="lk"><b>${esc(j.prenom)}</b>
+      <span class="mut sm">${j.appareils ? `${j.appareils} appareil${j.appareils > 1 ? 's' : ''}` : 'pas encore ouvert'}</span><code>${esc(codeLisible(j.code_court))}</code>
+      <span class="acts"><button class="prim" data-m="${j.id}">Copier le message</button><button class="prim sec" data-l="${j.id}">Lien</button><button class="prim sec" data-r="${j.id}">Renouveler</button></span></div>`).join('')
+      || '<p class="mut">Aucun résultat.</p>';
+  };
+  $('#ql').oninput = draw; draw();
+  const J = id => L.find(j => j.id === id);
+  $('#ll').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.m) run(async () => { await copier(msgPerso(J(b.dataset.m))); toast(`Message de ${J(b.dataset.m).prenom} copié`); });
+    if(b.dataset.l) run(async () => { await copier(lienPerso(J(b.dataset.l).token)); toast('Lien copié'); });
+    if(b.dataset.r){ const j = J(b.dataset.r);
+      if(confirm(`Renouveler le lien de ${j.prenom} ? L’ancien lien ne marchera plus et ses appareils seront déconnectés.`))
+        run(async () => { await rpc('admin_regenerer_lien', {p_code: code, p_joueur: j.id}); toast(`Nouveau lien pour ${j.prenom} : pense à le lui envoyer`); await adminLiens(); });
+    }
+  };
 }
 
 // Affinités entre joueurs (confidentiel, mode Nico) : pondèrent les modes Équilibré et Compétition
