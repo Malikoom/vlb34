@@ -116,11 +116,13 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .al li.mine{background:rgba(237,196,6,.14);border-radius:8px;padding-left:6px;padding-right:6px}
 .al li.mine input{width:100%;padding:7px 9px}
 .al .x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:transparent;color:var(--ko);font-weight:700;padding:0;line-height:1}
-.moib{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));right:58px;width:46px;height:46px;border-radius:50%;border:0;background:none;padding:0;display:grid;place-items:center}
-.moib .av{width:42px;height:42px;margin:0}
+/* Avatar (Mon espace) : même taille et même axe vertical que le logo du club */
+.moib{flex:none;margin-left:auto;width:48px;height:48px;border-radius:50%;border:0;background:none;padding:0;display:grid;place-items:center}
+.moib .av{width:48px;height:48px;margin:0}
 .moib.on{box-shadow:0 0 0 3px var(--yel)}
-.envban+header .moib{top:6px}
-header>div{padding-right:96px;min-width:0}
+header>div{flex:1 1 auto;min-width:0}
+header .lock{position:static;flex:none;width:34px;height:34px;margin-left:-4px}
+@media(max-width:430px){header h1{font-size:clamp(1.1rem,5vw,1.6rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .lock{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:var(--yel);display:grid;place-items:center;padding:0}
 .tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .ic{display:inline-flex;align-items:center;gap:6px}
@@ -1103,8 +1105,8 @@ function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => {
 // Bouton avatar en haut à droite : ouvre « Mon espace »
 function majMoib(){
   const j = joueurs.find(x => x.id === moi);
-  $('#moib').innerHTML = j ? avatarSvg(j.avatar, 42, (j.pseudo || j.prenom)[0].toUpperCase())
-    : `<svg class="av" width="42" height="42" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.14)"/><circle cx="32" cy="26" r="9" fill="none" stroke="#edc406" stroke-width="4"/><path d="M16 50 Q32 34 48 50" fill="none" stroke="#edc406" stroke-width="4" stroke-linecap="round"/></svg>`;
+  $('#moib').innerHTML = j ? avatarSvg(j.avatar, 48, (j.pseudo || j.prenom)[0].toUpperCase())
+    : `<svg class="av" width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.14)"/><circle cx="32" cy="26" r="9" fill="none" stroke="#edc406" stroke-width="4"/><path d="M16 50 Q32 34 48 50" fill="none" stroke="#edc406" stroke-width="4" stroke-linecap="round"/></svg>`;
 }
 function aller(t){
   marquerTab(t);
