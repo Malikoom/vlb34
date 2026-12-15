@@ -749,7 +749,7 @@ function agendaUrl(m, E){
   const fin = Math.min(h * 60 + mi + 120, 23 * 60 + 59), a = advDe(m);
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE',
     text: `Match ${E.nom} contre ${a.nom}`, dates: `${d}T${p(h)}${p(mi)}00/${d}T${p(Math.floor(fin / 60))}${p(fin % 60)}00`,
-    ctz: 'Europe/Paris', location: lieuDe(m, E), details: `Journée ${m.journee} · ${m.domicile ? 'à domicile' : 'à l’extérieur'}`});
+    ctz: 'Europe/Paris', location: m.domicile ? '' : lieuDe(m, E), details: `Journée ${m.journee} · ${m.domicile ? 'à domicile' : 'à l’extérieur'}`});
 }
 function grpMatch(m, E){
   const D = m.dispos, vu = new Set(D.map(x => x.prenom));
@@ -772,9 +772,9 @@ function carteMatch(m){
     <div class="jg ${oui >= E.min ? 'ok' : ''}"><div class="jgb" role="meter" aria-valuemin="0" aria-valuemax="${E.min}" aria-valuenow="${Math.min(oui, E.min)}" aria-label="Joueurs disponibles"><i style="width:${Math.min(100, oui * 100 / E.min)}%"></i></div><span><b>${oui}</b> / ${E.min} « Oui »</span></div>
     <div class="btns b3">${btns}</div></div>
     <div class="full">
-      <div class="ou"><span class="lieu ic">${ICO_M.pin}${esc(q)}</span>
+      <div class="ou">${m.domicile ? '' : `<span class="lieu ic">${ICO_M.pin}${esc(q)}</span>
         <a class="lb" href="https://www.google.com/maps/search/?api=1&query=${u}" target="_blank" rel="noopener">${ICO_M.pin}Maps</a>
-        <a class="lb" href="https://waze.com/ul?q=${u}&navigate=yes" target="_blank" rel="noopener">${ICO_M.nav}Waze</a>
+        <a class="lb" href="https://waze.com/ul?q=${u}&navigate=yes" target="_blank" rel="noopener">${ICO_M.nav}Waze</a>`}
         <a class="lb" href="${esc(agendaUrl(m, E))}" target="_blank" rel="noopener">${ICO_M.cal}Agenda</a></div>
       ${acc('mq:' + m.id, 'Qui vient ?', `${oui} ✓ · ${n('pas_sur')} ? · ${n('non')} ✕${nr > 0 ? ` · ${nr} sans réponse` : ''}`, grpMatch(m, E) + cap, false)}
     </div></article>`;
@@ -863,7 +863,7 @@ function formMatch(m, eqId){
     <label class="fld">Date<input type="date" name="d" required value="${m ? m.date : ''}"></label>
     <label class="fld">Heure<input type="time" name="h" required value="${m ? m.heure : '20:15'}"></label>
     <label class="fld">Ville du match<input name="v" required maxlength="60" value="${esc(m ? m.ville : 'BEAULIEU')}"></label>
-    <label class="fld">Gymnase<input name="s" maxlength="120" value="${esc(m ? m.salle || '' : '')}" placeholder="${esc(E.salle_domicile || 'Facultatif à domicile')}"></label>
+    <label class="fld">Gymnase<input name="s" maxlength="120" value="${esc(m ? m.salle || '' : '')}" placeholder="Inutile à domicile"></label>
     <label class="fld">Ville de l’adversaire<input name="av" required maxlength="30" value="${esc(a.ville)}"></label>
     <label class="fld">Nom de l’adversaire<input name="an" required maxlength="45" value="${esc(a.nom)}"></label>
     <div class="acts full"><button class="prim">Enregistrer</button>${m ? '<button type="button" class="prim sec" id="msup">Supprimer le match</button>' : ''}</div>
