@@ -277,7 +277,7 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .jsel{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.jsel::-webkit-scrollbar{display:none}
 .jp{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;padding:6px 4px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--txt);font:700 1rem/1 var(--fd);cursor:pointer}
 .jp small{font:600 .72rem var(--f);color:var(--mut)}
-.jp.v small{color:var(--ok)}.jp.d small{color:var(--ko)}.jp.next{border-color:#edc406;border-width:2px}
+.jp.v small{color:var(--ok)}.jp.d small{color:var(--ko)}
 .jp.on{background:#173889;border-color:#173889;color:#fff}.jp.on small{color:#edc406}
 .jpan{border:1px solid var(--bd);border-radius:12px;padding:6px 10px 8px;margin-bottom:4px;background:var(--card)}
 .jph{display:flex;align-items:center;gap:8px;padding:2px 0 6px;border-bottom:1px solid var(--bd)}.jph .sm{margin-right:auto}
@@ -817,8 +817,9 @@ const nomV34 = n => titre(String(n).split('/').pop());
 function jrHtml(c, E){
   if(!c) return '<p class="mut">Chargement des résultats de la poule…</p>';
   const site = c.journees || [], nos = mt.matchs.filter(m => m.equipe === E.id);
-  const nums = [...new Set([...site.map(j => j.journee), ...nos.map(m => m.journee)])].sort((a, b) => a - b);
-  if(!nums.length) return `<p class="mut">${esc(c.erreur || 'Aucune journée pour l’instant.')}</p>`;
+  // Seulement les journées qui ont un résultat (publié sur volley34, ou notre score saisi par le capitaine)
+  const nums = [...new Set([...site.map(j => j.journee), ...nos.filter(m => m.sets_pour != null).map(m => m.journee)])].sort((a, b) => a - b);
+  if(!nums.length) return `<p class="mut">${esc(c.erreur || 'Aucun résultat pour l’instant.')}</p>`;
   const dt = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
   // Notre résultat d'une journée : volley34 d'abord, sinon le score saisi par le capitaine
   const info = n => {
@@ -828,10 +829,9 @@ function jrHtml(c, E){
     else if(m && m.sets_pour != null){ p = m.sets_pour; q = m.sets_contre; }
     return {J, m, moi, p, q, cl: p == null ? (J && !m ? 'x' : '') : p > q ? 'v' : p < q ? 'd' : ''};
   };
-  const prochaine = (nos.filter(m => m.date >= ajd()).sort((a, b) => a.date.localeCompare(b.date))[0] || {}).journee;
   const sel = etat.get('jrsel:' + E.id);
   const puces = nums.map(n => { const I = info(n);
-    return `<button class="jp ${I.cl} ${n === prochaine ? 'next' : ''} ${n === sel ? 'on' : ''}" data-jn="${n}" aria-pressed="${n === sel}">J${n}<small>${I.p != null ? `${I.p}-${I.q}` : I.cl === 'x' ? 'exempt' : I.m ? dt(I.m.date).replace('.', '') : '–'}</small></button>`; }).join('');
+    return `<button class="jp ${I.cl} ${n === sel ? 'on' : ''}" data-jn="${n}" aria-pressed="${n === sel}">J${n}<small>${I.p != null ? `${I.p}-${I.q}` : I.cl === 'x' ? 'exempt' : I.m ? dt(I.m.date).replace('.', '') : '–'}</small></button>`; }).join('');
   let pan = '';
   if(sel != null && nums.includes(sel)){
     const {J, m, moi, p, q} = info(sel);
@@ -850,10 +850,9 @@ function lierJr(z, E, garde){
   z.querySelectorAll('[data-jn]').forEach(b => b.onclick = () => { const n = +b.dataset.jn;
     etat.set('jrsel:' + E.id, etat.get('jrsel:' + E.id) === n ? null : n); re(); });
   const x = z.querySelector('[data-jx]'); if(x) x.onclick = () => { etat.set('jrsel:' + E.id, null); re(); };
-  // La rangée démarre sur la journée ouverte, sinon sur la prochaine (les dernières jouées restent visibles à gauche)
-  const r = z.querySelector('.jsel'), c = z.querySelector('.jp.on') || z.querySelector('.jp.next');
-  if(r && garde != null) r.scrollLeft = garde;
-  else if(r && c) r.scrollLeft = Math.max(0, c.offsetLeft - r.offsetLeft - 2 * c.offsetWidth);
+  // La rangée démarre sur la dernière journée (les plus récentes visibles)
+  const r = z.querySelector('.jsel');
+  if(r) r.scrollLeft = garde != null ? garde : r.scrollWidth;
 }
 function lierAcc(A){ A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open)); }
 async function chargerJr(id){
