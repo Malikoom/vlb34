@@ -285,7 +285,7 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
   <img id="logo" alt="Logo du club" onerror="this.remove()">
   <div><h1>Volley Loisir Beaulieu</h1><p id="who"></p></div>
   <button id="moib" class="moib" aria-label="Mon espace" title="Mon espace"></button>
-  <button id="lock" class="lock" aria-label="Mode Nico"></button>
+  <button id="lock" class="lock" aria-label="Mode admin"></button>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-t="entr" class="on" aria-selected="true">Agenda</button>
@@ -340,7 +340,7 @@ const ICO = {
   link: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
   chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>')
 };
-function majLock(){ const b = $('#lock'); b.hidden = !estAdmin; b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode Nico' : 'Entrer en mode Nico'); }
+function majLock(){ const b = $('#lock'); b.hidden = !estAdmin; b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode admin' : 'Entrer en mode admin'); }
 
 let joueurs = [], moi = null, seances = [], code = null, modeNico = false, estAdmin = false;   // code : plus utilisé (v18, droits portés par le profil)
 
@@ -717,7 +717,7 @@ function dessiner(){
     run(async () => { await rpc('repondre', {p_seance: s.id, p_joueur: moi, p_statut: s.moi === b.dataset.k ? '' : b.dataset.k}); await maj(); });
   });
   act('[data-gen]', b => {
-    if(!confirm('Générer les équipes maintenant ? Le résultat sera définitif (seul Nico pourra le modifier).')) return;
+    if(!confirm('Générer les équipes maintenant ? Le résultat sera définitif (seuls les admins pourront le modifier).')) return;
     run(async () => { b.disabled = true; etat.set('e:' + b.dataset.gen, true); const r = await edge({action: 'auto', seance: b.dataset.gen, joueur: moi}); toast(r.deja ? 'Les équipes existaient déjà' : 'Équipes générées'); await maj(); });
   });
   act('[data-ao]', b => { const f = b.closest('.aperobox').querySelector('.apf'); f.hidden = false; f.querySelector('input').focus(); });
@@ -919,7 +919,7 @@ async function majAdmin(){
 function ongletActif(){ const b = document.querySelector('.tabs .on'); return b ? b.dataset.t : 'moi'; }   // 'moi' : espace perso (avatar en haut à droite)
 async function basculerNico(){
   if(modeNico){ modeNico = false; majLock(); aller(ongletActif()); return; }
-  await majAdmin(); if(!estAdmin) return toast('Mode Nico réservé aux administrateurs.');
+  await majAdmin(); if(!estAdmin) return toast('Mode admin réservé aux administrateurs.');
   modeNico = true; majLock();
   aller(ongletActif());
 }
@@ -943,7 +943,7 @@ async function adminListe(){
       ${bd.length ? `<div class="badges">${bd.join('')}</div>` : ''}
       <div class="acts"><button class="prim sec ic" data-d="${s.id}">${ICO.next}Détails</button>${s.date >= j0 && !s.annulee ? `<button class="prim ic" data-e="${s.id}">${ICO.users}Équipes</button>` : ''}</div></div></article>`;
   };
-  $('#app').innerHTML = bar('Mode Nico', true)
+  $('#app').innerHTML = bar('Mode admin', true)
     + '<h3 class="sech">À venir</h3>' + (futur.length ? futur.map(carteA).join('') : '<div class="box mut">Aucune séance à venir.</div>')
     + (passe.length ? `<details class="past"><summary>Séances passées (${passe.length})</summary>${passe.map(carteA).join('')}</details>` : '')
     + `<h3 class="sech">Outils</h3>
@@ -1295,7 +1295,7 @@ async function adminAffinites(){
   $('#app').innerHTML = bar('Affinités')
     + (alertes.length ? `<div class="afal" role="status"><b>⚠️ ${alertes.length} point${alertes.length > 1 ? 's' : ''} à vérifier</b><ul>${alertes.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '')
     + `<div class="box">
-    <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode Nico. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
+    <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode admin. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
     <p class="gsub">Ajouter ou modifier une paire</p>
     <div class="sel"><select id="fa" aria-label="Premier joueur"><option value="">Joueur…</option>${opts}</select><select id="fb" aria-label="Second joueur"><option value="">Joueur…</option>${opts}</select></div>
     <div class="sel"><select id="fp" aria-label="Affinité">${AFF.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="prim" id="fs">Enregistrer</button></div>
