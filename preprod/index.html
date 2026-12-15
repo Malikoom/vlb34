@@ -220,8 +220,9 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .lk .acts{margin:0;display:flex;gap:6px;flex-wrap:wrap}.lk .prim{padding:7px 10px;font-size:.88rem}
 /* Espace perso : avatar (tête seule, SVG dessiné ici) */
 .av{display:inline-block;vertical-align:middle;flex:none;border-radius:50%}
-.gr li .av,.re small .av,.al .nm .av{margin-right:4px;vertical-align:-4px}
-.chip .av{margin:-2px 4px 0 -6px;vertical-align:middle}
+.gr li .av,.re small .av,.al .nm .av,.afl .av,.jck .av{margin-right:5px;vertical-align:middle}
+.gr li{display:inline-flex;align-items:center;padding:2px 0}
+.chip .av{margin:-4px 5px -4px -8px;vertical-align:middle}
 .me-hd{display:flex;align-items:center;gap:14px}
 .me-hd h2{margin:0}
 .me-hd p{margin:2px 0 0}
@@ -474,7 +475,7 @@ function avatarSvg(a, px = 24, ini = '?'){
 const parPrenom = n => joueurs.find(j => j.prenom === n);
 // Nom affiché côté joueur : le pseudo s'il existe (le prénom reste la clé partout, et ce que voit le mode Nico)
 const aff = n => { const j = parPrenom(n); return j && j.pseudo ? j.pseudo : n; };
-const nomAv = (n, px = 18) => { const j = parPrenom(n); return (j ? avatarSvg(j.avatar, px, (j.pseudo || j.prenom)[0].toUpperCase()) : '') + esc(aff(n)); };
+const nomAv = (n, px = 26) => { const j = parPrenom(n); return (j ? avatarSvg(j.avatar, px, (j.pseudo || j.prenom)[0].toUpperCase()) : '') + esc(aff(n)); };
 
 // ---------- Session (lien personnel) ----------
 // Connexion anonyme Supabase (sans mot de passe), rattachée au joueur par claim(code). Jetons gardés dans le stockage local.
