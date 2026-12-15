@@ -273,6 +273,7 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .res .sc.v{background:var(--ok)}.res .sc.d{background:var(--ko)}.res .sc.n{background:var(--bd);color:var(--mut);font-size:.8rem}
 .res small{grid-column:2/-1;color:var(--mut)}
 .clt td,.clt th{padding:5px 3px;text-align:center;font-size:.9rem}.clt td:nth-child(2),.clt th:nth-child(2){text-align:left}
+.clt .vil{display:block;font-size:.75rem;font-weight:400;color:var(--mut);line-height:1.1}
 .clt tr.nous td{background:rgba(237,196,6,.25);font-weight:700}
 .jsel{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.jsel::-webkit-scrollbar{display:none}
 .jp{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;padding:6px 4px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--txt);font:700 1rem/1 var(--fd);cursor:pointer}
@@ -803,12 +804,20 @@ function carteMatch(m){
     </div></article>`;
 }
 // Saison : classement Volley34, résultats (du plus récent au plus ancien), stats ; actions du capitaine
+// Ville d'une équipe du classement : prise dans nos matchs (adversaire « VILLE / Nom »), noms rapprochés sans accents ni « les »
+const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^les?\s+/, '').replace(/[^a-z0-9]/g, '');
+function villeV34(nom, E, nous){
+  if(nous) return 'Beaulieu';
+  const n = nrm(String(nom).split('/').pop());
+  const m = n && mt.matchs.find(x => { if(x.equipe !== E.id) return false; const a = nrm(advDe(x).nom); return a && (n.includes(a) || a.includes(n) || n.startsWith(a) || a.startsWith(n)); });
+  return m ? titre(advDe(m).ville || m.ville).replace(/\bGde\b/, 'La Grande').replace(/\bMtp\b/, 'Montpellier') : '';
+}
 function cltHtml(c, E){
   if(!c) return '<p class="mut">Chargement du classement…</p>';
   if(c.erreur) return `<p class="mut">${esc(c.erreur)}</p>`;
   const quand = new Date(c.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
   return `<table class="clt"><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>${c.lignes.map(l =>
-    `<tr class="${l.nous ? 'nous' : ''}"><td>${l.rang}</td><td>${esc(titre(l.equipe.split('/').pop()))}</td><td>${l.pts}</td><td>${l.j}</td><td>${l.g}</td><td>${l.p}</td><td>${l.ds > 0 ? '+' : ''}${l.ds}</td></tr>`).join('')}</tbody></table>
+    `<tr class="${l.nous ? 'nous' : ''}"><td>${l.rang}</td><td>${esc(titre(l.equipe.split('/').pop()))}${(v => v ? `<small class="vil">${esc(v)}</small>` : '')(villeV34(l.equipe, E, l.nous))}</td><td>${l.pts}</td><td>${l.j}</td><td>${l.g}</td><td>${l.p}</td><td>${l.ds > 0 ? '+' : ''}${l.ds}</td></tr>`).join('')}</tbody></table>
     <p class="mut sm">Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`;
 }
 // Journées de la poule : une ligne par journée (accordéon), matchs et scores lus sur volley34.fr ;
