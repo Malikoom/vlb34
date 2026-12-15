@@ -842,7 +842,7 @@ function jrHtml(c, E){
     pan = `<div class="jpan"><div class="jph"><b>Journée ${sel}</b><span class="mut sm">${m ? dt(m.date) : ''}${p != null ? ` · <span class="jsc ${p > q ? 'v' : p < q ? 'd' : ''}">${p > q ? 'Victoire' : p < q ? 'Défaite' : 'Nul'} ${p}-${q}</span>` : ''}</span><button class="jx" data-jx aria-label="Fermer">✕</button></div>${liste}${nous}</div>`;
   }
   const quand = c.maj_le ? new Date(c.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
-  return `<div class="jsel">${puces}</div>${pan}` + (c.erreur ? `<p class="mut sm">${esc(c.erreur)}</p>` : `<p class="mut sm">Touche une journée pour voir ses matchs. Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`);
+  return `<div class="jsel">${puces}</div>${pan}` + (c.erreur ? `<p class="mut sm">${esc(c.erreur)}</p>` : `<p class="mut sm">Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`);
 }
 // Une journée à la fois : toucher sa pastille l'ouvre, toucher la même pastille ou ✕ la ferme
 function lierJr(z, E, garde){
