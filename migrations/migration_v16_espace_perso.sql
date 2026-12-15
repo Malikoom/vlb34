@@ -215,3 +215,29 @@ begin
   end if;
   update niveaux_declares set traite = true where joueur_id = p_joueur;
 end $$;
+
+-- ---------- Genre du joueur connecté (avatar : coiffures et bijoux/maquillage ou barbe) ----------
+-- mon_profil renvoie le genre (profils.genre, 1 homme / 2 femme) du joueur connecté SEULEMENT : jamais celui des autres.
+-- Bascule de test : basculer_genre_test() inverse le genre du joueur dont l'id est dans reglages.bascule_genre_joueur.
+-- Ce réglage n'est créé qu'à la main sur la PREPROD (pas dans ce fichier) : sans lui, la fonction refuse tout le monde.
+create or replace function public.mon_profil() returns json
+language sql stable security definer set search_path to 'public' as $$
+  select json_build_object('id', j.id, 'prenom', j.prenom, 'equipe', j.equipe, 'pseudo', j.pseudo, 'avatar', j.avatar,
+    'genre', (select p.genre from profils p where p.joueur_id = j.id),
+    'peut_basculer_genre', exists (select 1 from reglages r where r.cle = 'bascule_genre_joueur' and r.valeur = j.id::text))
+  from joueurs j where j.id = moi_id()
+$$;
+
+create or replace function public.basculer_genre_test() returns json
+language plpgsql security definer set search_path to 'public' as $$
+declare v uuid := moi_id();
+begin
+  if v is null or not exists (select 1 from reglages where cle = 'bascule_genre_joueur' and valeur = v::text) then
+    raise exception 'Réservé aux tests';
+  end if;
+  insert into profils (joueur_id, niveau, genre) values (v, 2, 2)
+  on conflict (joueur_id) do update set genre = case when profils.genre = 2 then 1 else 2 end;
+  return mon_profil();
+end $$;
+revoke execute on function public.basculer_genre_test() from public, anon;
+grant execute on function public.basculer_genre_test() to authenticated;

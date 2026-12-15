@@ -330,6 +330,7 @@ const AV = {
   noms: {t: ['Très clair', 'Clair', 'Mat', 'Foncé', 'Très foncé'],
     c: ['Carré', 'Queue haute', 'Macarons', 'Long', 'Afro', 'Chauve', 'Court', 'Dégradé', 'Chignon', 'Rasé'],
     h: ['Noir', 'Brun', 'Châtain', 'Blond', 'Roux', 'Gris'], b: ['Aucune', '3 jours', 'Courte', 'Bouc', 'Moustache'],
+    bf: ['Aucun', 'Créoles', 'Rouge à lèvres', 'Eye-liner', 'Paillettes'],   // même clé b : bijoux et maquillage quand la coiffure est une coiffure femme
     y: ['Marron', 'Noisette', 'Vert', 'Bleu', 'Gris'], e: ['Normal', 'Grand sourire', 'Concentré', 'Cri d’attaque', 'Clin d’œil'],
     a: ['Aucun', 'Bandeau éponge', 'Lunettes de sport', 'Bandana', 'Solaires'], f: ['Aucun', 'Club', 'Beach']}
 };
@@ -401,6 +402,14 @@ function avBarbe(b, h){
   if(b === 4) return `<path d="M40 67 Q45 61 50 65 Q55 61 60 67 Q55 65 50 67 Q45 65 40 67Z" fill="${h}" ${AV_L}/>`;
   return '';
 }
+// Bijoux et maquillage (coiffure femme, clé b) : dessous = sous la bouche, dessus = après les yeux
+function avBijoux(b, dessus){
+  if(!dessus) return b === 2 ? `<path d="M43.5 69 Q47 65.5 50 67.5 Q53 65.5 56.5 69 Q50 75 43.5 69Z" fill="#d6304a" stroke="${AV_INK}" stroke-width="1"/>` : '';
+  if(b === 1) return `<g fill="none" stroke="${AV_YEL}" stroke-width="2.2"><circle cx="27.5" cy="64" r="4"/><circle cx="72.5" cy="64" r="4"/></g>`;
+  if(b === 3) return `<path d="M33 52 L28.5 48.5 M67 52 L71.5 48.5" stroke="${AV_INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(b === 4) return `<g fill="${AV_YEL}" stroke="${AV_INK}" stroke-width=".6">${[[33,62],[36.5,64.5],[31,65.5],[67,62],[63.5,64.5],[69,65.5]].map(([x, y]) => `<path d="M${x} ${y-2} L${x+.7} ${y-.7} L${x+2} ${y} L${x+.7} ${y+.7} L${x} ${y+2} L${x-.7} ${y+.7} L${x-2} ${y} L${x-.7} ${y-.7}Z"/>`).join('')}</g>`;
+  return '';
+}
 function avAccessoire(a){
   if(a === 1) return `<rect x="25" y="32" width="50" height="9" rx="4" fill="#fff" ${AV_L}/><rect x="26" y="35" width="48" height="3" fill="${AV_NAVY}"/>`;
   if(a === 2) return `<path d="M26 48 Q50 42 74 48 L72 57 Q62 60 54 56 L50 54 L46 56 Q38 60 28 57Z" fill="${AV_NAVY}" ${AV_L}/><path d="M31 49 Q38 47 45 49" stroke="#8fd6ef" stroke-width="2" fill="none"/>`;
@@ -422,7 +431,9 @@ function avatarSvg(a, px = 24, ini = '?'){
   g += `<path d="M28 52 Q24 50 26 56 Q27 60 31 60" fill="${p[0]}" ${AV_L}/><path d="M72 52 Q76 50 74 56 Q73 60 69 60" fill="${p[0]}" ${AV_L}/>`;
   g += `<path d="M31 44 Q40 40 50 46 Q60 40 69 44 L69 40 Q50 32 31 40Z" fill="${p[1]}" opacity=".6"/>`;
   if(c === 'h_chauve') g += '<path d="M38 30 Q44 26 50 27" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/>';
-  g += avBarbe(v('b'), hc) + avDevant(c, hc, hl) + avVisage(v('e'), AV.iris[v('y')]);
+  const femme = v('c') <= 4;   // coiffures 0-4 : femme (bijoux et maquillage) ; 5-9 : homme (barbe)
+  g += (femme ? avBijoux(v('b'), false) : avBarbe(v('b'), hc)) + avDevant(c, hc, hl) + avVisage(v('e'), AV.iris[v('y')]);
+  if(femme) g += avBijoux(v('b'), true);
   g += avAccessoire(v('a'));
   return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${cid}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${cid})">${g}</g><circle cx="50" cy="50" r="48.5" fill="none" stroke="${AV_INK}" stroke-width="3"/></svg>`;
 }
@@ -1136,9 +1147,13 @@ async function pageMoi(){
   try{ p = await rpc('mon_profil'); }catch(e){ A.innerHTML = `<div class="box err">${esc(e.message)}</div>`; return; }
   if(!p){ A.innerHTML = '<div class="box">Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico.</div>'; return; }
   brouillonAv = Object.fromEntries(Object.keys(AV_DEF).map(k => [k, avVal(p.avatar || {}, k)]));   // ignore les clés inconnues ou hors limites
+  // genre du joueur connecté (profils.genre, envoyé à lui seul) : seulement ses coiffures, barbe ou bijoux/maquillage
+  const genre = p.genre === 1 || p.genre === 2 ? p.genre : null;
+  if(genre === 2 && brouillonAv.c > 4){ brouillonAv.c = 0; brouillonAv.b = 0; }
+  if(genre === 1 && brouillonAv.c < 5){ brouillonAv.c = 6; brouillonAv.b = 0; }
   const ini = () => (($('#ps') && $('#ps').value.trim()) || p.prenom)[0].toUpperCase();
   // une ligne de choix (5 max : une ligne sur téléphone) ; pastilles de couleur pour cheveux et yeux
-  const ligne = (k, lab, de = 0, a = AV.max[k]) => `<div class="opt"><span>${lab}</span><div class="ch" role="radiogroup" aria-label="${lab}">${AV.noms[k].slice(de, a + 1).map((n, i) =>
+  const ligne = (k, lab, de = 0, a = AV.max[k], noms = AV.noms[k]) => `<div class="opt"><span>${lab}</span><div class="ch" role="radiogroup" aria-label="${lab}">${noms.slice(de, a + 1).map((n, i) =>
       `<button type="button" role="radio" data-k="${k}" data-v="${de + i}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`;
   const pastilles = (k, lab, cols) => `<div class="opt"><span>${lab}</span><div class="ch pa" role="radiogroup" aria-label="${lab}">${cols.map((c, i) =>
       `<button type="button" role="radio" data-k="${k}" data-v="${i}" data-pastille="1" title="${AV.noms[k][i]}" aria-label="${AV.noms[k][i]}"><i style="background:${c}"></i></button>`).join('')}</div></div>`;
@@ -1149,13 +1164,15 @@ async function pageMoi(){
     </div>
     <div class="box"><b>Mon avatar</b>
       ${p.avatar ? '' : '<p class="mut" style="margin:4px 0 0;font-size:.88rem">Pas encore d’avatar : tes initiales s’affichent. Compose-le ci-dessous.</p>'}
-      ${ligne('t', 'Teint')}${ligne('c', 'Coiffure femme', 0, 4)}${ligne('c', 'Coiffure homme', 5, 9)}${pastilles('h', 'Cheveux', AV.chev.map(x => x[0]))}
-      ${ligne('b', 'Barbe et moustache')}${pastilles('y', 'Yeux', AV.iris)}${ligne('e', 'Expression')}${ligne('a', 'Accessoire')}${ligne('f', 'Fond')}
+      ${ligne('t', 'Teint')}${genre === 2 ? ligne('c', 'Coiffure', 0, 4) : genre === 1 ? ligne('c', 'Coiffure', 5, 9) : ligne('c', 'Coiffure femme', 0, 4) + ligne('c', 'Coiffure homme', 5, 9)}${pastilles('h', 'Cheveux', AV.chev.map(x => x[0]))}
+      ${genre === 2 ? ligne('b', 'Bijoux et maquillage', 0, 4, AV.noms.bf) : ligne('b', genre === 1 ? 'Barbe et moustache' : 'Barbe ou bijoux')}${pastilles('y', 'Yeux', AV.iris)}${ligne('e', 'Expression')}${ligne('a', 'Accessoire')}${ligne('f', 'Fond')}
       <p style="margin-top:12px">${p.avatar ? '<button type="button" class="lnk" id="avx">Retirer mon avatar (revenir aux initiales)</button>' : ''}</p>
     </div>
     <button class="prim" id="msave" style="width:100%">Enregistrer</button>
+    ${p.peut_basculer_genre ? `<div class="box" style="margin-top:12px"><b>Test (preprod)</b><p class="mut" style="margin:4px 0 8px;font-size:.88rem">Visible seulement pour toi : change ton genre sur la preprod pour voir l’autre série de choix.</p><button class="prim sec" id="mgenre">Passer en ${genre === 2 ? 'homme' : 'femme'}</button></div>` : ''}
     <div class="box" id="mniv" style="margin-top:12px"><p class="mut">Chargement du niveau…</p></div>
     <div class="box" id="maff"><p class="mut">Chargement des affinités…</p></div>`;
+  if($('#mgenre')) $('#mgenre').onclick = () => run(async () => { $('#mgenre').disabled = true; await rpc('basculer_genre_test'); toast('Genre changé (preprod)'); await pageMoi(); });
   majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   let sansAvatar = false;
