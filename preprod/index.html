@@ -213,6 +213,8 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .inviter{margin-top:12px}
 .envban{background:var(--yel);color:#14203d;font:700 .85rem/1.2 var(--f);text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0))}
 .envban+header{padding-top:12px}
+.envban{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.incb{border:0;border-radius:999px;background:#173889;color:#fff;font:600 .8rem/1 var(--f);padding:5px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.incb small{opacity:.8}
 .codef{display:flex;gap:8px;margin-top:8px}.codef input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.08em}
 .sep{border:0;border-top:1px solid var(--bd);margin:16px 0 12px}
 .err{color:var(--ko);font-weight:600}
@@ -304,7 +306,7 @@ const PFX = ENV === 'prod' ? '' : ENV + ':';   // stockage local séparé par en
 document.getElementById('logo').src = CFG.logo || 'logo.jpg';
 if(ENV !== 'prod'){
   document.title = `[${ENV.toUpperCase()}] ${document.title}`;
-  const b = document.createElement('div'); b.className = 'envban'; b.textContent = `${ENV.toUpperCase()} : données de test, rien n'est envoyé au vrai site`;
+  const b = document.createElement('div'); b.className = 'envban'; b.id = 'envban'; b.innerHTML = `<span id="envtx">${ENV.toUpperCase()} : données de test, rien n'est envoyé au vrai site</span>`;
   document.body.prepend(b);
 }
 // ==========================
@@ -907,12 +909,39 @@ function formScore(m){
   if(m.sets_pour != null) $('#eff').onclick = () => env(null, null);
 }
 
+// ---------- Incarner un joueur (outil de test, preprod seulement, v19) ----------
+// Réservé au joueur de reglages.incarnation_joueur : sa session est « prêtée » au joueur choisi (moi_id() le suit).
+function majBandeau(p){
+  const b = $('#envban'); if(!b) return;
+  let x = $('#incb');
+  if(!(p && p.peut_incarner)){ if(x) x.remove(); return; }
+  if(!x){ x = document.createElement('button'); x.id = 'incb'; x.className = 'incb'; b.appendChild(x); x.onclick = pageIncarner; }
+  x.innerHTML = p.vrai_prenom ? `👤 ${esc(p.prenom)} <small>(toi : ${esc(p.vrai_prenom)})</small>` : '👤 Incarner';
+  x.setAttribute('aria-label', p.vrai_prenom ? `Tu joues ${p.prenom} : changer de joueur` : 'Incarner un joueur');
+}
+function pageIncarner(){
+  marquerTab('moi'); $('#moib').classList.remove('on'); modeNico = false; majLock();
+  const A = $('#app');
+  A.innerHTML = bar('Incarner un joueur') + `<div class="box"><p class="mut" style="margin-top:0">Outil de test (preprod) : tu vois et agis comme le joueur choisi, droits compris.</p>
+    <div class="acts" style="margin:0 0 10px"><button class="prim sec" id="incmoi">Revenir à moi</button></div>
+    <input id="iq" type="search" placeholder="Rechercher un prénom" autocomplete="off" style="width:100%"><div class="list" id="il"></div></div>`;
+  $('#ret').onclick = () => aller('entr');
+  const draw = () => { const q = $('#iq').value.trim().toLowerCase();
+    $('#il').innerHTML = joueurs.filter(j => (j.prenom + ' ' + (j.pseudo || '')).toLowerCase().includes(q))
+      .map(j => `<button class="p" data-id="${j.id}">${nomAv(j.prenom)}${j.pseudo ? ` <small class="mut">(${esc(j.prenom)})</small>` : ''}</button>`).join('') || '<p class="mut">Aucun résultat.</p>'; };
+  const go = id => run(async () => { const p = await rpc('incarner', {p_joueur: id}); moi = p.id; store.set('moi', p.id); toast(p.vrai_prenom ? `Tu es ${p.prenom}` : 'De retour sur ton profil'); aller('entr'); });
+  $('#iq').oninput = draw; draw();
+  $('#il').onclick = e => { const b = e.target.closest('[data-id]'); if(b) go(b.dataset.id); };
+  $('#incmoi').onclick = () => go(null);
+}
+
 // ---------- Mode Nico ----------
 // Mode Nico (v18) : réservé aux profils administrateurs, reconnus par la session du lien personnel
 async function majAdmin(){
   let p = null;
   if(sess) p = await rpc('mon_profil').catch(() => null);
   estAdmin = !!(p && p.admin);
+  majBandeau(p);
   if(!estAdmin && modeNico){ modeNico = false; aller(ongletActif()); }
   majLock();
 }
