@@ -1,6 +1,6 @@
 // Edge Function « actus_image » : Nico envoie une photo pour une actu.
-// Le navigateur la réduit (JPEG ≤ 1200 px) et l'envoie en base64 avec le code admin.
-// La fonction vérifie le code, contrôle le format, dépose le fichier dans le bucket public « actus »
+// Le navigateur la réduit (JPEG ≤ 1200 px) et l'envoie en base64 avec la session de l'administrateur (v18 ; code admin avant).
+// La fonction vérifie l'administrateur, contrôle le format, dépose le fichier dans le bucket public « actus »
 // avec la clé service_role, et renvoie l'URL publique à enregistrer dans actus.image.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -16,6 +16,21 @@ const erreur = (message: string, status = 400) => rep({ erreur: message }, statu
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 });
+
+// Administrateur (v18) : reconnu par la session du lien personnel (en-tête Authorization), plus par un code partagé.
+// Repli sur l'ancien code si la base n'a pas encore la v18 (est_admin_uid absente).
+async function adminOk(req: Request, code: unknown): Promise<boolean> {
+  const t = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (t && !t.startsWith('sb_')) {
+    const { data: u } = await db.auth.getUser(t);
+    if (u?.user?.id) {
+      const { data, error } = await db.rpc('est_admin_uid', { p_uid: u.user.id });
+      if (!error) return data === true;
+    }
+  }
+  const { error } = await db.rpc('admin_verifier', { p_code: String(code ?? '') });
+  return !error;
+}
 
 const MAX = 1_500_000;   // octets, après réduction côté navigateur
 
@@ -33,8 +48,7 @@ Deno.serve(async (req) => {
   let b: any;
   try { b = await req.json(); } catch { return erreur('Requête illisible'); }
 
-  const { error: e1 } = await db.rpc('admin_verifier', { p_code: String(b?.code ?? '') });
-  if (e1) return erreur('Code incorrect', 403);
+  if (!await adminOk(req, b?.code)) return erreur('Réservé aux administrateurs', 403);
 
   const b64 = String(b?.image ?? '').replace(/^data:[^,]*,/, '');
   if (!b64 || b64.length > MAX * 1.4) return erreur('Photo trop lourde (1,5 Mo maximum)');

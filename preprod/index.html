@@ -122,6 +122,7 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .moib .av{width:48px;height:48px;margin:0}
 .moib.on{box-shadow:0 0 0 3px var(--yel)}
 header>div{flex:1 1 auto;min-width:0}
+.lock[hidden]{display:none}
 header .lock{position:static;flex:none;width:34px;height:34px;margin-left:-4px}
 @media(max-width:430px){header h1{font-size:clamp(1.1rem,5vw,1.6rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .lock{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:var(--yel);display:grid;place-items:center;padding:0}
@@ -339,9 +340,9 @@ const ICO = {
   link: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
   chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>')
 };
-function majLock(){ const b = $('#lock'); b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode Nico' : 'Entrer en mode Nico'); }
+function majLock(){ const b = $('#lock'); b.hidden = !estAdmin; b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode Nico' : 'Entrer en mode Nico'); }
 
-let joueurs = [], moi = null, seances = [], code = null, modeNico = false;
+let joueurs = [], moi = null, seances = [], code = null, modeNico = false, estAdmin = false;   // code : plus utilisé (v18, droits portés par le profil)
 
 async function rpc(fn, args, reessai = true){
   const h = {apikey:CLE,'Content-Type':'application/json'};
@@ -525,9 +526,10 @@ function lireCodeUrl(){
 }
 window.addEventListener('hashchange', () => { if(/[#&]c=/.test(location.hash)) location.reload(); });   // lien ouvert dans un onglet déjà sur le site
 async function edge(body, fn = 'equipes'){
-  const r = await fetch(`${URL_API}/functions/v1/${fn}`, {
-    method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(body)
-  });
+  const h = {apikey:CLE,'Content-Type':'application/json'};
+  const t = await jetonValide();
+  if(t) h.Authorization = 'Bearer ' + t;   // la fonction reconnaît l'administrateur par sa session
+  const r = await fetch(`${URL_API}/functions/v1/${fn}`, {method:'POST', headers:h, body:JSON.stringify(body)});
   const j = await r.json().catch(() => null);
   if(!r.ok) throw new Error((j && (j.erreur || j.message)) || 'Erreur réseau');
   return j;
@@ -538,7 +540,7 @@ async function run(f){ try{ await f() }catch(e){ toast(e.message) } }
 async function init(){
   try{ joueurs = await rpc('liste_joueurs'); }
   catch(e){ $('#app').innerHTML = `<div class="box">Impossible de charger les données : ${esc(e.message)}</div>`; return; }
-  code = store.get('code');
+  store.del('code');   // ancien code admin mémorisé : plus utilisé depuis la v18
   majLock(); $('#lock').onclick = basculerNico;
   chargerActus();
   let alerte = '';
@@ -559,7 +561,7 @@ async function init(){
 
 // ---------- Choix du prénom ----------
 function choisir(alerte = ''){
-  $('#who').textContent = ''; majMoib(); mt = {equipes: [], matchs: []}; majOngletsEquipe();
+  $('#who').textContent = ''; majMoib(); mt = {equipes: [], matchs: []}; majOngletsEquipe(); estAdmin = false; modeNico = false; majLock();
   $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
     ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}
     <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne.</p>
@@ -598,6 +600,7 @@ async function charger(){
   const p = joueurs.find(j => j.id === moi);
   if(!p){ moi = null; store.del('moi'); return choisir(); }
   entete(p);
+  majAdmin();
   await run(maj);
 }
 // En-tête « Salut … » avec le mini avatar et le pseudo
@@ -905,16 +908,18 @@ function formScore(m){
 }
 
 // ---------- Mode Nico ----------
-async function demanderCode(){
-  if(code){ try{ await rpc('admin_verifier', {p_code: code}); return true; }catch(e){ code = null; store.del('code'); } }
-  const c = prompt('Code Nico :'); if(!c) return false;
-  try{ await rpc('admin_verifier', {p_code: c}); code = c; store.set('code', c); return true; }
-  catch(e){ toast(e.message); return false; }
+// Mode Nico (v18) : réservé aux profils administrateurs, reconnus par la session du lien personnel
+async function majAdmin(){
+  let p = null;
+  if(sess) p = await rpc('mon_profil').catch(() => null);
+  estAdmin = !!(p && p.admin);
+  if(!estAdmin && modeNico){ modeNico = false; aller(ongletActif()); }
+  majLock();
 }
 function ongletActif(){ const b = document.querySelector('.tabs .on'); return b ? b.dataset.t : 'moi'; }   // 'moi' : espace perso (avatar en haut à droite)
 async function basculerNico(){
   if(modeNico){ modeNico = false; majLock(); aller(ongletActif()); return; }
-  if(!await demanderCode()) return;
+  await majAdmin(); if(!estAdmin) return toast('Mode Nico réservé aux administrateurs.');
   modeNico = true; majLock();
   aller(ongletActif());
 }

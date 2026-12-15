@@ -1,7 +1,7 @@
 // Edge Function « equipes » : génération d'équipes côté serveur.
 // Les niveaux/genres/rôles (table `profils`) ne quittent jamais ce fichier : seuls des noms sortent.
 // Actions :
-//   brouillon : Nico (code admin) demande une proposition ; rien n'est enregistré.
+//   brouillon : un administrateur (profil, v18 ; code admin avant) demande une proposition ; rien n'est enregistré.
 //   auto      : un joueur « Présent » génère les équipes pendant la séance ; première demande gagnante, verrouillé.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { generer, choisirTerrains, type Affinite, type Joueur, type Mode } from './moteur.ts';
@@ -86,10 +86,24 @@ async function candidats(seance: string, inclurePasSur: boolean, extraNoms: stri
   return joueurs;
 }
 
+// Administrateur (v18) : reconnu par la session du lien personnel (en-tête Authorization), plus par un code partagé.
+// Repli sur l'ancien code si la base n'a pas encore la v18 (est_admin_uid absente).
+async function adminOk(req: Request, code: unknown): Promise<boolean> {
+  const t = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (t && !t.startsWith('sb_')) {
+    const { data: u } = await db.auth.getUser(t);
+    if (u?.user?.id) {
+      const { data, error } = await db.rpc('est_admin_uid', { p_uid: u.user.id });
+      if (!error) return data === true;
+    }
+  }
+  const { error } = await db.rpc('admin_verifier', { p_code: String(code ?? '') });
+  return !error;
+}
+
 // ---------- actions ----------
-async function brouillon(b: any) {
-  const { error } = await db.rpc('admin_verifier', { p_code: String(b.code ?? '') });
-  if (error) return erreur('Code incorrect', 403);
+async function brouillon(req: Request, b: any) {
+  if (!await adminOk(req, b.code)) return erreur('Réservé aux administrateurs', 403);
   const mode: Mode = b.mode === 'competition' ? 'competition' : 'equilibre';
   const terrains = Math.min(3, Math.max(1, Math.floor(Number(b.terrains) || 1)));
   const fixes: Record<string, number> = {};
@@ -140,7 +154,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return erreur('Méthode non autorisée', 405);
   try {
     const b = await req.json();
-    if (b.action === 'brouillon') return await brouillon(b);
+    if (b.action === 'brouillon') return await brouillon(req, b);
     if (b.action === 'auto') return await auto(b);
     return erreur('Action inconnue');
   } catch (e) {
