@@ -33,10 +33,18 @@ function tableAutour(html: string, i: number): string | null {
 
 const COLS: Record<string, string> = { equipes: 'equipe', equipe: 'equipe', joue: 'j', gagne: 'g', perdu: 'p', forfait: 'f', totalt: 'pts', diffsets: 'ds', diffpts: 'dp' };
 
+export function occurrences(html: string, club: string): number[] {
+  const H = html.toUpperCase(), c = club.toUpperCase(), r: number[] = [];
+  for (let i = H.indexOf(c); i >= 0; i = H.indexOf(c, i + 1)) r.push(i);
+  return r;
+}
+
 export function lireClassement(html: string, club: string): Ligne[] {
-  const i = html.toUpperCase().indexOf(club.toUpperCase());
-  if (i < 0) throw new Error(`Équipe ${club} absente de la page`);
-  const t = tableAutour(html, i);
+  // Première apparition de notre équipe dans un tableau qui a une colonne « Equipes » (pas une liste de choix)
+  const occ = occurrences(html, club);
+  if (!occ.length) throw new Error(`Équipe ${club} absente de la page`);
+  const t = occ.map(p => tableAutour(html, p)).find(t => t && /equipes?\s*</i.test(t.replace(/&[a-z]+;/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
+    ?? tableAutour(html, occ[0]);
   if (!t) throw new Error('Tableau introuvable');
   const lignes = [...t.matchAll(/<tr[\s>][\s\S]*?(?=<tr[\s>]|<\/table)/gi)].map(m =>
     [...m[0].matchAll(/<t([dh])[^>]*>([\s\S]*?)(?=<t[dh][\s>]|<\/t[dh]>|<\/tr|$)/gi)].map(c => texte(c[2])));
@@ -59,4 +67,52 @@ export function lireClassement(html: string, club: string): Ligne[] {
   }
   if (!res.length) throw new Error('Classement vide');
   return res.sort((a, b) => a.rang - b.rang);
+}
+
+// ---- Résultats par journée (page Resultats.aspx) ----
+// Chaque journée est un tableau (« 7e Journée ») ; une ligne par match : logo, équipe à domicile,
+// score « 3-1 », équipe visiteuse, logo, puis le détail des sets en italique (« 25-18 25-20 25-22 » ou « Forfait … »).
+// La poule de notre équipe = les tableaux de journée situés entre le titre « Niveau … » qui précède notre équipe et le suivant.
+export type MatchJ = { dom: string; ext: string; sd: number; se: number; sets: string; forfait: boolean; nous: boolean };
+export type Journee = { journee: number; matchs: MatchJ[] };
+
+const RE_JOURNEE = /(\d+)(?:\s|&nbsp;|&#160;|<[^>]*>)*(?:e|è|ème|eme|er|ère|re)?(?:\s|&nbsp;|&#160;|<[^>]*>)*journ(?:é|e|&eacute;|&#233;|&#xe9;)e/i;
+
+// Texte d'une cellule découpé en lignes (sauts de ligne, images, fins de bloc et de cellule)
+function lignesDe(h: string): string[] {
+  return h.replace(/<br\s*\/?>|<img[^>]*>|<\/(?:p|div|td|th|li|h\d)>/gi, '\n').split('\n').map(texte).filter(Boolean);
+}
+
+export function lireJournees(html: string, club: string): Journee[] {
+  // Première apparition de notre équipe dans un tableau de journée (la page peut aussi la citer ailleurs, ex. liste de choix)
+  const pos = occurrences(html, club);
+  if (!pos.length) throw new Error(`Équipe ${club} absente de la page`);
+  const i = pos.find(p => RE_JOURNEE.test(tableAutour(html, p) ?? '')) ?? pos[0];
+  // Bornes de la poule : titres « Niveau 3 - Poule 2 », « Niveau 1 »… (et titres de championnat)
+  const titres = [...html.matchAll(/>\s*(?:Niveau\s+\d[^<]*|Championnat[^<]*)</gi)].map(m => m.index!);
+  const deb = Math.max(0, ...titres.filter(p => p < i));
+  const fin = Math.min(html.length, ...titres.filter(p => p > i));
+  const zone = html.slice(deb, fin);
+  const vus = new Set<string>(), res: Journee[] = [];
+  for (const m of zone.matchAll(new RegExp(RE_JOURNEE.source, 'gi'))) {
+    const t = tableAutour(zone, m.index!);
+    if (!t || vus.has(t)) continue;
+    vus.add(t);
+    const num = +(texte(t).match(RE_JOURNEE)?.[1] ?? m[1]);
+    const matchs: MatchJ[] = [];
+    for (const r of t.matchAll(/<tr[\s>][\s\S]*?(?=<tr[\s>]|<\/table)/gi)) {
+      const L = lignesDe(r[0]);
+      const k = L.findIndex(l => /^\d+\s*-\s*\d+$/.test(l));
+      if (k < 1 || k >= L.length - 1) continue;
+      const [sd, se] = L[k].split('-').map(s => +s.trim());
+      const reste = L.slice(k + 2).join(' ');
+      const forfait = /forfait/i.test(reste);
+      const sets = forfait ? reste : (reste.match(/\d+\s*-\s*\d+(?:\s+\d+\s*-\s*\d+)*/)?.[0] ?? '');
+      const dom = L[k - 1], ext = L[k + 1];
+      matchs.push({ dom, ext, sd, se, sets, forfait, nous: (dom + ' ' + ext).toUpperCase().includes(club.toUpperCase()) });
+    }
+    if (matchs.length) res.push({ journee: num, matchs });
+  }
+  if (!res.length) throw new Error('Aucune journée trouvée');
+  return res.sort((a, b) => a.journee - b.journee);
 }

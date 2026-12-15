@@ -274,6 +274,15 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .res small{grid-column:2/-1;color:var(--mut)}
 .clt td,.clt th{padding:5px 3px;text-align:center;font-size:.9rem}.clt td:nth-child(2),.clt th:nth-child(2){text-align:left}
 .clt tr.nous td{background:rgba(237,196,6,.25);font-weight:700}
+[id^=jr-] .acc{margin-top:6px}[id^=jr-] .acc>summary{padding:9px 12px}
+.jr{list-style:none;margin:0;padding:0}
+.jr li{display:grid;grid-template-columns:1fr auto 1fr;gap:2px 8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--bd);font-size:.92rem}
+.jr li:last-child{border-bottom:0}
+.jr li>span:first-child{text-align:right}.jr li .g{font-weight:700}
+.jr li>b{font:700 1.05rem/1 var(--fd);padding:3px 7px;border-radius:7px;background:var(--bd)}
+.jr li small{grid-column:1/-1;text-align:center;color:var(--mut);font-size:.78rem}
+.jr li.nous{background:rgba(237,196,6,.22);border-radius:8px}
+.jsc{font-weight:700;color:var(--mut)}.jsc.v{color:var(--ok)}.jsc.d{color:var(--ko)}
 .sco{display:flex;align-items:center;gap:10px;margin:8px 0}.sco select{width:76px}
 .jck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .jck label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--bd);border-radius:999px;padding:5px 10px;font-weight:600;font-size:.9rem}
@@ -738,7 +747,8 @@ function dessiner(){
 // ---------- Matchs de championnat (v17) : un bloc par match dans l'onglet Entraînements ----------
 // Visibles des seuls membres de l'équipe (joueurs.equipe). Capitaine et adjoint : score, joueurs ayant joué, calendrier.
 let mt = {equipes: [], matchs: []};
-const clt = {};   // classement Volley34 par équipe (chargé à l'ouverture de « Saison »)
+const clt = {};   // classement Volley34 par équipe (chargé à l'ouverture de l'onglet de l'équipe)
+const jrs = {};   // résultats de chaque journée de la poule (Volley34), par équipe
 const eqDe = m => mt.equipes.find(e => e.id === m.equipe);
 const titre = t => String(t || '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c => c.toUpperCase());
 const advDe = m => { const i = m.adversaire.indexOf('/'); return i < 0 ? {ville: '', nom: m.adversaire} : {ville: m.adversaire.slice(0, i).trim(), nom: m.adversaire.slice(i + 1).trim()}; };
@@ -794,6 +804,42 @@ function cltHtml(c, E){
     `<tr class="${l.nous ? 'nous' : ''}"><td>${l.rang}</td><td>${esc(titre(l.equipe.split('/').pop()))}</td><td>${l.pts}</td><td>${l.j}</td><td>${l.g}</td><td>${l.p}</td><td>${l.ds > 0 ? '+' : ''}${l.ds}</td></tr>`).join('')}</tbody></table>
     <p class="mut sm">Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`;
 }
+// Journées de la poule : une ligne par journée (accordéon), matchs et scores lus sur volley34.fr ;
+// une journée pas encore publiée affiche seulement notre match (date, adversaire)
+const nomV34 = n => titre(String(n).split('/').pop());
+function jrHtml(c, E){
+  if(!c) return '<p class="mut">Chargement des résultats de la poule…</p>';
+  const site = c.journees || [], nos = mt.matchs.filter(m => m.equipe === E.id);
+  const nums = [...new Set([...site.map(j => j.journee), ...nos.map(m => m.journee)])].sort((a, b) => a - b);
+  if(!nums.length) return `<p class="mut">${esc(c.erreur || 'Aucune journée pour l’instant.')}</p>`;
+  const dt = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+  const L = nums.map(n => {
+    const J = site.find(j => j.journee === n), m = nos.find(x => x.journee === n);
+    const moi = J && J.matchs.find(x => x.nous);
+    let res = '';
+    if(moi){ const dom = moi.dom.toUpperCase().includes('VLB34'), p = dom ? moi.sd : moi.se, q = dom ? moi.se : moi.sd;
+      res = `<span class="jsc ${p > q ? 'v' : p < q ? 'd' : ''}">${p > q ? 'V' : p < q ? 'D' : ''} ${p}-${q}</span>`; }
+    else if(m && m.sets_pour != null){ const p = m.sets_pour, q = m.sets_contre; res = `<span class="jsc ${p > q ? 'v' : 'd'}">${p > q ? 'V' : 'D'} ${p}-${q}</span>`; }
+    else if(J && !m) res = 'exempt';
+    const resume = `${m ? dt(m.date) : ''}${res ? (m ? ' · ' : '') + res : ''}`;
+    // Notre match quand volley34 ne l'a pas (encore) publié
+    const nous = m && !moi ? `<p class="mut sm" style="margin:${J ? '6px 0 0' : '0'}">${m.sets_pour != null ? `Notre score saisi : ${m.sets_pour}-${m.sets_contre}, pas encore publié sur volley34` : m.date < ajd() ? 'Notre résultat n’est pas encore publié' : 'Notre match est à venir'} · contre ${esc(advDe(m).nom)} ${m.domicile ? '(domicile)' : '(extérieur)'}</p>` : '';
+    const corps = (J ? `<ul class="jr">${J.matchs.map(x => `<li class="${x.nous ? 'nous' : ''}">
+        <span class="${x.sd > x.se ? 'g' : ''}">${esc(nomV34(x.dom))}</span><b>${x.sd}-${x.se}</b><span class="${x.se > x.sd ? 'g' : ''}">${esc(nomV34(x.ext))}</span>
+        ${x.sets ? `<small>${esc(x.sets)}</small>` : ''}</li>`).join('')}</ul>` : m ? '' : '<p class="mut sm" style="margin:0">Pas encore de résultats.</p>') + nous;
+    return acc('jr:' + E.id + ':' + n, 'J' + n, resume, corps, false);
+  }).join('');
+  const quand = c.maj_le ? new Date(c.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+  return L + (c.erreur ? `<p class="mut sm">${esc(c.erreur)}</p>` : `<p class="mut sm">Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`);
+}
+function lierAcc(A){ A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open)); }
+async function chargerJr(id){
+  if(!jrs[id]){
+    try{ jrs[id] = await edge({equipe: id, quoi: 'journees'}, 'classement'); }catch(e){ jrs[id] = {erreur: 'Résultats de la poule indisponibles pour le moment.'}; }
+  }
+  const E = mt.equipes.find(e => e.id === id), z = document.getElementById('jr-' + id);
+  if(z && E){ z.innerHTML = jrHtml(jrs[id], E); lierAcc(z); }
+}
 async function chargerClt(id){
   if(clt[id]) return;
   try{ clt[id] = await edge({equipe: id}, 'classement'); }catch(e){ clt[id] = {erreur: 'Classement indisponible pour le moment.'}; }
@@ -816,7 +862,8 @@ function saisonHtml(E){
     const stats = J.length ? `<div class="stat"><span class="pill">${J.length} joué${J.length > 1 ? 's' : ''}</span><span class="pill">${V} victoire${V > 1 ? 's' : ''}</span><span class="pill">${J.length - V} défaite${J.length - V > 1 ? 's' : ''}</span><span class="pill">Sets ${sp}-${sc}</span></div>
       ${Object.keys(parJ).length ? `<p class="sm" style="margin:0">Matchs joués : ${Object.entries(parJ).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).map(([p, k]) => `${esc(aff(p))} <b>${k}</b>`).join(' · ')}</p>` : ''}` : '';
     const corps = `<h4 class="sech" style="margin-top:4px">Classement</h4><div id="clt-${E.id}">${cltHtml(clt[E.id], E)}</div>
-      <h4 class="sech">Résultats</h4>${res}${stats ? `<h4 class="sech">Bilan</h4>${stats}` : ''}
+      <h4 class="sech">Résultats</h4>${res}
+      <h4 class="sech">Journées de la poule</h4><div id="jr-${E.id}">${jrHtml(jrs[E.id], E)}</div>${stats ? `<h4 class="sech">Bilan</h4>${stats}` : ''}
       <p class="mut sm">Capitaine : ${esc(aff(E.capitaine || '?'))}${E.adjoint ? ` · adjoint : ${esc(aff(E.adjoint))}` : ''}</p>
       ${cap ? `<div class="acts"><button class="prim sec" data-mnew="${E.id}">Ajouter un match</button></div>` : ''}`;
     return `<h2>${esc(E.nom)}</h2><p class="mut" style="margin:-6px 0 12px">${esc(E.poule || '')} · saison ${V} V · ${J.length - V} D</p><div class="box">${corps}</div>`;
@@ -842,7 +889,9 @@ async function pageEquipe(id){
   if(!E) return aller('entr');
   A.innerHTML = saisonHtml(E);
   lierMatchs(A);
+  lierAcc(A);
   chargerClt(id);
+  chargerJr(id);
 }
 function lierMatchs(A){
   const trouve = id => mt.matchs.find(m => m.id === id);
