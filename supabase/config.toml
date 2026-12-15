@@ -8,3 +8,7 @@ verify_jwt = false
 # Envoi des photos des actus : contrôle du code admin dans la fonction elle-même.
 [functions.actus_image]
 verify_jwt = false
+
+# Classement Volley34 (données publiques, cache 24 h) : pas de contrôle d'accès.
+[functions.classement]
+verify_jwt = false

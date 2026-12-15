@@ -242,6 +242,39 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .nivs button b{display:block}.nivs button small{color:var(--mut)}
 .nivs button.on{border-color:var(--yel);background:rgba(237,196,6,.14)}
 .afadd{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.afadd select{flex:1 1 100%}.afadd button{flex:1}
+/* Matchs de championnat (v17) : bloc basé sur la carte d'entraînement, liseré jaune et date jaune */
+.card.mch{border:2px solid var(--yel);background:linear-gradient(180deg,rgba(237,196,6,.10),transparent 90px),var(--card)}
+.card.mch .date{background:var(--yel);color:#173889}.card.mch .date strong{color:#173889}
+.mh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+.mtit{font:700 .95rem/1 var(--fd);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.dx{display:inline-block;border-radius:6px;padding:3px 7px;font:700 .72rem/1 var(--f);text-transform:uppercase;letter-spacing:.04em}
+.dx.dom{background:#173889;color:var(--yel)}.dx.ext{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.adv{margin:2px 0 6px;font-size:1.02rem}.adv b{font-weight:700}.adv small{color:var(--mut)}
+.jg{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:.88rem;color:var(--mut)}
+.jgb{flex:1;height:10px;border-radius:999px;background:var(--bd);overflow:hidden;position:relative}
+.jgb i{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--ko)}
+.jg.ok .jgb i{background:var(--ok)}.jg b{color:var(--txt)}
+.btns.b3{grid-template-columns:repeat(3,1fr)}
+.ou{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.92rem}
+.ou .lieu{flex:1 1 100%;color:var(--txt)}
+.lb{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--bd);border-radius:999px;padding:6px 11px;color:var(--ink);text-decoration:none;font-weight:600;font-size:.88rem;background:transparent}
+.lb svg{width:16px;height:16px}
+.gr.no .gi{background:var(--mut)}.gr.no{border-color:var(--bd)}
+.capf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.capf select{flex:1 1 140px}
+.res{list-style:none;margin:0;padding:0}
+.res li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.res li:last-child{border-bottom:0}
+.res .sc{font:700 1.15rem/1 var(--fd);padding:4px 8px;border-radius:8px;color:#fff;min-width:46px;text-align:center}
+.res .sc.v{background:var(--ok)}.res .sc.d{background:var(--ko)}.res .sc.n{background:var(--bd);color:var(--mut);font-size:.8rem}
+.res small{grid-column:2/-1;color:var(--mut)}
+.clt td,.clt th{padding:5px 3px;text-align:center;font-size:.9rem}.clt td:nth-child(2),.clt th:nth-child(2){text-align:left}
+.clt tr.nous td{background:rgba(237,196,6,.25);font-weight:700}
+.sco{display:flex;align-items:center;gap:10px;margin:8px 0}.sco select{width:76px}
+.jck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.jck label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--bd);border-radius:999px;padding:5px 10px;font-weight:600;font-size:.9rem}
+.jck label:has(input:checked){border-color:var(--yel);background:rgba(237,196,6,.18)}
+.jck input{width:16px;height:16px;margin:0}
+.mf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mf .full{grid-column:1/-1}.mf input,.mf select{width:100%}
 </style>
 </head>
 <body>
@@ -546,8 +579,11 @@ function choisir(alerte = ''){
 
 // ---------- Vue joueur ----------
 async function maj(){
-  const [l, cm, pm] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({}))]);
-  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; }); dessiner();
+  const [l, cm, pm, mc] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({})),
+    rpc('matchs_liste', {p_joueur: moi}).catch(() => null)]);
+  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; });
+  mt = mc && mc.equipes ? mc : {equipes: [], matchs: []};
+  dessiner();
 }
 setInterval(() => {
   const a = document.activeElement;
@@ -657,7 +693,13 @@ function carte(s){
 }
 function dessiner(){
   const A = $('#app');
-  A.innerHTML = (seances.length ? seances.map(carte).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
+  // Entraînements et matchs à venir, dans l'ordre chronologique (un bloc par événement)
+  const j0 = ajd();
+  const ev = [...seances.map(s => ({d: s.date, h: s.debut, html: () => carte(s)})),
+    ...mt.matchs.filter(m => m.date >= j0).map(m => ({d: m.date, h: m.heure, html: () => carteMatch(m)}))]
+    .sort((a, b) => a.d.localeCompare(b.d) || a.h.localeCompare(b.h));
+  A.innerHTML = saisonBloc() + (ev.length ? ev.map(e => e.html()).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
+  lierMatchs(A);
   A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   const act = (sel, f) => A.querySelectorAll(sel).forEach(b => b.onclick = () => f(b));
   const ap = (id, choix, apporte) => run(async () => {
@@ -683,6 +725,165 @@ function dessiner(){
     if(!p) return toast('Entre le prénom de ton invité.');
     run(async () => { await rpc('demander_invite', {p_seance: b.dataset.inv, p_joueur: moi, p_prenom: p}); toast('Demande envoyée à Nico'); await maj(); });
   });
+}
+
+// ---------- Matchs de championnat (v17) : un bloc par match dans l'onglet Entraînements ----------
+// Visibles des seuls membres de l'équipe (joueurs.equipe). Capitaine et adjoint : score, joueurs ayant joué, calendrier.
+let mt = {equipes: [], matchs: []};
+const clt = {};   // classement Volley34 par équipe (chargé à l'ouverture de « Saison »)
+const eqDe = m => mt.equipes.find(e => e.id === m.equipe);
+const titre = t => String(t || '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c => c.toUpperCase());
+const advDe = m => { const i = m.adversaire.indexOf('/'); return i < 0 ? {ville: '', nom: m.adversaire} : {ville: m.adversaire.slice(0, i).trim(), nom: m.adversaire.slice(i + 1).trim()}; };
+const lieuDe = (m, E) => m.domicile ? [m.salle || E.salle_domicile, 'Beaulieu 34160'].filter(Boolean).join(', ') : [m.salle, titre(m.ville)].filter(Boolean).join(', ');
+const capOk = E => !!(E && (E.cap || code));
+const DSP = [['oui', 'Oui', 'present'], ['pas_sur', 'Pas sûr(e)', 'pas_sur'], ['non', 'Non', 'absent']];
+const ICO_M = {
+  pin: svg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+  cal: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
+  nav: svg('<polygon points="3 11 22 2 13 21 11 13 3 11"/>')
+};
+function agendaUrl(m, E){
+  const [h, mi] = m.heure.split(':').map(Number), d = m.date.replace(/-/g, ''), p = n => String(n).padStart(2, '0');
+  const fin = Math.min(h * 60 + mi + 120, 23 * 60 + 59), a = advDe(m);
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE',
+    text: `Match ${E.nom} contre ${a.nom}`, dates: `${d}T${p(h)}${p(mi)}00/${d}T${p(Math.floor(fin / 60))}${p(fin % 60)}00`,
+    ctz: 'Europe/Paris', location: lieuDe(m, E), details: `Journée ${m.journee} · ${m.domicile ? 'à domicile' : 'à l’extérieur'}`});
+}
+function grpMatch(m, E){
+  const D = m.dispos, vu = new Set(D.map(x => x.prenom));
+  const g = [['oui', '✓', 'ok', 'Oui'], ['pas_sur', '?', 'ps', 'Pas sûr(e)'], ['non', '✕', 'ko', 'Non']].map(([k, c, cl, l]) => ({c, cl, l, L: D.filter(x => x.statut === k).map(x => x.prenom)}));
+  g.push({c: '…', cl: 'no mute', l: 'Pas répondu', L: E.membres.filter(n => !vu.has(n))});
+  return `<div class="grp">${g.filter(x => x.L.length).map(x => `<div class="gr ${x.cl}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(n => `<li>${nomAv(n)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+}
+function carteMatch(m){
+  const E = eqDe(m); if(!E) return '';
+  const D = m.dispos, n = k => D.filter(x => x.statut === k).length, oui = n('oui'), a = advDe(m), q = lieuDe(m, E), u = encodeURIComponent(q);
+  const btns = DSP.map(([k, l, c]) => `<button class="${c} ${m.moi === k ? 'on' : ''}" data-mk="${m.id}" data-mv="${k}" aria-pressed="${m.moi === k}">${l}</button>`).join('');
+  const nr = E.membres.length - D.length;
+  const cap = capOk(E) ? `<div class="capf"><select data-cj="${m.id}" aria-label="Répondre pour un joueur"><option value="">Répondre pour…</option>${E.membres.map(p => { const j = parPrenom(p); return j ? `<option value="${j.id}">${esc(aff(p))}</option>` : ''; }).join('')}</select>
+      ${DSP.map(([k, l]) => `<button class="prim sec" data-cd="${m.id}" data-cv="${k}">${l}</button>`).join('')}</div>
+      <div class="acts"><button class="prim sec" data-me="${m.id}">Modifier le match</button></div>` : '';
+  return `<article class="card mch">${bloc(m.date)}<div>
+    <div class="mh"><span class="mtit">Match ${esc(E.nom)}</span><span class="dx ${m.domicile ? 'dom' : 'ext'}">${m.domicile ? 'Domicile' : 'Extérieur'}</span><span class="bd">${m.journee >= E.retour ? 'Retour' : 'Aller'} · J${m.journee}</span></div>
+    <div class="hrs">${hh(m.heure)}</div>
+    <p class="adv">contre <b>${esc(a.nom)}</b>${a.ville ? ` <small>(${esc(titre(a.ville))})</small>` : ''}</p>
+    <div class="jg ${oui >= E.min ? 'ok' : ''}"><div class="jgb" role="meter" aria-valuemin="0" aria-valuemax="${E.min}" aria-valuenow="${Math.min(oui, E.min)}" aria-label="Joueurs disponibles"><i style="width:${Math.min(100, oui * 100 / E.min)}%"></i></div><span><b>${oui}</b> / ${E.min} « Oui »</span></div>
+    <div class="btns b3">${btns}</div></div>
+    <div class="full">
+      <div class="ou"><span class="lieu ic">${ICO_M.pin}${esc(q)}</span>
+        <a class="lb" href="https://www.google.com/maps/search/?api=1&query=${u}" target="_blank" rel="noopener">${ICO_M.pin}Maps</a>
+        <a class="lb" href="https://waze.com/ul?q=${u}&navigate=yes" target="_blank" rel="noopener">${ICO_M.nav}Waze</a>
+        <a class="lb" href="${esc(agendaUrl(m, E))}" target="_blank" rel="noopener">${ICO_M.cal}Agenda</a></div>
+      ${acc('mq:' + m.id, 'Qui vient ?', `${oui} ✓ · ${n('pas_sur')} ? · ${n('non')} ✕${nr > 0 ? ` · ${nr} sans réponse` : ''}`, grpMatch(m, E) + cap, false)}
+    </div></article>`;
+}
+// Saison : classement Volley34, résultats (du plus récent au plus ancien), stats ; actions du capitaine
+function cltHtml(c, E){
+  if(!c) return '<p class="mut">Chargement du classement…</p>';
+  if(c.erreur) return `<p class="mut">${esc(c.erreur)}</p>`;
+  const quand = new Date(c.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+  return `<table class="clt"><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>${c.lignes.map(l =>
+    `<tr class="${l.nous ? 'nous' : ''}"><td>${l.rang}</td><td>${esc(titre(l.equipe.split('/').pop()))}</td><td>${l.pts}</td><td>${l.j}</td><td>${l.g}</td><td>${l.p}</td><td>${l.ds > 0 ? '+' : ''}${l.ds}</td></tr>`).join('')}</tbody></table>
+    <p class="mut sm">${esc(E.poule || '')} · <a href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`;
+}
+async function chargerClt(id){
+  if(clt[id]) return;
+  try{ clt[id] = await edge({equipe: id}, 'classement'); }catch(e){ clt[id] = {erreur: 'Classement indisponible pour le moment.'}; }
+  const E = mt.equipes.find(e => e.id === id), z = document.getElementById('clt-' + id);
+  if(z && E) z.innerHTML = cltHtml(clt[id], E);
+}
+function saisonBloc(){
+  const j0 = ajd();
+  return mt.equipes.map(E => {
+    const L = mt.matchs.filter(m => m.equipe === E.id && (m.date < j0 || m.sets_pour != null)).sort((a, b) => b.date.localeCompare(a.date));
+    const J = L.filter(m => m.sets_pour != null), V = J.filter(m => m.sets_pour > m.sets_contre).length;
+    const sp = J.reduce((t, m) => t + m.sets_pour, 0), sc = J.reduce((t, m) => t + m.sets_contre, 0);
+    const parJ = {}; L.forEach(m => m.joue.forEach(p => parJ[p] = (parJ[p] || 0) + 1));
+    const cap = capOk(E);
+    const res = L.length ? `<ul class="res">${L.map(m => { const a = advDe(m), s = m.sets_pour != null;
+      return `<li><span class="sc ${s ? (m.sets_pour > m.sets_contre ? 'v' : 'd') : 'n'}">${s ? `${m.sets_pour}-${m.sets_contre}` : 'à saisir'}</span>
+        <span>J${m.journee} · ${new Date(m.date + 'T12:00:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})} · <b>${esc(a.nom)}</b> <span class="dx ${m.domicile ? 'dom' : 'ext'}">${m.domicile ? 'Dom.' : 'Ext.'}</span></span>
+        ${cap ? `<button class="prim sec" data-sc="${m.id}">${s ? 'Modifier' : 'Saisir'}</button>` : '<span></span>'}
+        ${m.joue.length ? `<small>Ont joué : ${m.joue.map(p => esc(aff(p))).join(', ')}</small>` : ''}</li>`; }).join('')}</ul>` : '<p class="mut">Aucun match joué pour l’instant.</p>';
+    const stats = J.length ? `<div class="stat"><span class="pill">${J.length} joué${J.length > 1 ? 's' : ''}</span><span class="pill">${V} victoire${V > 1 ? 's' : ''}</span><span class="pill">${J.length - V} défaite${J.length - V > 1 ? 's' : ''}</span><span class="pill">Sets ${sp}-${sc}</span></div>
+      ${Object.keys(parJ).length ? `<p class="sm" style="margin:0">Matchs joués : ${Object.entries(parJ).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).map(([p, k]) => `${esc(aff(p))} <b>${k}</b>`).join(' · ')}</p>` : ''}` : '';
+    const corps = `<h4 class="sech" style="margin-top:4px">Classement</h4><div id="clt-${E.id}">${cltHtml(clt[E.id], E)}</div>
+      <h4 class="sech">Résultats</h4>${res}${stats ? `<h4 class="sech">Bilan</h4>${stats}` : ''}
+      <p class="mut sm">Capitaine : ${esc(aff(E.capitaine || '?'))}${E.adjoint ? ` · adjoint : ${esc(aff(E.adjoint))}` : ''}</p>
+      ${cap ? `<div class="acts"><button class="prim sec" data-mnew="${E.id}">Ajouter un match</button></div>` : ''}`;
+    const r = clt[E.id] && clt[E.id].lignes ? (clt[E.id].lignes.find(l => l.nous) || {}).rang : null;
+    return `<div class="box" style="padding:0 12px 2px;margin-bottom:12px">${acc('saison:' + E.id, `Saison ${esc(E.nom)}`, `${V} V · ${J.length - V} D${r ? ` · ${r}<sup>e</sup>` : ''}`, corps, false)
+      .replace('class="acc"', 'class="acc" style="border:0;margin:0"')}</div>`;
+  }).join('');
+}
+function lierMatchs(A){
+  const trouve = id => mt.matchs.find(m => m.id === id);
+  A.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => run(async () => {
+    const m = trouve(b.dataset.mk);
+    await rpc('maj_ma_dispo', {p_match: m.id, p_joueur: moi, p_statut: m.moi === b.dataset.mv ? '' : b.dataset.mv}); await maj();
+  }));
+  A.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => {
+    const j = A.querySelector(`[data-cj="${b.dataset.cd}"]`).value;
+    if(!j) return toast('Choisis d’abord le joueur.');
+    run(async () => { await rpc('cap_dispo', {p_code: code || null, p_match: b.dataset.cd, p_joueur: j, p_statut: b.dataset.cv}); etat.set('mq:' + b.dataset.cd, true); await maj(); });
+  });
+  A.querySelectorAll('[data-me]').forEach(b => b.onclick = () => formMatch(trouve(b.dataset.me)));
+  A.querySelectorAll('[data-mnew]').forEach(b => b.onclick = () => formMatch(null, b.dataset.mnew));
+  A.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => formScore(trouve(b.dataset.sc)));
+  A.querySelectorAll('details[data-acc^="saison:"]').forEach(d => {
+    const id = d.dataset.acc.slice(7);
+    if(d.open) chargerClt(id);
+    d.addEventListener('toggle', () => { if(d.open) chargerClt(id); });
+  });
+}
+function formMatch(m, eqId){
+  const E = mt.equipes.find(e => e.id === (m ? m.equipe : eqId)), a = m ? advDe(m) : {ville: '', nom: ''};
+  const prochaine = Math.max(0, ...mt.matchs.filter(x => x.equipe === E.id).map(x => x.journee)) + 1;
+  const A = $('#app');
+  A.innerHTML = bar(m ? `Modifier le match (J${m.journee})` : `Nouveau match ${esc(E.nom)}`) + `<div class="box"><form class="mf" id="mf">
+    <label class="fld">Journée<input type="number" name="j" min="1" max="60" required value="${m ? m.journee : prochaine}"></label>
+    <label class="fld">Lieu<select name="dom"><option value="1" ${m && m.domicile ? 'selected' : ''}>Domicile</option><option value="0" ${m && !m.domicile ? 'selected' : ''}>Extérieur</option></select></label>
+    <label class="fld">Date<input type="date" name="d" required value="${m ? m.date : ''}"></label>
+    <label class="fld">Heure<input type="time" name="h" required value="${m ? m.heure : '20:15'}"></label>
+    <label class="fld">Ville du match<input name="v" required maxlength="60" value="${esc(m ? m.ville : 'BEAULIEU')}"></label>
+    <label class="fld">Gymnase<input name="s" maxlength="120" value="${esc(m ? m.salle || '' : '')}" placeholder="${esc(E.salle_domicile || 'Facultatif à domicile')}"></label>
+    <label class="fld">Ville de l’adversaire<input name="av" required maxlength="30" value="${esc(a.ville)}"></label>
+    <label class="fld">Nom de l’adversaire<input name="an" required maxlength="45" value="${esc(a.nom)}"></label>
+    <div class="acts full"><button class="prim">Enregistrer</button>${m ? '<button type="button" class="prim sec" id="msup">Supprimer le match</button>' : ''}</div>
+  </form></div>`;
+  $('#ret').onclick = () => charger();
+  const F = $('#mf');
+  F.dom.onchange = () => { if(F.dom.value === '1' && !F.v.value.trim()) F.v.value = 'BEAULIEU'; };
+  F.onsubmit = e => { e.preventDefault(); run(async () => {
+    await rpc('cap_enregistrer_match', {p_code: code || null, p_id: m ? m.id : null, p_equipe: E.id, p_journee: +F.j.value, p_date: F.d.value, p_heure: F.h.value,
+      p_domicile: F.dom.value === '1', p_ville: F.v.value, p_salle: F.s.value, p_adversaire: `${F.av.value.trim().toUpperCase()} / ${F.an.value.trim()}`});
+    toast('Match enregistré'); await charger();
+  }); };
+  if(m) $('#msup').onclick = () => { if(confirm('Supprimer ce match et toutes les réponses ?')) run(async () => { await rpc('cap_supprimer_match', {p_code: code || null, p_match: m.id}); toast('Match supprimé'); await charger(); }); };
+}
+function formScore(m){
+  const E = eqDe(m), a = advDe(m), opt = v => `<option value="">–</option>` + Array.from({length: E.sets + 1}, (_, k) => `<option ${v === k ? 'selected' : ''}>${k}</option>`).join('');
+  let choisis = new Set(m.joue.length ? m.joue : m.dispos.filter(x => x.statut === 'oui').map(x => x.prenom));
+  const A = $('#app');
+  const dessinerF = () => {
+    const noms = [...new Set([...E.membres, ...choisis])];
+    A.querySelector('#jck').innerHTML = noms.map(p => `<label><input type="checkbox" value="${esc(p)}" ${choisis.has(p) ? 'checked' : ''}>${nomAv(p)}</label>`).join('');
+    A.querySelector('#jadd').innerHTML = '<option value="">Ajouter un joueur du club…</option>' + joueurs.filter(j => !noms.includes(j.prenom)).map(j => `<option>${esc(j.prenom)}</option>`).join('');
+  };
+  A.innerHTML = bar(`Score J${m.journee} contre ${esc(a.nom)}`) + `<div class="box">
+    <p class="mut" style="margin-top:0">${esc(fmt(m.date))} · ${m.domicile ? 'à domicile' : 'à l’extérieur'} · ${E.sets} sets gagnants</p>
+    <div class="sco"><label class="fld">${esc(E.nom)}<select id="sp">${opt(m.sets_pour)}</select></label><b style="margin-top:18px">–</b><label class="fld">${esc(a.nom)}<select id="sc">${opt(m.sets_contre)}</select></label></div>
+    <h4 class="sech">Ont joué</h4><div class="jck" id="jck"></div>
+    <div class="sel"><select id="jadd" aria-label="Ajouter un joueur"></select></div>
+    <div class="acts"><button class="prim" id="ok">Enregistrer</button>${m.sets_pour != null ? '<button class="prim sec" id="eff">Effacer le score</button>' : ''}</div></div>`;
+  dessinerF();
+  $('#ret').onclick = () => charger();
+  A.querySelector('#jck').onchange = e => { e.target.checked ? choisis.add(e.target.value) : choisis.delete(e.target.value); };
+  $('#jadd').onchange = e => { if(e.target.value){ choisis.add(e.target.value); dessinerF(); } };
+  const ids = () => [...choisis].map(p => (parPrenom(p) || {}).id).filter(Boolean);
+  const env = (p, c) => run(async () => { await rpc('cap_resultat', {p_code: code || null, p_match: m.id, p_pour: p, p_contre: c, p_joue: ids()}); toast('Résultat enregistré'); etat.set('saison:' + E.id, true); await charger(); });
+  $('#ok').onclick = () => { const p = $('#sp').value, c = $('#sc').value; if((p === '') !== (c === '')) return toast('Saisis les deux scores.'); env(p === '' ? null : +p, c === '' ? null : +c); };
+  if(m.sets_pour != null) $('#eff').onclick = () => env(null, null);
 }
 
 // ---------- Mode Nico ----------
