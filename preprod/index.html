@@ -66,6 +66,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;text-align:left;
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#173889;z-index:6}
 .tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;background:#173889;border-bottom:4px solid var(--yel)}
 .tabs button{flex:1;background:none;border:0;color:#fff;opacity:.75;padding:12px 4px 10px;font:700 1.1rem/1 var(--fd);letter-spacing:.04em;text-transform:uppercase}
+.tabs.t3 button{font-size:clamp(.88rem,4.1vw,1.1rem);letter-spacing:.02em;padding-left:2px;padding-right:2px}
 .tabs button.on{opacity:1;color:var(--yel);background:rgba(255,255,255,.12)}
 .tabs button.new::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yel);margin-left:6px;vertical-align:super}
 textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--txt);width:100%;margin:8px 0;resize:vertical}
@@ -557,7 +558,7 @@ async function init(){
 
 // ---------- Choix du prénom ----------
 function choisir(alerte = ''){
-  $('#who').textContent = ''; majMoib();
+  $('#who').textContent = ''; majMoib(); mt = {equipes: [], matchs: []}; majOngletsEquipe();
   $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
     ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}
     <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne.</p>
@@ -583,6 +584,7 @@ async function maj(){
     rpc('matchs_liste', {p_joueur: moi}).catch(() => null)]);
   seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; });
   mt = mc && mc.equipes ? mc : {equipes: [], matchs: []};
+  majOngletsEquipe();
   dessiner();
 }
 setInterval(() => {
@@ -698,7 +700,7 @@ function dessiner(){
   const ev = [...seances.map(s => ({d: s.date, h: s.debut, html: () => carte(s)})),
     ...mt.matchs.filter(m => m.date >= j0).map(m => ({d: m.date, h: m.heure, html: () => carteMatch(m)}))]
     .sort((a, b) => a.d.localeCompare(b.d) || a.h.localeCompare(b.h));
-  A.innerHTML = saisonBloc() + (ev.length ? ev.map(e => e.html()).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
+  A.innerHTML = (ev.length ? ev.map(e => e.html()).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
   lierMatchs(A);
   A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   const act = (sel, f) => A.querySelectorAll(sel).forEach(b => b.onclick = () => f(b));
@@ -784,7 +786,7 @@ function cltHtml(c, E){
   const quand = new Date(c.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
   return `<table class="clt"><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>${c.lignes.map(l =>
     `<tr class="${l.nous ? 'nous' : ''}"><td>${l.rang}</td><td>${esc(titre(l.equipe.split('/').pop()))}</td><td>${l.pts}</td><td>${l.j}</td><td>${l.g}</td><td>${l.p}</td><td>${l.ds > 0 ? '+' : ''}${l.ds}</td></tr>`).join('')}</tbody></table>
-    <p class="mut sm">${esc(E.poule || '')} · <a href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`;
+    <p class="mut sm">Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`;
 }
 async function chargerClt(id){
   if(clt[id]) return;
@@ -792,9 +794,9 @@ async function chargerClt(id){
   const E = mt.equipes.find(e => e.id === id), z = document.getElementById('clt-' + id);
   if(z && E) z.innerHTML = cltHtml(clt[id], E);
 }
-function saisonBloc(){
+function saisonHtml(E){
   const j0 = ajd();
-  return mt.equipes.map(E => {
+  {
     const L = mt.matchs.filter(m => m.equipe === E.id && (m.date < j0 || m.sets_pour != null)).sort((a, b) => b.date.localeCompare(a.date));
     const J = L.filter(m => m.sets_pour != null), V = J.filter(m => m.sets_pour > m.sets_contre).length;
     const sp = J.reduce((t, m) => t + m.sets_pour, 0), sc = J.reduce((t, m) => t + m.sets_contre, 0);
@@ -811,10 +813,30 @@ function saisonBloc(){
       <h4 class="sech">Résultats</h4>${res}${stats ? `<h4 class="sech">Bilan</h4>${stats}` : ''}
       <p class="mut sm">Capitaine : ${esc(aff(E.capitaine || '?'))}${E.adjoint ? ` · adjoint : ${esc(aff(E.adjoint))}` : ''}</p>
       ${cap ? `<div class="acts"><button class="prim sec" data-mnew="${E.id}">Ajouter un match</button></div>` : ''}`;
-    const r = clt[E.id] && clt[E.id].lignes ? (clt[E.id].lignes.find(l => l.nous) || {}).rang : null;
-    return `<div class="box" style="padding:0 12px 2px;margin-bottom:12px">${acc('saison:' + E.id, `Saison ${esc(E.nom)}`, `${V} V · ${J.length - V} D${r ? ` · ${r}<sup>e</sup>` : ''}`, corps, false)
-      .replace('class="acc"', 'class="acc" style="border:0;margin:0"')}</div>`;
-  }).join('');
+    return `<h2>${esc(E.nom)}</h2><p class="mut" style="margin:-6px 0 12px">${esc(E.poule || '')} · saison ${V} V · ${J.length - V} D</p><div class="box">${corps}</div>`;
+  }
+}
+// Onglet au nom de l'équipe (entre Entraînements et Actus), seulement pour ses membres
+function majOngletsEquipe(){
+  const nav = $('.tabs'), ids = mt.equipes.map(E => 'eq:' + E.id);
+  nav.querySelectorAll('[data-t^="eq:"]').forEach(b => { if(!ids.includes(b.dataset.t)) b.remove(); });
+  mt.equipes.forEach(E => {
+    if(nav.querySelector(`[data-t="eq:${E.id}"]`)) return;
+    const b = document.createElement('button'); b.setAttribute('role', 'tab'); b.dataset.t = 'eq:' + E.id; b.setAttribute('aria-selected', 'false'); b.textContent = E.nom;
+    b.onclick = () => aller(b.dataset.t);
+    nav.insertBefore(b, nav.querySelector('[data-t=actus]'));
+  });
+  nav.classList.toggle('t3', nav.children.length > 2);
+}
+async function pageEquipe(id){
+  const A = $('#app');
+  try{ const mc = await rpc('matchs_liste', {p_joueur: moi}); if(mc && mc.equipes) mt = mc; }catch(e){ toast(e.message); }
+  majOngletsEquipe();
+  const E = mt.equipes.find(e => e.id === id);
+  if(!E) return aller('entr');
+  A.innerHTML = saisonHtml(E);
+  lierMatchs(A);
+  chargerClt(id);
 }
 function lierMatchs(A){
   const trouve = id => mt.matchs.find(m => m.id === id);
@@ -830,11 +852,6 @@ function lierMatchs(A){
   A.querySelectorAll('[data-me]').forEach(b => b.onclick = () => formMatch(trouve(b.dataset.me)));
   A.querySelectorAll('[data-mnew]').forEach(b => b.onclick = () => formMatch(null, b.dataset.mnew));
   A.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => formScore(trouve(b.dataset.sc)));
-  A.querySelectorAll('details[data-acc^="saison:"]').forEach(d => {
-    const id = d.dataset.acc.slice(7);
-    if(d.open) chargerClt(id);
-    d.addEventListener('toggle', () => { if(d.open) chargerClt(id); });
-  });
 }
 function formMatch(m, eqId){
   const E = mt.equipes.find(e => e.id === (m ? m.equipe : eqId)), a = m ? advDe(m) : {ville: '', nom: ''};
@@ -851,15 +868,15 @@ function formMatch(m, eqId){
     <label class="fld">Nom de l’adversaire<input name="an" required maxlength="45" value="${esc(a.nom)}"></label>
     <div class="acts full"><button class="prim">Enregistrer</button>${m ? '<button type="button" class="prim sec" id="msup">Supprimer le match</button>' : ''}</div>
   </form></div>`;
-  $('#ret').onclick = () => charger();
+  $('#ret').onclick = () => aller(ongletActif());
   const F = $('#mf');
   F.dom.onchange = () => { if(F.dom.value === '1' && !F.v.value.trim()) F.v.value = 'BEAULIEU'; };
   F.onsubmit = e => { e.preventDefault(); run(async () => {
     await rpc('cap_enregistrer_match', {p_code: code || null, p_id: m ? m.id : null, p_equipe: E.id, p_journee: +F.j.value, p_date: F.d.value, p_heure: F.h.value,
       p_domicile: F.dom.value === '1', p_ville: F.v.value, p_salle: F.s.value, p_adversaire: `${F.av.value.trim().toUpperCase()} / ${F.an.value.trim()}`});
-    toast('Match enregistré'); await charger();
+    toast('Match enregistré'); aller(ongletActif());
   }); };
-  if(m) $('#msup').onclick = () => { if(confirm('Supprimer ce match et toutes les réponses ?')) run(async () => { await rpc('cap_supprimer_match', {p_code: code || null, p_match: m.id}); toast('Match supprimé'); await charger(); }); };
+  if(m) $('#msup').onclick = () => { if(confirm('Supprimer ce match et toutes les réponses ?')) run(async () => { await rpc('cap_supprimer_match', {p_code: code || null, p_match: m.id}); toast('Match supprimé'); aller(ongletActif()); }); };
 }
 function formScore(m){
   const E = eqDe(m), a = advDe(m), opt = v => `<option value="">–</option>` + Array.from({length: E.sets + 1}, (_, k) => `<option ${v === k ? 'selected' : ''}>${k}</option>`).join('');
@@ -877,11 +894,11 @@ function formScore(m){
     <div class="sel"><select id="jadd" aria-label="Ajouter un joueur"></select></div>
     <div class="acts"><button class="prim" id="ok">Enregistrer</button>${m.sets_pour != null ? '<button class="prim sec" id="eff">Effacer le score</button>' : ''}</div></div>`;
   dessinerF();
-  $('#ret').onclick = () => charger();
+  $('#ret').onclick = () => aller(ongletActif());
   A.querySelector('#jck').onchange = e => { e.target.checked ? choisis.add(e.target.value) : choisis.delete(e.target.value); };
   $('#jadd').onchange = e => { if(e.target.value){ choisis.add(e.target.value); dessinerF(); } };
   const ids = () => [...choisis].map(p => (parPrenom(p) || {}).id).filter(Boolean);
-  const env = (p, c) => run(async () => { await rpc('cap_resultat', {p_code: code || null, p_match: m.id, p_pour: p, p_contre: c, p_joue: ids()}); toast('Résultat enregistré'); etat.set('saison:' + E.id, true); await charger(); });
+  const env = (p, c) => run(async () => { await rpc('cap_resultat', {p_code: code || null, p_match: m.id, p_pour: p, p_contre: c, p_joue: ids()}); toast('Résultat enregistré'); aller(ongletActif()); });
   $('#ok').onclick = () => { const p = $('#sp').value, c = $('#sc').value; if((p === '') !== (c === '')) return toast('Saisis les deux scores.'); env(p === '' ? null : +p, c === '' ? null : +c); };
   if(m.sets_pour != null) $('#eff').onclick = () => env(null, null);
 }
@@ -1322,7 +1339,7 @@ function majMoib(){
 }
 function aller(t){
   marquerTab(t);
-  if(t === 'actus') pageActus(); else if(t === 'moi'){ pageMoi(); pastille(); } else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
+  if(t === 'actus') pageActus(); else if(t.startsWith('eq:')){ pageEquipe(t.slice(3)); pastille(); } else if(t === 'moi'){ pageMoi(); pastille(); } else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => aller(b.dataset.t));
