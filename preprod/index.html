@@ -845,12 +845,15 @@ function jrHtml(c, E){
   return `<div class="jsel">${puces}</div>${pan}` + (c.erreur ? `<p class="mut sm">${esc(c.erreur)}</p>` : `<p class="mut sm">Touche une journée pour voir ses matchs. Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`);
 }
 // Une journée à la fois : toucher sa pastille l'ouvre, toucher la même pastille ou ✕ la ferme
-function lierJr(z, E){
-  const re = () => { z.innerHTML = jrHtml(jrs[E.id], E); lierJr(z, E); };
+function lierJr(z, E, garde){
+  const re = () => { const g = z.querySelector('.jsel')?.scrollLeft ?? 0; z.innerHTML = jrHtml(jrs[E.id], E); lierJr(z, E, g); };
   z.querySelectorAll('[data-jn]').forEach(b => b.onclick = () => { const n = +b.dataset.jn;
-    etat.set('jrsel:' + E.id, etat.get('jrsel:' + E.id) === n ? null : n); re();
-    const pu = z.querySelector('.jp.on'); if(pu) pu.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'}); });
+    etat.set('jrsel:' + E.id, etat.get('jrsel:' + E.id) === n ? null : n); re(); });
   const x = z.querySelector('[data-jx]'); if(x) x.onclick = () => { etat.set('jrsel:' + E.id, null); re(); };
+  // La rangée démarre sur la journée ouverte, sinon sur la prochaine (les dernières jouées restent visibles à gauche)
+  const r = z.querySelector('.jsel'), c = z.querySelector('.jp.on') || z.querySelector('.jp.next');
+  if(r && garde != null) r.scrollLeft = garde;
+  else if(r && c) r.scrollLeft = Math.max(0, c.offsetLeft - r.offsetLeft - 2 * c.offsetWidth);
 }
 function lierAcc(A){ A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open)); }
 async function chargerJr(id){
