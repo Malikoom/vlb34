@@ -738,7 +738,7 @@ const titre = t => String(t || '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c 
 const advDe = m => { const i = m.adversaire.indexOf('/'); return i < 0 ? {ville: '', nom: m.adversaire} : {ville: m.adversaire.slice(0, i).trim(), nom: m.adversaire.slice(i + 1).trim()}; };
 const lieuDe = (m, E) => m.domicile ? [m.salle || E.salle_domicile, 'Beaulieu 34160'].filter(Boolean).join(', ') : [m.salle, titre(m.ville)].filter(Boolean).join(', ');
 const capOk = E => !!(E && (E.cap || code));
-const DSP = [['oui', 'Oui', 'present'], ['pas_sur', 'Pas sûr(e)', 'pas_sur'], ['non', 'Non', 'absent']];
+const DSP = [['oui', 'Présent', 'present'], ['pas_sur', 'Pas sûr(e)', 'pas_sur'], ['non', 'Absent', 'absent']];
 const ICO_M = {
   pin: svg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
   cal: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
@@ -753,7 +753,7 @@ function agendaUrl(m, E){
 }
 function grpMatch(m, E){
   const D = m.dispos, vu = new Set(D.map(x => x.prenom));
-  const g = [['oui', '✓', 'ok', 'Oui'], ['pas_sur', '?', 'ps', 'Pas sûr(e)'], ['non', '✕', 'ko', 'Non']].map(([k, c, cl, l]) => ({c, cl, l, L: D.filter(x => x.statut === k).map(x => x.prenom)}));
+  const g = [['oui', '✓', 'ok', 'Présents'], ['pas_sur', '?', 'ps', 'Pas sûr(e)'], ['non', '✕', 'ko', 'Absents']].map(([k, c, cl, l]) => ({c, cl, l, L: D.filter(x => x.statut === k).map(x => x.prenom)}));
   g.push({c: '…', cl: 'no mute', l: 'Pas répondu', L: E.membres.filter(n => !vu.has(n))});
   return `<div class="grp">${g.filter(x => x.L.length).map(x => `<div class="gr ${x.cl}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(n => `<li>${nomAv(n)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
@@ -769,7 +769,7 @@ function carteMatch(m){
     <div class="mh"><span class="mtit">Match ${esc(E.nom)}</span><span class="dx ${m.domicile ? 'dom' : 'ext'}">${m.domicile ? 'Domicile' : 'Extérieur'}</span><span class="bd">${m.journee >= E.retour ? 'Retour' : 'Aller'} · J${m.journee}</span></div>
     <div class="hrs">${hh(m.heure)}</div>
     <p class="adv">contre <b>${esc(a.nom)}</b>${a.ville ? ` <small>(${esc(titre(a.ville))})</small>` : ''}</p>
-    <div class="jg ${oui >= E.min ? 'ok' : ''}"><div class="jgb" role="meter" aria-valuemin="0" aria-valuemax="${E.min}" aria-valuenow="${Math.min(oui, E.min)}" aria-label="Joueurs disponibles"><i style="width:${Math.min(100, oui * 100 / E.min)}%"></i></div><span><b>${oui}</b> / ${E.min} « Oui »</span></div>
+    <div class="jg ${oui >= E.min ? 'ok' : ''}"><div class="jgb" role="meter" aria-valuemin="0" aria-valuemax="${E.min}" aria-valuenow="${Math.min(oui, E.min)}" aria-label="Joueurs disponibles"><i style="width:${Math.min(100, oui * 100 / E.min)}%"></i></div><span><b>${oui}</b> / ${E.min} présents</span></div>
     <div class="btns b3">${btns}</div></div>
     <div class="full">
       <div class="ou">${m.domicile ? '' : `<span class="lieu ic">${ICO_M.pin}${esc(q)}</span>
