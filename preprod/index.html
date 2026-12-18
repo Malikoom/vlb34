@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Volley Loisir Beaulieu</title>
+<!-- PWA : manifeste, icônes et service worker propres à chaque environnement (fichiers à côté de ce index.html) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173889">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VLB34">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
@@ -588,6 +597,7 @@ function choisir(alerte = ''){
   $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
     ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}
     <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne.</p>
+    ${PWA.installee() ? '<p class="mut"><b>Appli installée :</b> elle ne partage pas toujours la connexion du navigateur (iPhone surtout). Saisis ton code une fois ici.</p>' : ''}
     <form class="codef" id="cf"><input id="cc" placeholder="Saisir mon code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="70" aria-label="Mon code personnel"><button class="prim">Valider</button></form>
     <hr class="sep"><p class="mut">Pas encore de lien ? Choisis ton prénom (mémorisé sur cet appareil).</p>
     <input id="q" type="search" placeholder="Rechercher ton prénom" autocomplete="off" style="width:100%">
@@ -1508,7 +1518,9 @@ async function pageMoi(){
     <button class="prim" id="msave" style="width:100%">Enregistrer</button>
     ${p.peut_basculer_genre ? `<div class="box" style="margin-top:12px"><b>Test (preprod)</b><p class="mut" style="margin:4px 0 8px;font-size:.88rem">Visible seulement pour toi : change ton genre sur la preprod pour voir l’autre série de choix.</p><button class="prim sec" id="mgenre">Passer en ${genre === 2 ? 'homme' : 'femme'}</button></div>` : ''}
     <div class="box" id="mniv" style="margin-top:12px"><p class="mut">Chargement du niveau…</p></div>
-    <div class="box" id="maff"><p class="mut">Chargement des affinités…</p></div>`;
+    <div class="box" id="maff"><p class="mut">Chargement des affinités…</p></div>
+    <div class="box" id="mapp"></div>`;
+  majAppli();
   if($('#mgenre')) $('#mgenre').onclick = () => run(async () => { $('#mgenre').disabled = true; await rpc('basculer_genre_test'); toast('Genre changé (preprod)'); await pageMoi(); });
   majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
@@ -1736,6 +1748,25 @@ async function pageActus(){
       if(confirm('Supprimer cette actu ?')) run(async () => { await rpc('admin_supprimer_actu', {p_code: code, p_id: b.dataset.del}); if(enEdition === b.dataset.del) enEdition = null; pageActus(); });
     });
   }
+}
+// ---------- Appli installable (PWA) ----------
+const PWA = {
+  invite: null,   // évènement beforeinstallprompt (Android / Chrome / Edge), pour proposer « Installer » depuis Mon espace
+  installee: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  ios: () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+};
+if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker :', e)));
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.invite = e; if($('#mapp')) majAppli(); });
+addEventListener('appinstalled', () => { PWA.invite = null; toast('Appli installée !'); if($('#mapp')) majAppli(); });
+function majAppli(){
+  const box = $('#mapp'); if(!box) return;
+  let corps;
+  if(PWA.installee()) corps = '<p class="mut" style="margin:4px 0 0">C’est bon : tu utilises l’appli installée.</p>';
+  else if(PWA.invite) corps = `<p class="mut" style="margin:4px 0 8px">Ajoute l’appli sur ton écran d’accueil : elle s’ouvre en plein écran, comme une vraie appli.</p><button class="prim" id="minst">Installer l’appli</button>`;
+  else if(PWA.ios()) corps = `<p class="mut" style="margin:4px 0 0">Dans Safari : touche <b>Partager</b> <span aria-hidden="true">(carré avec une flèche)</span>, puis <b>Sur l’écran d’accueil</b>. Ouvre ensuite l’appli depuis son icône et saisis ton code une fois.</p>`;
+  else corps = `<p class="mut" style="margin:4px 0 0">Dans le menu du navigateur (⋮), choisis <b>Installer l’appli</b> ou <b>Ajouter à l’écran d’accueil</b>.</p>`;
+  box.innerHTML = `<b>L’appli sur ton téléphone</b>${corps}`;
+  if($('#minst')) $('#minst').onclick = async () => { const ev = PWA.invite; if(!ev) return; PWA.invite = null; ev.prompt(); try{ await ev.userChoice; }catch(_){} majAppli(); };
 }
 init();
 </script>
