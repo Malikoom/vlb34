@@ -1509,19 +1509,19 @@ async function pageMoi(){
       <div class="opt"><span>Pseudo</span>
         <div class="pf"><input id="ps" maxlength="20" placeholder="${esc(p.prenom)}" value="${esc(p.pseudo || '')}" autocomplete="off" aria-label="Pseudo"></div>
         <p class="mut" style="margin:4px 0 0;font-size:.85rem">Affiché aux autres joueurs à la place de ton prénom (2 à 20 caractères). Laisse vide pour garder ton prénom.</p></div>
+      <button class="prim msave" style="width:100%;margin-top:12px">Enregistrer</button>
     </div>
-    <div class="box"><b>Mon avatar</b>
-      ${p.avatar ? '' : '<p class="mut" style="margin:4px 0 0;font-size:.88rem">Pas encore d’avatar : tes initiales s’affichent. Compose-le ci-dessous.</p>'}
+    ${acc('moi:av', 'Mon avatar', '', `${p.avatar ? '' : '<p class="mut" style="margin:4px 0 0;font-size:.88rem">Pas encore d’avatar : tes initiales s’affichent. Compose-le ci-dessous.</p>'}
       ${ligne('t', 'Teint')}${genre === 2 ? ligne('c', 'Coiffure', 0, 4) : genre === 1 ? ligne('c', 'Coiffure', 5, 9) : ligne('c', 'Coiffure femme', 0, 4) + ligne('c', 'Coiffure homme', 5, 9)}${pastilles('h', 'Cheveux', AV.chev.map(x => x[0]))}
       ${genre === 2 ? ligne('b', 'Bijoux et maquillage', 0, 4, AV.noms.bf) : ligne('b', genre === 1 ? 'Barbe et moustache' : 'Barbe ou bijoux')}${pastilles('y', 'Yeux', AV.iris)}${ligne('e', 'Expression')}${ligne('a', 'Accessoire')}${ligne('f', 'Fond')}
       <p style="margin-top:12px">${p.avatar ? '<button type="button" class="lnk" id="avx">Retirer mon avatar (revenir aux initiales)</button>' : ''}</p>
-    </div>
-    <button class="prim" id="msave" style="width:100%">Enregistrer</button>
+      <button class="prim msave" style="width:100%">Enregistrer mon avatar</button>`, false)}
     ${p.peut_basculer_genre ? `<div class="box" style="margin-top:12px"><b>Test (preprod)</b><p class="mut" style="margin:4px 0 8px;font-size:.88rem">Visible seulement pour toi : change ton genre sur la preprod pour voir l’autre série de choix.</p><button class="prim sec" id="mgenre">Passer en ${genre === 2 ? 'homme' : 'femme'}</button></div>` : ''}
-    <div class="box" id="mniv" style="margin-top:12px"><p class="mut">Chargement du niveau…</p></div>
-    <div class="box" id="maff"><p class="mut">Chargement des affinités…</p></div>
-    <div class="box" id="mapp"></div>
-    <div class="box"><b>Notifications</b><div id="mnotif"><p class="mut">Chargement…</p></div></div>`;
+    ${acc('moi:niv', 'Mon niveau', '', '<div id="mniv"><p class="mut">Chargement du niveau…</p></div>', false)}
+    ${acc('moi:aff', 'Mes affinités', '', '<div id="maff"><p class="mut">Chargement des affinités…</p></div>', false)}
+    ${acc('moi:app', 'L’appli sur ton téléphone', '', '<div id="mapp"></div>', false)}
+    ${acc('moi:notif', 'Notifications', '', '<div id="mnotif"><p class="mut">Chargement…</p></div>', false)}`;
+  lierAcc(A);   // chaque partie dans un accordéon replié par défaut ; l'état ouvert/fermé est gardé entre deux affichages
   majAppli(); majNotifs();
   if($('#mgenre')) $('#mgenre').onclick = () => run(async () => { $('#mgenre').disabled = true; await rpc('basculer_genre_test'); toast('Genre changé (preprod)'); await pageMoi(); });
   majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
@@ -1540,16 +1540,17 @@ async function pageMoi(){
   $('#ps').oninput = dessinerAv;
   if($('#avx')) $('#avx').onclick = () => { sansAvatar = true; dessinerAv(); toast('Avatar retiré : pense à enregistrer'); };
   dessinerAv();
-  $('#msave').onclick = () => run(async () => {
-    const b = $('#msave'); b.disabled = true;
+  // deux boutons Enregistrer (sous le pseudo et en bas de l'avatar) : même enregistrement du pseudo et de l'avatar
+  A.querySelectorAll('.msave').forEach(b => b.onclick = () => run(async () => {
+    A.querySelectorAll('.msave').forEach(x => x.disabled = true);
     try{
       const r = await rpc('maj_mon_profil', {p_pseudo: $('#ps').value.trim() || null, p_avatar: sansAvatar ? null : brouillonAv});
       const j = joueurs.find(x => x.id === r.id); if(j){ j.pseudo = r.pseudo; j.avatar = r.avatar; }
       toast('Profil enregistré');
       if(j && j.id === moi) entete(j);
       await pageMoi();
-    } finally{ b.disabled = false; }
-  });
+    } finally{ A.querySelectorAll('.msave').forEach(x => x.disabled = false); }
+  }));
 }
 
 // Mon niveau : auto-évaluation privée ; le joueur ne voit jamais le niveau de Nico, qui valide ou non
@@ -1560,8 +1561,7 @@ const NIVEAUX = [[1, 'Débutant(e)', 'Je découvre ou je reprends : les gestes d
 async function majNiveau(n){
   if(n === undefined) n = await rpc('mon_niveau');
   const box = $('#mniv'); if(!box) return;
-  box.innerHTML = `<b>Mon niveau</b>
-    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seul Nico voit ta réponse. Elle l’aide à faire des équipes équilibrées ; c’est lui qui décide du niveau utilisé.</p>
+  box.innerHTML = `    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seul Nico voit ta réponse. Elle l’aide à faire des équipes équilibrées ; c’est lui qui décide du niveau utilisé.</p>
     <div class="nivs" role="radiogroup" aria-label="Mon niveau">${NIVEAUX.map(([v, l, d]) => `<button type="button" role="radio" aria-checked="${n === v}" class="${n === v ? 'on' : ''}" data-niv="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
     ${n ? '<p class="mut" style="margin:8px 0 0;font-size:.85rem">Envoyé à Nico. Retape ton choix pour le retirer.</p>' : ''}`;
   box.querySelectorAll('[data-niv]').forEach(b => b.onclick = () => run(async () => {
@@ -1597,8 +1597,7 @@ async function majAffinites(L){
   const autres = joueurs.filter(j => j.id !== moi && !pris.has(j.id)).sort((a, b) => (a.pseudo || a.prenom).localeCompare(b.pseudo || b.prenom, 'fr'));
   const liste = (p, vide) => { const G = L.filter(x => x.poids === p);
     return G.length ? `<ul class="afl">${G.map(x => `<li>${nomAv(x.prenom)}<button class="x" data-afx="${x.id}" aria-label="Retirer ${esc(aff(x.prenom))}">✕</button></li>`).join('')}</ul>` : `<p class="mut" style="margin:4px 0 0">${vide}</p>`; };
-  box.innerHTML = `<b>Mes affinités</b>
-    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seuls toi et Nico voyez ces choix. Ils comptent un peu dans la composition des équipes, sans passer avant l’équilibre des niveaux. 5 joueurs max par liste.</p>
+  box.innerHTML = `    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seuls toi et Nico voyez ces choix. Ils comptent un peu dans la composition des équipes, sans passer avant l’équilibre des niveaux. 5 joueurs max par liste.</p>
     <div class="opt"><span>👍 J’aime jouer avec</span>${liste(1, 'Personne pour l’instant.')}</div>
     <div class="opt"><span>🙅 Je préfère éviter</span>${liste(-1, 'Personne pour l’instant.')}</div>
     <div class="afadd"><select id="afj" aria-label="Choisir un joueur"><option value="">Choisir un joueur…</option>${autres.map(j => `<option value="${j.id}">${esc(j.pseudo ? `${j.pseudo} (${j.prenom})` : j.prenom)}</option>`).join('')}</select>
@@ -1846,7 +1845,7 @@ function majAppli(){
   else if(PWA.invite) corps = `<p class="mut" style="margin:4px 0 8px">Ajoute l’appli sur ton écran d’accueil : elle s’ouvre en plein écran, comme une vraie appli.</p><button class="prim" id="minst">Installer l’appli</button>`;
   else if(PWA.ios()) corps = `<p class="mut" style="margin:4px 0 0">Dans Safari : touche <b>Partager</b> <span aria-hidden="true">(carré avec une flèche)</span>, puis <b>Sur l’écran d’accueil</b>. Ouvre ensuite l’appli depuis son icône et saisis ton code une fois.</p>`;
   else corps = `<p class="mut" style="margin:4px 0 0">Dans le menu du navigateur (⋮), choisis <b>Installer l’appli</b> ou <b>Ajouter à l’écran d’accueil</b>.</p>`;
-  box.innerHTML = `<b>L’appli sur ton téléphone</b>${corps}`;
+  box.innerHTML = corps;
   if($('#minst')) $('#minst').onclick = async () => { const ev = PWA.invite; if(!ev) return; PWA.invite = null; ev.prompt(); try{ await ev.userChoice; }catch(_){} majAppli(); };
 }
 init().then(ongletDemande);
