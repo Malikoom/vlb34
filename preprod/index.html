@@ -455,7 +455,8 @@ function avVisage(e, iris){
   return o;
 }
 function avBarbe(b, h){
-  if(b === 1) return `<path d="M30 58 Q32 78 50 81 Q68 78 70 58 Q66 72 50 74 Q34 72 30 58Z" fill="${h}" opacity=".3"/>`;
+  // 3 jours : même forme que la barbe courte, sans contour et en transparence
+  if(b === 1) return `<path d="M29 54 Q30 82 50 84 Q70 82 71 54 Q66 66 58 66 Q50 62 42 66 Q34 66 29 54Z" fill="${h}" opacity=".5"/>`;
   if(b === 2) return `<path d="M29 54 Q30 82 50 84 Q70 82 71 54 Q66 66 58 66 Q50 62 42 66 Q34 66 29 54Z" fill="${h}" ${AV_L}/><path d="M44 70 Q50 72 56 70" stroke="${AV_INK}" stroke-width="1.6" fill="none"/>`;
   if(b === 3) return `<path d="M44 74 Q50 88 56 74 Q50 77 44 74Z" fill="${h}" ${AV_L}/>`;
   if(b === 4) return `<path d="M40 67 Q45 61 50 65 Q55 61 60 67 Q55 65 50 67 Q45 65 40 67Z" fill="${h}" ${AV_L}/>`;
