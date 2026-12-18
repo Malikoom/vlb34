@@ -395,7 +395,8 @@ const AV_L = `stroke="${AV_INK}" stroke-width="1.6" stroke-linejoin="round" stro
 const AV_COIF = ['f_carre', 'f_queue', 'f_odango', 'f_long', 'f_afro', 'h_chauve', 'h_court', 'h_degrade', 'h_bun', 'h_rase'];
 let avN = 0;
 function avFond(f){
-  if(f === 0) return '<rect width="100" height="100" fill="#fff"/>';
+  // Blanc façon ballon de volley : trois bandes courbes qui partent du centre, coutures gris-bleu discrètes
+  if(f === 0) return '<rect width="100" height="100" fill="#fff"/><g fill="#e8ecf6"><path d="M-5 40 Q50 2 105 40 L105 26 Q50 -12 -5 26Z"/><path d="M2 46 Q20 72 12 102 L26 102 Q34 72 15 42Z"/><path d="M98 46 Q80 72 88 102 L74 102 Q66 72 85 42Z"/></g><g fill="none" stroke="#a9b4cf" stroke-width="2" stroke-linecap="round"><path d="M-5 40 Q50 2 105 40"/><path d="M-5 26 Q50 -12 105 26"/><path d="M2 46 Q20 72 12 102"/><path d="M15 42 Q34 72 26 102"/><path d="M98 46 Q80 72 88 102"/><path d="M85 42 Q66 72 74 102"/></g>';
   if(f === 2) return '<rect width="100" height="100" fill="#8fd6ef"/><circle cx="80" cy="20" r="10" fill="#ffe066"/><path d="M0 62 Q25 56 50 62 T100 62 V100 H0Z" fill="#2aa1c4"/><path d="M0 78 Q30 72 60 78 T100 77 V100 H0Z" fill="#f1d9a7"/>';
   return `<rect width="100" height="100" fill="${AV_NAVY}"/><path d="M100 0 V100 H0Z" fill="${AV_YEL}"/>`;
 }
