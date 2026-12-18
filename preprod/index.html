@@ -1786,21 +1786,33 @@ async function majNotifs(){
   if(!abo || Notification.permission !== 'granted'){
     box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button>`;
     edge({quoi: 'cle'}, 'notifs').then(r => cleVapid = r.cle).catch(() => {});   // chargée d'avance : iPhone exige que la demande suive directement le toucher
-    $('#nact').onclick = () => run(async () => {
+    $('#nact').onclick = async () => {
       const b = $('#nact'); b.disabled = true;
+      let etape = 'autorisation';
+      const delai = (pr, ms) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error('pas de réponse après ' + ms / 1000 + ' s')), ms))]);
       try{
         const perm = await Notification.requestPermission();
-        if(perm !== 'granted'){ toast('Notifications refusées'); return majNotifs(); }
+        if(perm !== 'granted') throw new Error(perm === 'denied' ? 'notifications refusées pour ce site' : 'demande fermée sans réponse');
+        etape = 'clé du serveur';
         if(!cleVapid) cleVapid = (await edge({quoi: 'cle'}, 'notifs')).cle;
-        const reg = await navigator.serviceWorker.ready;
-        const s = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: cleOctets(cleVapid)});
+        etape = 'service worker';
+        const reg = await delai(navigator.serviceWorker.ready, 8000);
+        etape = 'abonnement du navigateur';
+        const s = await delai(reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: cleOctets(cleVapid)}), 20000);
+        etape = 'enregistrement';
         const k = s.toJSON().keys;
         await rpc('push_abonner', {p_endpoint: s.endpoint, p_p256dh: k.p256dh, p_auth: k.auth});
+        etape = 'envoi du test';
         await rpc('notif_test');
         toast('Notifications activées');
-      } finally{ b.disabled = false; }
-      await majNotifs();
-    });
+        await majNotifs();
+      }catch(e){
+        b.disabled = false;
+        const m = `Échec (${etape}) : ${(e && (e.name && e.name !== 'Error' ? e.name + ' : ' : '') + e.message) || e}`;
+        let z = $('#nerr'); if(!z){ z = document.createElement('p'); z.id = 'nerr'; z.className = 'err'; z.style.margin = '8px 0 0'; b.after(z); }
+        z.textContent = m;
+      }
+    };
     return;
   }
   // abonné : on (re)lie l'appareil au joueur, puis les réglages
