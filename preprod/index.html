@@ -68,6 +68,7 @@ input,select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(-
 .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .row b{flex:1}.row small{font-weight:400}
 label.ck{display:flex;align-items:center;gap:6px;margin:6px 0}
+label.ck input{flex:none}
 input[type=checkbox]{width:20px;height:20px}
 .dates{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:#14203d;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90%;z-index:9}
@@ -1519,8 +1520,9 @@ async function pageMoi(){
     ${p.peut_basculer_genre ? `<div class="box" style="margin-top:12px"><b>Test (preprod)</b><p class="mut" style="margin:4px 0 8px;font-size:.88rem">Visible seulement pour toi : change ton genre sur la preprod pour voir l’autre série de choix.</p><button class="prim sec" id="mgenre">Passer en ${genre === 2 ? 'homme' : 'femme'}</button></div>` : ''}
     <div class="box" id="mniv" style="margin-top:12px"><p class="mut">Chargement du niveau…</p></div>
     <div class="box" id="maff"><p class="mut">Chargement des affinités…</p></div>
-    <div class="box" id="mapp"></div>`;
-  majAppli();
+    <div class="box" id="mapp"></div>
+    <div class="box"><b>Notifications</b><div id="mnotif"><p class="mut">Chargement…</p></div></div>`;
+  majAppli(); majNotifs();
   if($('#mgenre')) $('#mgenre').onclick = () => run(async () => { $('#mgenre').disabled = true; await rpc('basculer_genre_test'); toast('Genre changé (preprod)'); await pageMoi(); });
   majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
@@ -1758,6 +1760,73 @@ const PWA = {
 if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker :', e)));
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.invite = e; if($('#mapp')) majAppli(); });
 addEventListener('appinstalled', () => { PWA.invite = null; toast('Appli installée !'); if($('#mapp')) majAppli(); });
+// ---------- Notifications push (v21) : abonnement par appareil, préférences par joueur ----------
+const NOTIF_TYPES = [
+  ['rappel', 'Rappel la veille d’un entraînement, si tu n’as pas répondu'],
+  ['match', 'Match de ton équipe avec moins de 4 «&nbsp;Oui&nbsp;», si tu n’as pas répondu'],
+  ['actu', 'Nouvelle actu'],
+  ['equipes', 'Équipes du jour composées (si tu es présent)'],
+  ['seance', 'Séance annulée ou modifiée (si tu es inscrit)'],
+  ['invites', 'Invité(e) à valider (admins)', true]
+];
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let cleVapid = null;
+const cleOctets = b64 => { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+async function monAbo(){ try{ const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); }catch(_){ return null; } }
+async function majNotifs(){
+  const box = $('#mnotif'); if(!box) return;
+  const txt = h => box.innerHTML = `<p class="mut" style="margin:4px 0 0">${h}</p>`;
+  if(!pushOk()){
+    return txt(PWA.ios() && !PWA.installee()
+      ? 'Sur iPhone, les notifications marchent seulement dans l’appli installée (iOS 16.4 ou plus) : installe-la (voir au-dessus), ouvre-la depuis son icône, puis reviens ici.'
+      : 'Ce navigateur ne gère pas les notifications.');
+  }
+  if(Notification.permission === 'denied') return txt('Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur (ou du téléphone), puis reviens ici.');
+  const abo = await monAbo();
+  if(!abo || Notification.permission !== 'granted'){
+    box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button>`;
+    edge({quoi: 'cle'}, 'notifs').then(r => cleVapid = r.cle).catch(() => {});   // chargée d'avance : iPhone exige que la demande suive directement le toucher
+    $('#nact').onclick = () => run(async () => {
+      const b = $('#nact'); b.disabled = true;
+      try{
+        const perm = await Notification.requestPermission();
+        if(perm !== 'granted'){ toast('Notifications refusées'); return majNotifs(); }
+        if(!cleVapid) cleVapid = (await edge({quoi: 'cle'}, 'notifs')).cle;
+        const reg = await navigator.serviceWorker.ready;
+        const s = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: cleOctets(cleVapid)});
+        const k = s.toJSON().keys;
+        await rpc('push_abonner', {p_endpoint: s.endpoint, p_p256dh: k.p256dh, p_auth: k.auth});
+        await rpc('notif_test');
+        toast('Notifications activées');
+      } finally{ b.disabled = false; }
+      await majNotifs();
+    });
+    return;
+  }
+  // abonné : on (re)lie l'appareil au joueur, puis les réglages
+  const k = abo.toJSON().keys;
+  let pr;
+  try{ await rpc('push_abonner', {p_endpoint: abo.endpoint, p_p256dh: k.p256dh, p_auth: k.auth}); pr = await rpc('notif_prefs_lire'); }
+  catch(e){ return txt(esc(e.message)); }
+  box.innerHTML = `<p class="mut" style="margin:4px 0 6px">Activées sur cet appareil. Je veux être prévenu(e) pour :</p>
+    ${NOTIF_TYPES.filter(t => !t[2] || pr.admin).map(([c, l]) => `<label class="ck"><input type="checkbox" data-nt="${c}" ${pr[c] ? 'checked' : ''}>${l}</label>`).join('')}
+    <p style="margin:10px 0 0;display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="lnk" id="ntest">M’envoyer un test</button><button type="button" class="lnk" id="noff">Désactiver sur cet appareil</button></p>`;
+  box.querySelectorAll('[data-nt]').forEach(c => c.onchange = () => run(async () => {
+    try{ await rpc('notif_prefs_maj', {p_type: c.dataset.nt, p_actif: c.checked}); }catch(e){ c.checked = !c.checked; throw e; }
+  }));
+  $('#ntest').onclick = () => run(async () => { const n = await rpc('notif_test'); toast(n ? 'Test envoyé' : 'Aucun appareil abonné'); });
+  $('#noff').onclick = () => run(async () => {
+    const a = await monAbo();
+    if(a){ await rpc('push_desabonner', {p_endpoint: a.endpoint}).catch(() => {}); await a.unsubscribe(); }
+    toast('Notifications désactivées sur cet appareil'); await majNotifs();
+  });
+}
+// Ouverture depuis une notification : ?o=actus (ou entr, moi) ouvre l'onglet voulu
+function ongletDemande(){
+  const o = new URLSearchParams(location.search).get('o'); if(!o) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if(['actus', 'entr', 'moi'].includes(o)) setTimeout(() => aller(o), 0);
+}
 function majAppli(){
   const box = $('#mapp'); if(!box) return;
   let corps;
@@ -1768,7 +1837,7 @@ function majAppli(){
   box.innerHTML = `<b>L’appli sur ton téléphone</b>${corps}`;
   if($('#minst')) $('#minst').onclick = async () => { const ev = PWA.invite; if(!ev) return; PWA.invite = null; ev.prompt(); try{ await ev.userChoice; }catch(_){} majAppli(); };
 }
-init();
+init().then(ongletDemande);
 </script>
 </body>
 </html>

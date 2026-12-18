@@ -12,3 +12,7 @@ verify_jwt = false
 # Classement Volley34 (données publiques, cache 24 h) : pas de contrôle d'accès.
 [functions.classement]
 verify_jwt = false
+
+# Notifications push : vide la file remplie par la base (rien d’autre), et donne la clé publique VAPID.
+[functions.notifs]
+verify_jwt = false
