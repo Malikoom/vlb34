@@ -1518,14 +1518,12 @@ async function pageMoi(){
       ${genre === 2 ? ligne('b', 'Bijoux et maquillage', 0, 4, AV.noms.bf) : ligne('b', genre === 1 ? 'Barbe et moustache' : 'Barbe ou bijoux')}${pastilles('y', 'Yeux', AV.iris)}${ligne('e', 'Expression')}${ligne('a', 'Accessoire')}${ligne('f', 'Fond')}
       <p style="margin-top:12px">${p.avatar ? '<button type="button" class="lnk" id="avx">Retirer mon avatar (revenir aux initiales)</button>' : ''}</p>
       <button class="prim msave" style="width:100%">Enregistrer mon avatar</button>`, false)}
-    ${p.peut_basculer_genre ? `<div class="box" style="margin-top:12px"><b>Test (preprod)</b><p class="mut" style="margin:4px 0 8px;font-size:.88rem">Visible seulement pour toi : change ton genre sur la preprod pour voir l’autre série de choix.</p><button class="prim sec" id="mgenre">Passer en ${genre === 2 ? 'homme' : 'femme'}</button></div>` : ''}
     ${acc('moi:niv', 'Mon niveau', '', '<div id="mniv"><p class="mut">Chargement du niveau…</p></div>', false)}
     ${acc('moi:aff', 'Mes affinités', '', '<div id="maff"><p class="mut">Chargement des affinités…</p></div>', false)}
     ${acc('moi:app', 'L’appli sur ton téléphone', '', '<div id="mapp"></div>', false)}
     ${acc('moi:notif', 'Notifications', '', '<div id="mnotif"><p class="mut">Chargement…</p></div>', false)}`;
   lierAcc(A);   // chaque partie dans un accordéon replié par défaut ; l'état ouvert/fermé est gardé entre deux affichages
   majAppli(); majNotifs();
-  if($('#mgenre')) $('#mgenre').onclick = () => run(async () => { $('#mgenre').disabled = true; await rpc('basculer_genre_test'); toast('Genre changé (preprod)'); await pageMoi(); });
   majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   let sansAvatar = false;
