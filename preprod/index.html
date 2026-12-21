@@ -1584,7 +1584,8 @@ async function pageMoi(){
   }));
 }
 
-// Mon niveau (v25) : le joueur voit son niveau en cours (jaune) et sa demande en attente (bleu pointillé) ; jamais celui des autres
+// Mon niveau (v25, v26) : niveau en cours en jaune, demande en attente en bleu pointillé ; jamais celui des autres.
+// Le serveur ne renvoie `actuel` qu'une fois le niveau confirmé par le joueur ou tranché par Nico.
 const NIVEAUX = [[1, 'Débutant(e)', 'Je découvre ou je reprends, les gestes de base ne sont pas encore acquis.'],
   [2, 'Je me débrouille', 'Je fais des passes et des manchettes, mon service passe souvent.'],
   [3, 'À l’aise', 'Je suis régulier(e) en réception et au service, et on construit en 3 touches.'],
@@ -1595,7 +1596,7 @@ async function majNiveau(){
   const box = $('#mniv'); if(!box) return;
   const nom = v => NIVEAUX[v - 1][1];
   const etatNiv = demande ? `Tu as demandé « ${nom(demande)} » : Nico doit encore valider. ${actuel ? `D’ici là, tu restes « ${nom(actuel)} ». ` : ''}Retape ta demande pour l’annuler.`
-    : actuel ? 'Tu penses être à un autre niveau ? Touche-le pour le proposer à Nico.' : 'Tu n’as pas encore de niveau : touche celui qui te correspond pour le proposer à Nico.';
+    : actuel ? 'Tu penses être à un autre niveau ? Touche-le pour le proposer à Nico.' : 'Touche le niveau qui te correspond pour l’enregistrer.';
   box.innerHTML = `    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : les autres joueurs ne voient pas ton niveau. Il sert à faire des équipes équilibrées, et c’est Nico qui valide les changements.</p>
     <div class="nivs" role="group" aria-label="Mon niveau">${NIVEAUX.map(([v, l, d]) => { const on = v === actuel, att = v === demande;
       return `<button type="button" class="${on ? 'on' : att ? 'att' : ''}" ${on ? 'aria-current="true"' : ''} data-niv="${v}">${on ? '<i class="tag">Ton niveau</i>' : att ? '<i class="tag">En attente</i>' : ''}<b>${l}</b><small>${d}</small></button>`; }).join('')}</div>
@@ -1604,9 +1605,10 @@ async function majNiveau(){
     const v = +b.dataset.niv, retrait = v === demande || v === actuel;
     if(v === actuel && !demande) return;   // déjà son niveau, rien à annuler
     box.querySelectorAll('button').forEach(x => x.disabled = true);
-    try{ await rpc('maj_mon_niveau', {p_niveau: retrait ? null : v}); await majNiveau(); toast(retrait ? 'Demande annulée' : 'Demande envoyée à Nico'); }
+    try{ await rpc('maj_mon_niveau', {p_niveau: retrait ? null : v}); const n = await majNiveau(); toast(retrait ? 'Demande annulée' : n === v ? 'Niveau enregistré' : 'Demande envoyée à Nico'); }
     finally{ box.querySelectorAll('button').forEach(x => x.disabled = false); }
   }));
+  return actuel;
 }
 
 // Mode Nico : niveaux déclarés à traiter (niveau actuel visible seulement ici)
@@ -1615,7 +1617,7 @@ async function adminNiveaux(){
   try{ L = await rpc('admin_niveaux_declares', {p_code: code}); }catch(e){ toast(e.message); return; }
   const lib = v => v ? `${v} · ${NIVEAUX[v - 1][1]}` : '—';
   $('#app').innerHTML = bar('Niveaux déclarés') + `<div class="box">
-    <p class="mut" style="margin-top:0">Chaque joueur voit son niveau dans « Mon espace » et peut en demander un autre. « Valider » applique sa demande ; « Garder » la retire et laisse le niveau actuel. Il verra le résultat dans « Mon espace ».</p>
+    <p class="mut" style="margin-top:0">Chaque joueur choisit son niveau dans « Mon espace ». Ne s’affichent ici que les choix différents du niveau actuel, qu’il ne voit pas avant ta réponse la première fois. « Valider » applique son choix ; « Garder » laisse le niveau actuel. Dans les deux cas, il verra ensuite le niveau retenu.</p>
     ${L.length ? `<table class="stt"><tr><th>Joueur</th><th>Déclaré</th><th>Actuel</th><th></th></tr>${L.map(x => `<tr><td>${esc(x.prenom)}</td><td>${lib(x.declare)}</td><td>${lib(x.actuel)}</td>
       <td style="text-align:right"><button class="lnk" data-nv="${x.id}" data-ok="1">Valider</button> <button class="lnk" data-nv="${x.id}" data-ok="0">Garder</button></td></tr>`).join('')}</table>`
       : '<p class="mut">Rien à traiter.</p>'}</div>`;
