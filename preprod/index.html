@@ -512,9 +512,9 @@ function avChapeau(k){
     + `<path d="M7 31 Q13 25 22 30 Q50 38 78 30 Q87 25 93 31 Q86 41 50 40 Q14 41 7 31Z" fill="#b07440" ${L}/><path d="M16 33 Q50 40 84 33" stroke="#7a4a22" stroke-width="1.2" fill="none"/>`;
   if(k === 4) return `<g transform="translate(0 3.5)"><path d="M29 25 Q34 6 58 5 Q72 5 74 12 Q66 10 62 14 Q68 18 71 25Z" fill="#d62f2f" ${L}/><path d="M40 10 Q50 6 60 8" stroke="#fff" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round"/>`
     + `<rect x="25" y="22" width="50" height="10" rx="5" fill="#fff" ${L}/><circle cx="74" cy="12" r="5.5" fill="#fff" ${L}/></g>`;
-  if(k === 5) return `<path d="M28 33 Q30 14 50 13 Q70 14 72 33" stroke="${AV_INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+  if(k === 5) return `<g transform="translate(0 4)"><path d="M28 33 Q30 14 50 13 Q70 14 72 33" stroke="${AV_INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`
     + `<path d="M27 24 L25 5 L42 15Z" fill="${AV_INK}" ${L}/><path d="M29.5 19 L28.5 10 L37 15Z" fill="#f59ab0"/>`
-    + `<path d="M73 24 L75 5 L58 15Z" fill="${AV_INK}" ${L}/><path d="M70.5 19 L71.5 10 L63 15Z" fill="#f59ab0"/>`;
+    + `<path d="M73 24 L75 5 L58 15Z" fill="${AV_INK}" ${L}/><path d="M70.5 19 L71.5 10 L63 15Z" fill="#f59ab0"/></g>`;
   return '';
 }
 // Valeur entière dans [0, max] sinon valeur par défaut (données venant du serveur ou anciennes versions)
