@@ -1,4 +1,4 @@
--- v23 : avatar, nouvelle clé "k" chapeau 0-5 (0 aucun, 1 casquette, 2 casquette à l'envers, 3 cowboy, 4 bonnet de Noël, 5 oreilles de chat)
+-- v23 : avatar, nouvelle clé "k" chapeau 0-4 (0 aucun, 1 casquette, 2 cowboy, 3 bonnet de Noël, 4 oreilles de chat)
 -- Les autres clés ne changent pas (Blush/Fard et Bouc et moustache réutilisent les valeurs existantes de "b").
 create or replace function public.avatar_valide(a jsonb) returns boolean
 language sql immutable as $$
@@ -14,6 +14,6 @@ language sql immutable as $$
     and coalesce((a->>'e')::int, 0) between 0 and 4
     and coalesce((a->>'a')::int, 0) between 0 and 4
     and coalesce((a->>'f')::int, 0) between 0 and 2
-    and coalesce((a->>'k')::int, 0) between 0 and 5
+    and coalesce((a->>'k')::int, 0) between 0 and 4
   )
 $$;
