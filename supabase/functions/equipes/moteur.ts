@@ -8,7 +8,7 @@ export type Mode = 'equilibre' | 'competition';
 
 export interface Joueur {
   n: string;                 // nom affiché (unique dans une génération)
-  niveau: number;            // 1 (débutant) à 4 (confirmé) ; 2.5 si inconnu (invités)
+  niveau: number;            // 1 (débutant) à 5 (confirmé) ; 2.5 si inconnu (invités)
   genre: 1 | 2 | null;       // null si inconnu
   passeur: 0 | 1 | 2;        // 0 non, 1 si besoin, 2 rôle principal
   club: Club;                // équipe de compétition

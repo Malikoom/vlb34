@@ -1582,10 +1582,11 @@ async function pageMoi(){
 }
 
 // Mon niveau : auto-évaluation privée ; le joueur ne voit jamais le niveau de Nico, qui valide ou non
-const NIVEAUX = [[1, 'Débutant(e)', 'Je découvre ou je reprends : les gestes de base ne sont pas encore acquis.'],
-  [2, 'Je me débrouille', 'Je fais des passes et des manchettes, le service passe souvent.'],
-  [3, 'À l’aise', 'Je construis le jeu en 3 touches, j’attaque et je sers régulièrement.'],
-  [4, 'Confirmé(e)', 'J’ai joué en club ou en compétition, je tiens tous les postes.']];
+const NIVEAUX = [[1, 'Débutant(e)', 'Je découvre ou je reprends, les gestes de base ne sont pas encore acquis.'],
+  [2, 'Je me débrouille', 'Je fais des passes et des manchettes, mon service passe souvent.'],
+  [3, 'À l’aise', 'Je suis régulier(e) en réception et au service, et on construit en 3 touches.'],
+  [4, 'Solide', 'J’attaque, je bloque et je défends, et je tiens l’échange quand le jeu accélère.'],
+  [5, 'Confirmé(e)', 'J’ai joué en compétition, je suis à l’aise à tous les postes et je fais la différence en match.']];
 async function majNiveau(n){
   if(n === undefined) n = await rpc('mon_niveau');
   const box = $('#mniv'); if(!box) return;
@@ -1608,7 +1609,7 @@ async function adminNiveaux(){
   $('#app').innerHTML = bar('Niveaux déclarés') + `<div class="box">
     <p class="mut" style="margin-top:0">Chaque joueur peut indiquer son niveau dans « Mon espace », sans voir le tien. Ne s’affichent ici que les déclarations différentes de ton niveau actuel. « Valider » remplace ton niveau par le sien ; « Garder » laisse le tien.</p>
     ${L.length ? `<table class="stt"><tr><th>Joueur</th><th>Déclaré</th><th>Actuel</th><th></th></tr>${L.map(x => `<tr><td>${esc(x.prenom)}</td><td>${lib(x.declare)}</td><td>${lib(x.actuel)}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="lnk" data-nv="${x.id}" data-ok="1">Valider</button> <button class="lnk" data-nv="${x.id}" data-ok="0">Garder</button></td></tr>`).join('')}</table>`
+      <td style="text-align:right"><button class="lnk" data-nv="${x.id}" data-ok="1">Valider</button> <button class="lnk" data-nv="${x.id}" data-ok="0">Garder</button></td></tr>`).join('')}</table>`
       : '<p class="mut">Rien à traiter.</p>'}</div>`;
   $('#ret').onclick = adminListe;
   $('#app').querySelectorAll('[data-nv]').forEach(b => b.onclick = () => run(async () => {

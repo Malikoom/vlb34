@@ -20,7 +20,7 @@ function jeu(n: number, seed = 1, opts: { bleu?: number; ace?: number } = {}): J
   const js: Joueur[] = [];
   for (let i = 1; i <= n; i++) {
     const club: Club = i <= (opts.bleu ?? 0) ? 'Blocklieu' : i <= (opts.bleu ?? 0) + (opts.ace ?? 0) ? 'AceCules' : null;
-    const niveau = i <= 3 ? 1 : 2 + Math.floor(r() * 3);
+    const niveau = i <= 3 ? 1 : 2 + Math.floor(r() * 4);
     js.push({
       n: 'J' + i, niveau,
       genre: r() < 0.35 ? 2 : 1,
@@ -357,5 +357,52 @@ test('compétition : autres terrains seulement à partir de 6 joueurs restants, 
     assert.equal(r.equipes[1].length, 4);
     assert.ok(r.equipes.slice(2).every(t => t.length >= 3 && t.length <= 6), `n=${n} : ${r.equipes.map(t => t.length)}`);
     if (remplacants) assert.ok(r.avertissements.some(a => a.includes('sur le match')));
+  }
+});
+
+// ---------- 5 niveaux (v24) ----------
+/** Groupe type du club sur 5 niveaux (effectifs synthétiques) + deux invités à 2,5. */
+function club5(n: number, seed: number): Joueur[] {
+  const r = prng(seed * 7919);
+  const sac = [1, 1, 1, ...Array(7).fill(2), ...Array(16).fill(3), ...Array(8).fill(4), ...Array(6).fill(5)]
+    .map(niveau => ({ niveau, k: r() })).sort((a, b) => a.k - b.k).slice(0, n - 2).map(x => x.niveau);
+  return [...sac, 2.5, 2.5].map((niveau, i) => ({
+    n: 'J' + (i + 1), niveau, genre: r() < 0.35 ? 2 : 1,
+    passeur: (r() < 0.25 ? 2 : r() < 0.3 ? 1 : 0) as 0 | 1 | 2, club: null,
+  }));
+}
+
+test('5 niveaux : débutants séparés, équipes de force proche, invités compris', () => {
+  const ecarts: number[] = [];
+  for (let seed = 1; seed <= 40; seed++) {
+    const js = club5(12 + (seed % 3) * 6, seed);
+    const r = generer({ joueurs: js, terrains: 3, mode: 'equilibre', rng: prng(seed) });
+    const par = new Map(js.map(j => [j.n, j]));
+    for (const t of r.equipes) assert.ok(t.filter(n => par.get(n)!.niveau <= 1).length <= 1, `seed ${seed} : débutants ensemble`);
+    const m = r.equipes.map(t => t.reduce((a, n) => a + par.get(n)!.niveau, 0) / t.length);
+    ecarts.push(Math.max(...m) - Math.min(...m));
+  }
+  const moyen = ecarts.reduce((a, b) => a + b, 0) / ecarts.length;
+  assert.ok(moyen < 0.5, `écart moyen ${moyen.toFixed(2)}`);
+  assert.ok(Math.max(...ecarts) < 1, `écart max ${Math.max(...ecarts).toFixed(2)}`);
+});
+
+test('5 niveaux : les « Confirmé(e) » (5) ne sont pas regroupés dans une équipe', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const js = [5, 5, 3, 3, 3, 3, 3, 3, 2, 2].map((niveau, i) => J('J' + (i + 1), null, 1, i % 5 === 0 ? 2 : 0, niveau));
+    const r = generer({ joueurs: js, terrains: 1, mode: 'equilibre', rng: prng(seed) });
+    assert.ok(!ensemble(r, 'J1', 'J2'), `seed ${seed}`);
+  }
+});
+
+test('5 niveaux : en compétition, un 5 est aligné avant un 4', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const js = [
+      J('B1', 'Blocklieu', 2, 2, 5), J('B2', 'Blocklieu', 1, 0, 5), J('B3', 'Blocklieu', 1, 0, 5), J('B4', 'Blocklieu', 1, 0, 5), J('B5', 'Blocklieu', 1, 0, 4),
+      J('A1', 'AceCules', 2, 2, 4), J('A2', 'AceCules', 1, 0, 4), J('A3', 'AceCules', 1, 0, 4), J('A4', 'AceCules', 1, 0, 4), J('A5', 'AceCules', 1, 0, 3),
+    ];
+    const r = generer({ joueurs: js, terrains: 1, mode: 'competition', rng: prng(seed) });
+    assert.deepEqual(r.equipes[0], ['B1', 'B2', 'B3', 'B4'], `seed ${seed}`);
+    assert.deepEqual(r.equipes[1], ['A1', 'A2', 'A3', 'A4'], `seed ${seed}`);
   }
 });
