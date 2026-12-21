@@ -397,7 +397,7 @@ const AV = {
   noms: {t: ['Très clair', 'Clair', 'Mat', 'Foncé', 'Très foncé'],
     c: ['Carré', 'Queue haute', 'Macarons', 'Long', 'Afro', 'Chauve', 'Ébouriffé', 'Dégradé', 'Chignon', 'Brosse'],
     h: ['Noir', 'Brun', 'Châtain', 'Blond', 'Roux', 'Gris'], b: ['Aucune', '3 jours', 'Courte', 'Bouc', 'Moustache'],
-    bf: ['Aucun', 'Créoles', 'Rouge à lèvres', 'Eye-liner', 'Paillettes'],   // même clé b : bijoux et maquillage quand la coiffure est une coiffure femme
+    bf: ['Aucun', 'Créoles', 'Rouge à lèvres', 'Blush', 'Fard'],   // même clé b : bijoux et maquillage quand la coiffure est une coiffure femme
     y: ['Marron', 'Noisette', 'Vert', 'Bleu', 'Gris'], e: ['Normal', 'Grand sourire', 'Concentré', 'Cri d’attaque', 'Clin d’œil'],
     a: ['Aucun', 'Bandeau éponge', 'Lunettes de sport', 'Bandana', 'Solaires'], f: ['Ballon', 'Club', 'Beach']}
 };
@@ -475,10 +475,13 @@ function avBarbe(b, h){
 }
 // Bijoux et maquillage (coiffure femme, clé b) : dessous = sous la bouche, dessus = après les yeux
 function avBijoux(b, dessus){
-  if(!dessus) return b === 2 ? `<path d="M43.5 69 Q47 65.5 50 67.5 Q53 65.5 56.5 69 Q50 75 43.5 69Z" fill="#d6304a" stroke="${AV_INK}" stroke-width="1"/>` : '';
+  if(!dessus){
+    if(b === 2) return `<path d="M43.5 69 Q47 65.5 50 67.5 Q53 65.5 56.5 69 Q50 75 43.5 69Z" fill="#d6304a" stroke="${AV_INK}" stroke-width="1"/>`;
+    return '';
+  }
   if(b === 1) return `<g fill="none" stroke="${AV_YEL}" stroke-width="2.2"><circle cx="27.5" cy="64" r="4"/><circle cx="72.5" cy="64" r="4"/></g>`;
-  if(b === 3) return `<path d="M33 52 L28.5 48.5 M67 52 L71.5 48.5" stroke="${AV_INK}" stroke-width="2.4" stroke-linecap="round"/>`;
-  if(b === 4) return `<g fill="${AV_YEL}" stroke="${AV_INK}" stroke-width=".6">${[[33,62],[36.5,64.5],[31,65.5],[67,62],[63.5,64.5],[69,65.5]].map(([x, y]) => `<path d="M${x} ${y-2} L${x+.7} ${y-.7} L${x+2} ${y} L${x+.7} ${y+.7} L${x} ${y+2} L${x-.7} ${y+.7} L${x-2} ${y} L${x-.7} ${y-.7}Z"/>`).join('')}</g>`;
+  if(b === 4) return [41, 59].map(x => `<path d="M${x-9} 52 Q${x-8} 40 ${x} 41 Q${x+8} 40 ${x+9} 51 Q${x} 43.5 ${x-9} 52Z" fill="#a64fe0" opacity=".8"/>`).join('');   // fard à paupières : croissant au-dessus des cils, par-dessus la frange
+  if(b === 3) return `<g fill="#ff5d7a" opacity=".6"><ellipse cx="34" cy="64" rx="6" ry="3.4"/><ellipse cx="66" cy="64" rx="6" ry="3.4"/></g><path d="M31 65 L33 62.5 M34.5 65 L36.5 62.5 M63.5 65 L65.5 62.5 M67 65 L69 62.5" stroke="#e0405e" stroke-width="1" stroke-linecap="round" opacity=".8"/>`;   // blush
   return '';
 }
 function avAccessoire(a){
