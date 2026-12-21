@@ -255,6 +255,9 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .nivs button{text-align:left;border:2px solid var(--bd);background:transparent;color:var(--txt);border-radius:10px;padding:8px 12px}
 .nivs button b{display:block}.nivs button small{color:var(--mut)}
 .nivs button.on{border-color:var(--yel);background:rgba(237,196,6,.14)}
+.nivs button.att{border:2px dashed var(--ink);background:rgba(90,120,220,.12)}
+.nivs .tag{float:right;margin-left:8px;border-radius:999px;padding:1px 9px;font-size:.75rem;font-weight:700;font-style:normal}
+.nivs .on .tag{background:var(--yel);color:#173889}.nivs .att .tag{background:var(--ink);color:var(--card)}
 .afadd{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.afadd select{flex:1 1 100%}.afadd button{flex:1}
 /* Matchs de championnat (v17) : bloc basé sur la carte d'entraînement, liseré jaune et date jaune */
 .card.mch{border:2px solid var(--yel);background:linear-gradient(180deg,rgba(237,196,6,.10),transparent 90px),var(--card)}
@@ -1581,22 +1584,27 @@ async function pageMoi(){
   }));
 }
 
-// Mon niveau : auto-évaluation privée ; le joueur ne voit jamais le niveau de Nico, qui valide ou non
+// Mon niveau (v25) : le joueur voit son niveau en cours (jaune) et sa demande en attente (bleu pointillé) ; jamais celui des autres
 const NIVEAUX = [[1, 'Débutant(e)', 'Je découvre ou je reprends, les gestes de base ne sont pas encore acquis.'],
   [2, 'Je me débrouille', 'Je fais des passes et des manchettes, mon service passe souvent.'],
   [3, 'À l’aise', 'Je suis régulier(e) en réception et au service, et on construit en 3 touches.'],
   [4, 'Solide', 'J’attaque, je bloque et je défends, et je tiens l’échange quand le jeu accélère.'],
   [5, 'Confirmé(e)', 'J’ai joué en compétition, je suis à l’aise à tous les postes et je fais la différence en match.']];
-async function majNiveau(n){
-  if(n === undefined) n = await rpc('mon_niveau');
+async function majNiveau(){
+  const {actuel, demande} = await rpc('mes_niveaux');
   const box = $('#mniv'); if(!box) return;
-  box.innerHTML = `    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seul Nico voit ta réponse. Elle l’aide à faire des équipes équilibrées ; c’est lui qui décide du niveau utilisé.</p>
-    <div class="nivs" role="radiogroup" aria-label="Mon niveau">${NIVEAUX.map(([v, l, d]) => `<button type="button" role="radio" aria-checked="${n === v}" class="${n === v ? 'on' : ''}" data-niv="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
-    ${n ? '<p class="mut" style="margin:8px 0 0;font-size:.85rem">Envoyé à Nico. Retape ton choix pour le retirer.</p>' : ''}`;
+  const nom = v => NIVEAUX[v - 1][1];
+  const etatNiv = demande ? `Tu as demandé « ${nom(demande)} » : Nico doit encore valider. ${actuel ? `D’ici là, tu restes « ${nom(actuel)} ». ` : ''}Retape ta demande pour l’annuler.`
+    : actuel ? 'Tu penses être à un autre niveau ? Touche-le pour le proposer à Nico.' : 'Tu n’as pas encore de niveau : touche celui qui te correspond pour le proposer à Nico.';
+  box.innerHTML = `    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : les autres joueurs ne voient pas ton niveau. Il sert à faire des équipes équilibrées, et c’est Nico qui valide les changements.</p>
+    <div class="nivs" role="group" aria-label="Mon niveau">${NIVEAUX.map(([v, l, d]) => { const on = v === actuel, att = v === demande;
+      return `<button type="button" class="${on ? 'on' : att ? 'att' : ''}" ${on ? 'aria-current="true"' : ''} data-niv="${v}">${on ? '<i class="tag">Ton niveau</i>' : att ? '<i class="tag">En attente</i>' : ''}<b>${l}</b><small>${d}</small></button>`; }).join('')}</div>
+    <p class="mut" style="margin:8px 0 0;font-size:.85rem" aria-live="polite">${etatNiv}</p>`;
   box.querySelectorAll('[data-niv]').forEach(b => b.onclick = () => run(async () => {
+    const v = +b.dataset.niv, retrait = v === demande || v === actuel;
+    if(v === actuel && !demande) return;   // déjà son niveau, rien à annuler
     box.querySelectorAll('button').forEach(x => x.disabled = true);
-    const v = +b.dataset.niv;
-    try{ await majNiveau(await rpc('maj_mon_niveau', {p_niveau: v === n ? null : v})); toast(v === n ? 'Niveau retiré' : 'Niveau envoyé à Nico'); }
+    try{ await rpc('maj_mon_niveau', {p_niveau: retrait ? null : v}); await majNiveau(); toast(retrait ? 'Demande annulée' : 'Demande envoyée à Nico'); }
     finally{ box.querySelectorAll('button').forEach(x => x.disabled = false); }
   }));
 }
@@ -1607,7 +1615,7 @@ async function adminNiveaux(){
   try{ L = await rpc('admin_niveaux_declares', {p_code: code}); }catch(e){ toast(e.message); return; }
   const lib = v => v ? `${v} · ${NIVEAUX[v - 1][1]}` : '—';
   $('#app').innerHTML = bar('Niveaux déclarés') + `<div class="box">
-    <p class="mut" style="margin-top:0">Chaque joueur peut indiquer son niveau dans « Mon espace », sans voir le tien. Ne s’affichent ici que les déclarations différentes de ton niveau actuel. « Valider » remplace ton niveau par le sien ; « Garder » laisse le tien.</p>
+    <p class="mut" style="margin-top:0">Chaque joueur voit son niveau dans « Mon espace » et peut en demander un autre. « Valider » applique sa demande ; « Garder » la retire et laisse le niveau actuel. Il verra le résultat dans « Mon espace ».</p>
     ${L.length ? `<table class="stt"><tr><th>Joueur</th><th>Déclaré</th><th>Actuel</th><th></th></tr>${L.map(x => `<tr><td>${esc(x.prenom)}</td><td>${lib(x.declare)}</td><td>${lib(x.actuel)}</td>
       <td style="text-align:right"><button class="lnk" data-nv="${x.id}" data-ok="1">Valider</button> <button class="lnk" data-nv="${x.id}" data-ok="0">Garder</button></td></tr>`).join('')}</table>`
       : '<p class="mut">Rien à traiter.</p>'}</div>`;
