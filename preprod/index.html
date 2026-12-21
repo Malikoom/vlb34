@@ -1070,21 +1070,26 @@ async function majAdmin(){
   if(sess) p = await rpc('mon_profil').catch(() => null);
   estAdmin = !!(p && p.admin);
   majBandeau(p);
-  if(!estAdmin && modeNico){ modeNico = false; aller(ongletActif()); }
+  if(!estAdmin && modeNico) aller(avantAdmin);
   majLock();
 }
 function ongletActif(){ const b = document.querySelector('.tabs .on'); return b ? b.dataset.t : 'moi'; }   // 'moi' : espace perso (avatar en haut à droite)
+let avantAdmin = 'entr';   // onglet affiché avant l'admin : le cadenas y ramène
 async function basculerNico(){
-  if(modeNico){ modeNico = false; majLock(); aller(ongletActif()); return; }
+  if(modeNico) return aller(avantAdmin);
   await majAdmin(); if(!estAdmin) return toast('Mode admin réservé aux administrateurs.');
+  avantAdmin = ongletActif();
   modeNico = true; majLock();
-  aller(ongletActif());
+  // Depuis Actus, le cadenas ouvre la gestion des actus ; de partout ailleurs, l'accueil admin
+  if(avantAdmin === 'actus') pageActus(); else { marquerTab('admin'); adminListe(); }
+  window.scrollTo(0, 0);
 }
 const bar = (t, racine) => racine ? `<h2>${t}</h2>` : `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
 async function adminListe(){
   let l, cm;
   try{ [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;   // sorti de l'admin pendant le chargement
   const j0 = ajd();
   const futur = l.filter(s => s.date >= j0), passe = l.filter(s => s.date < j0).reverse();
   const carteA = s => {
@@ -1108,9 +1113,10 @@ async function adminListe(){
       <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>
-    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button><button class="prim sec ic" id="lp">${ICO.link}Liens personnels</button><button class="prim sec ic" id="nv">${ICO.chart}Niveaux déclarés</button></div>`;
+    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button><button class="prim sec ic" id="lp">${ICO.link}Liens personnels</button><button class="prim sec ic" id="nv">${ICO.chart}Niveaux déclarés</button><button class="prim sec ic" id="ga">${ICO.pen}Gérer les actus</button></div>`;
   $('#st').onclick = adminStats;
   $('#nv').onclick = adminNiveaux;
+  $('#ga').onclick = () => { avantAdmin = 'actus'; marquerTab('actus'); pageActus(); window.scrollTo(0, 0); };
   $('#lp').onclick = adminLiens;
   $('#af').onclick = adminAffinites;
   $('#gen').onclick = () => run(async () => {
@@ -1126,6 +1132,7 @@ async function adminEquipes(s){
   let d, cm, rp;
   try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
   // Cmax : terrains disponibles (choix de Nico ; mardi 1 ; jeudi 3, ou 2 s'il y a match).
   // C : terrains affichés ; la génération en utilise le moins possible (équipes jusqu'à 6).
@@ -1300,6 +1307,7 @@ async function adminDetail(s){
   let d;
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
   $('#app').innerHTML = bar(`${fmt(s.date)} · ${hh(s.debut)}`) + `
     <div class="box"><input id="note" placeholder="Message (facultatif)" aria-label="Message (facultatif)" value="${esc(s.note || '')}" style="width:100%">
@@ -1344,6 +1352,7 @@ async function adminStats(){
   let d;
   try{ d = await rpc('admin_assiduite', {p_code: code}); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const COL = [['prenom', 'Joueur'], ['present', '✓', 'ok'], ['pas_sur', '?', 'ps'], ['absent', '✕', 'ko'], ['sans_reponse', '—', 'no']];   // « Match » compte comme présent (v13)
   const pst = ([k, c, cl]) => cl ? `<span class="pst ${cl}" aria-hidden="true">${c}</span>` : c;   // pastille de couleur, comme « Qui vient ? »
   const LEG = {present: 'Présent (match compris)', pas_sur: 'Pas sûr(e)', absent: 'Absent', sans_reponse: 'Pas répondu'};
@@ -1378,6 +1387,7 @@ async function adminLiens(){
   let L;
   try{ L = await rpc('admin_liens', {p_code: code}); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const q0 = $('#ql') ? $('#ql').value : '';
   $('#app').innerHTML = bar('Liens personnels') + `<div class="box">
     <p class="mut" style="margin-top:0">Envoie à chaque joueur <b>son</b> message en privé (WhatsApp), jamais dans le groupe. « Renouveler » invalide l’ancien lien et déconnecte ses appareils : à faire si un lien a circulé.</p>
@@ -1445,6 +1455,7 @@ async function adminAffinites(){
   let L, S;
   try{ [L, S] = await Promise.all([rpc('admin_affinites', {p_code: code}), rpc('admin_souhaits', {p_code: code}).catch(() => [])]); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
   const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
   const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
@@ -1500,9 +1511,11 @@ function majMoib(){
   $('#moib').innerHTML = j ? avatarSvg(j.avatar, 48, (j.pseudo || j.prenom)[0].toUpperCase())
     : `<svg class="av" width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.14)"/><circle cx="32" cy="26" r="9" fill="none" stroke="#edc406" stroke-width="4"/><path d="M16 50 Q32 34 48 50" fill="none" stroke="#edc406" stroke-width="4" stroke-linecap="round"/></svg>`;
 }
+// Ouvrir un onglet ou Mon espace fait toujours sortir de l'admin
 function aller(t){
+  if(modeNico){ modeNico = false; majLock(); }
   marquerTab(t);
-  if(t === 'actus') pageActus(); else if(t.startsWith('eq:')){ pageEquipe(t.slice(3)); pastille(); } else if(t === 'moi'){ pageMoi(); pastille(); } else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
+  if(t === 'actus') pageActus(); else if(t.startsWith('eq:')){ pageEquipe(t.slice(3)); pastille(); } else if(t === 'moi'){ pageMoi(); pastille(); } else { moi ? charger() : choisir(); pastille(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => aller(b.dataset.t));
@@ -1615,6 +1628,7 @@ async function majNiveau(){
 async function adminNiveaux(){
   let L;
   try{ L = await rpc('admin_niveaux_declares', {p_code: code}); }catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const lib = v => v ? `${v} · ${NIVEAUX[v - 1][1]}` : '—';
   $('#app').innerHTML = bar('Niveaux déclarés') + `<div class="box">
     <p class="mut" style="margin-top:0">Chaque joueur choisit son niveau dans « Mon espace ». Ne s’affichent ici que les choix différents du niveau actuel, qu’il ne voit pas avant ta réponse la première fois. « Valider » applique son choix ; « Garder » laisse le niveau actuel. Dans les deux cas, il verra ensuite le niveau retenu.</p>
