@@ -416,12 +416,12 @@ function avFond(f){
   if(f === 2) return '<rect width="100" height="100" fill="#8fd6ef"/><circle cx="80" cy="20" r="10" fill="#ffe066"/><path d="M0 62 Q25 56 50 62 T100 62 V100 H0Z" fill="#2aa1c4"/><path d="M0 78 Q30 72 60 78 T100 77 V100 H0Z" fill="#f1d9a7"/>';
   return `<rect width="100" height="100" fill="${AV_NAVY}"/><path d="M100 0 V100 H0Z" fill="${AV_YEL}"/>`;
 }
-function avDerriere(c, h){
+function avDerriere(c, h, chapeau = false){
   if(c === 'f_long') return `<path d="M24 46 Q22 18 50 15 Q78 18 76 46 L80 96 L70 88 L64 98 L58 90 L42 90 L36 98 L30 88 L20 96Z" fill="${h}" ${AV_L}/>`;
   if(c === 'f_carre') return `<path d="M25 46 Q23 18 50 16 Q77 18 75 46 L77 74 L70 68 L66 76 L60 70 H40 L34 76 L30 68 L23 74Z" fill="${h}" ${AV_L}/>`;
   if(c === 'f_queue') return `<path d="M66 22 Q92 18 90 46 Q88 64 76 80 L78 66 L70 72 Q80 50 70 34Z" fill="${h}" ${AV_L}/>`;
   if(c === 'f_odango') return `<circle cx="28" cy="20" r="11" fill="${h}" ${AV_L}/><circle cx="72" cy="20" r="11" fill="${h}" ${AV_L}/>`;
-  if(c === 'f_afro') return [[26,34],[34,20],[50,14],[66,20],[74,34],[78,48],[22,48],[20,62],[80,62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="${h}" ${AV_L}/>`).join('');
+  if(c === 'f_afro') return [[26,34],[34,20],[50,14],[66,20],[74,34],[78,48],[22,48],[20,62],[80,62]].filter(([x, y]) => !chapeau || y >= 34).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="${h}" ${AV_L}/>`).join('');   // sous un chapeau : sans les boules du haut, les côtés restent ronds
   if(c === 'h_bun') return `<circle cx="50" cy="13" r="8" fill="${h}" ${AV_L}/>`;
   return '';
 }
@@ -522,9 +522,10 @@ const avVal = (a, k) => Number.isInteger(a[k]) && a[k] >= 0 && a[k] <= AV.max[k]
 function avatarSvg(a, px = 24, ini = '?'){
   if(!a) return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#173889" stroke="#edc406" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="30" fill="#edc406">${esc(ini)}</text></svg>`;
   const v = k => avVal(a, k), p = AV.peau[v('t')], [hc, hl] = AV.chev[v('h')], c = AV_COIF[v('c')], cid = 'avc' + (++avN);
-  const k = AV_KCHOIX[v('k')], bord = AV_KBORD[k] && (v('c') >= 5 ? [0, 100, AV_KBORD[k][2]] : AV_KBORD[k]),   // coiffures homme : rien ne dépasse sur les côtés (pointes de l'ébouriffé)
+  // masque des cheveux sous le chapeau : toute la largeur pour les coiffures homme (pointes de l'ébouriffé) et les macarons ; l'afro n'est pas masqué mais perd ses boules du haut
+  const k = AV_KCHOIX[v('k')], afro = c === 'f_afro', bord = AV_KBORD[k] && !afro && (v('c') >= 5 || c === 'f_odango' ? [0, 100, AV_KBORD[k][2]] : AV_KBORD[k]),
     cheveux = x => bord ? `<g clip-path="url(#${cid}k)">${x}</g>` : x;   // cheveux masqués au-dessus du bord du chapeau
-  let g = avFond(v('f')) + cheveux(avDerriere(c, hc)) + avBas(p[1]);
+  let g = avFond(v('f')) + cheveux(avDerriere(c, hc, afro && !!AV_KBORD[k])) + avBas(p[1]);
   g += `<path d="M30 44 Q29 64 40 75 Q46 81 50 81 Q54 81 60 75 Q71 64 70 44 Q70 24 50 24 Q30 24 30 44Z" fill="${p[0]}" ${AV_L}/>`;
   g += `<path d="M28 52 Q24 50 26 56 Q27 60 31 60" fill="${p[0]}" ${AV_L}/><path d="M72 52 Q76 50 74 56 Q73 60 69 60" fill="${p[0]}" ${AV_L}/>`;
   g += `<path d="M31 44 Q40 40 50 46 Q60 40 69 44 L69 40 Q50 32 31 40Z" fill="${p[1]}" opacity=".6"/>`;
@@ -532,7 +533,7 @@ function avatarSvg(a, px = 24, ini = '?'){
   const femme = v('c') <= 4;   // coiffures 0-4 : femme (bijoux et maquillage) ; 5-9 : homme (barbe)
   g += (femme ? avBijoux(v('b'), false) : avBarbe(v('b'), hc)) + cheveux(avDevant(c, hc, hl)) + avVisage(v('e'), AV.iris[v('y')]);
   if(femme) g += avBijoux(v('b'), true);
-  g += avAccessoire(v('a')) + avChapeau(k);
+  g += avAccessoire(v('a')) + (c === 'h_chauve' && k ? `<g transform="translate(0 3.5)">${avChapeau(k)}</g>` : avChapeau(k));   // crâne chauve plus bas que les cheveux : chapeau descendu
   return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${cid}"><circle cx="50" cy="50" r="50"/></clipPath>${bord ? `<clipPath id="${cid}k"><path clip-rule="evenodd" d="M0 0H100V100H0Z M${bord[0]} 0H${bord[1]}V${bord[2]}H${bord[0]}Z"/></clipPath>` : ''}</defs><g clip-path="url(#${cid})">${g}</g><circle cx="50" cy="50" r="48.5" fill="none" stroke="${AV_INK}" stroke-width="3"/></svg>`;
 }
 const parPrenom = n => joueurs.find(j => j.prenom === n);
