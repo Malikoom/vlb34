@@ -521,7 +521,8 @@ const avVal = (a, k) => Number.isInteger(a[k]) && a[k] >= 0 && a[k] <= AV.max[k]
 function avatarSvg(a, px = 24, ini = '?'){
   if(!a) return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#173889" stroke="#edc406" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="30" fill="#edc406">${esc(ini)}</text></svg>`;
   const v = k => avVal(a, k), p = AV.peau[v('t')], [hc, hl] = AV.chev[v('h')], c = AV_COIF[v('c')], cid = 'avc' + (++avN);
-  const k = v('k'), bord = AV_KBORD[k], cheveux = x => bord ? `<g clip-path="url(#${cid}k)">${x}</g>` : x;   // cheveux masqués au-dessus du bord du chapeau
+  const k = v('k'), bord = AV_KBORD[k] && (v('c') >= 5 ? [0, 100, AV_KBORD[k][2]] : AV_KBORD[k]),   // coiffures homme : rien ne dépasse sur les côtés (pointes de l'ébouriffé)
+    cheveux = x => bord ? `<g clip-path="url(#${cid}k)">${x}</g>` : x;   // cheveux masqués au-dessus du bord du chapeau
   let g = avFond(v('f')) + cheveux(avDerriere(c, hc)) + avBas(p[1]);
   g += `<path d="M30 44 Q29 64 40 75 Q46 81 50 81 Q54 81 60 75 Q71 64 70 44 Q70 24 50 24 Q30 24 30 44Z" fill="${p[0]}" ${AV_L}/>`;
   g += `<path d="M28 52 Q24 50 26 56 Q27 60 31 60" fill="${p[0]}" ${AV_L}/><path d="M72 52 Q76 50 74 56 Q73 60 69 60" fill="${p[0]}" ${AV_L}/>`;
