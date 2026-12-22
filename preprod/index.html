@@ -234,7 +234,8 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .av{display:inline-block;vertical-align:middle;flex:none;border-radius:50%}
 .gr li .av,.re small .av,.al .nm .av,.afl .av,.jck .av{margin-right:5px;vertical-align:middle}
 .gr li{display:inline-flex;align-items:center;padding:2px 0}
-.chip .av{margin:-4px 5px -4px -8px;vertical-align:middle}
+.chip:has(>.av){display:inline-flex;align-items:center;min-height:34px;padding:0 12px 0 0}   /* l'avatar remplit le bout arrondi de la capsule */
+.chip .av{width:34px;height:34px;margin:0 7px 0 0}
 .me-hd{display:flex;align-items:center;gap:14px}
 .me-hd h2{margin:0}
 .me-hd p{margin:2px 0 0}
