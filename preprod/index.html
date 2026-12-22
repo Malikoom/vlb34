@@ -625,32 +625,23 @@ async function init(){
     if(p && p.id){ moi = p.id; store.set('moi', p.id); return charger(); }
     if(p === null || !sess){ garderSession(null); store.del('moi'); alerte = 'Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico ou saisis ton code.'; }
   } else if(store.get('lie')){ store.del('lie'); store.del('moi'); alerte = 'Session expirée : rouvre ton lien personnel ou saisis ton code.'; }
-  moi = alerte ? null : store.get('moi');
-  if(!joueurs.some(j => j.id === moi)) moi = null;
-  moi ? charger() : choisir(alerte);
+  // lien personnel obligatoire : un prénom mémorisé sans session (ancien choix dans la liste) ne suffit plus
+  const ancien = store.get('moi'); store.del('moi'); moi = null;
+  choisir(alerte, ancien && !alerte ? 'Nouveau : chacun se connecte maintenant avec son lien personnel.' : '');
 }
 
-// ---------- Choix du prénom ----------
-function choisir(alerte = ''){
+// ---------- Connexion (lien personnel ou code, obligatoire) ----------
+function choisir(alerte = '', info = ''){
   $('#who').textContent = ''; majMoib(); mt = {equipes: [], matchs: []}; majOngletsEquipe(); estAdmin = false; modeNico = false; majLock();
   $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
-    ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}
-    <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne.</p>
+    ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}${info ? `<p><b>${esc(info)}</b></p>` : ''}
+    <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne. Pas de lien ? Demande-le à Nico.</p>
     ${PWA.installee() ? '<p class="mut"><b>Appli installée :</b> elle ne partage pas toujours la connexion du navigateur (iPhone surtout). Saisis ton code une fois ici.</p>' : ''}
     <form class="codef" id="cf"><input id="cc" placeholder="Saisir mon code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="70" aria-label="Mon code personnel"><button class="prim">Valider</button></form>
-    <hr class="sep"><p class="mut">Pas encore de lien ? Choisis ton prénom (mémorisé sur cet appareil).</p>
-    <input id="q" type="search" placeholder="Rechercher ton prénom" autocomplete="off" style="width:100%">
-    <div class="list" id="liste"></div></div>`;
+    </div>`;
   $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#cc').value.trim(); if(!v) return;
     run(async () => { const b = $('#cf button'); b.disabled = true;
       try{ const p = await rattacher(v); toast(`Bienvenue ${p.prenom} !`); await charger(); } finally{ b.disabled = false; } }); };
-  const draw = () => {
-    const q = $('#q').value.trim().toLowerCase();
-    $('#liste').innerHTML = joueurs.filter(j => j.prenom.toLowerCase().includes(q))
-      .map(j => `<button class="p" data-id="${j.id}">${esc(j.prenom)}</button>`).join('') || '<p class="mut">Aucun résultat.</p>';
-  };
-  $('#q').oninput = draw; draw();
-  $('#liste').onclick = e => { const id = e.target.dataset.id; if(id){ moi = id; store.set('moi', id); charger(); } };
 }
 
 // ---------- Vue joueur ----------
