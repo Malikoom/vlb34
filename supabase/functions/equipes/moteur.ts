@@ -20,7 +20,7 @@ export interface Affinite { a: string; b: string; poids: number }
 export interface Entree {
   joueurs: Joueur[];
   affinites?: Affinite[];            // confidentiel : n'entre que dans le score, ne sort jamais
-  terrains: number;                  // nombre MAXIMUM de terrains (2 équipes par terrain) : le moteur en utilise le moins possible
+  terrains: number;                  // nombre MAXIMUM de terrains (2 équipes par terrain) : le moteur choisit celui qui donne les meilleures équipes
   mode: Mode;
   fixes?: Record<string, number>;    // joueurs déjà placés : nom -> index d'équipe (0 .. 2*terrains-1)
   rng?: () => number;                // injectable pour les tests
@@ -44,12 +44,24 @@ export const PENALITE_JAMAIS = 300;
 export const PENALITE_DEBUTANT_A_3 = 55;
 
 /**
- * Plus petit nombre de terrains (entre `min` et `max`) pour que les équipes ne dépassent pas 6 :
- * mieux vaut un 5 contre 5 sur un terrain qu'un 3 contre 3 et un 2 contre 2 sur deux.
+ * Nombre de terrains (entre `min` et `max`) qui donne les meilleures tailles d'équipes : 4 joueurs,
+ * puis 3, puis 5, puis 6. Dans l'ordre : le moins de remplaçants, aucune équipe de moins de 3
+ * (un 5 contre 5 plutôt qu'un 3 contre 3 et un 2 contre 2), le plus d'équipes de 4, puis de 3, puis de 5.
  * `min` : terrains où des joueurs sont déjà placés à la main.
+ * Même calcul dans `index.html` (mode Aléatoire) : à garder identiques.
  */
 export function choisirTerrains(n: number, max: number, min = 1): number {
-  return Math.max(1, min, Math.min(max, Math.ceil(n / (2 * MAX_EQUIPE))));
+  const bas = Math.max(1, min);
+  let choix = bas, meilleur: number[] | null = null;
+  for (let t = bas; t <= Math.max(bas, max); t++) {
+    const k = 2 * t, places = Math.min(n, k * MAX_EQUIPE);
+    const tailles = Array.from({ length: k }, (_, i) => Math.floor(places / k) + (i < places % k ? 1 : 0));
+    const nb = (x: number) => tailles.filter(y => y === x).length;
+    const note = [n - places, tailles.filter(x => x < MIN_EQUIPE).length, -nb(4), -nb(3), -nb(5)];
+    const d = meilleur ? note.map((x, i) => x - meilleur![i]).find(x => x !== 0) ?? 0 : -1;
+    if (d < 0) { choix = t; meilleur = note; }   // à égalité : le moins de terrains
+  }
+  return choix;
 }
 
 // ---------- outils ----------
@@ -259,7 +271,7 @@ function competition(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[],
   equipes[0].push(...sel[0]);
   equipes[1].push(...sel[1]);
 
-  // autres terrains : le moins possible (équipes de 3 à 6) ; s'il reste moins de 6 joueurs
+  // autres terrains : équipes de 4, sinon 3, 5 puis 6 (choisirTerrains) ; s'il reste moins de 6 joueurs
   // (pas de quoi faire deux équipes de 3), ils sont remplaçants sur le match
   const fixesAutres = equipes.slice(2);
   const nAutres = reste.length + fixesAutres.reduce((a, t) => a + t.length, 0);
@@ -331,7 +343,7 @@ export function generer(e: Entree): Sortie {
   if (e.mode === 'competition') {
     resultat = competition(equipes, libres, nonPlaces, aff, rng);
   } else {
-    // le moins de terrains possible, sans retirer ceux où Nico a déjà placé des joueurs
+    // terrains selon la taille des équipes (4, puis 3, 5, 6), sans retirer ceux où Nico a déjà placé des joueurs
     const terrainsFixes = equipes.reduce((m, t, i) => (t.length ? Math.floor(i / 2) + 1 : m), 0);
     const nb = choisirTerrains(e.joueurs.length, C, terrainsFixes);
     resultat = equilibre(equipes.slice(0, 2 * nb), libres, nonPlaces, aff, rng);

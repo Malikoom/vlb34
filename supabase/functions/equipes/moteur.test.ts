@@ -33,7 +33,13 @@ function jeu(n: number, seed = 1, opts: { bleu?: number; ace?: number } = {}): J
 
 test('choisirTerrains', () => {
   assert.equal(choisirTerrains(8, 3), 1);
-  assert.equal(choisirTerrains(12, 3), 1);
+  assert.equal(choisirTerrains(10, 3), 1);          // 5c5 plutôt que 3c3 + 2c2
+  assert.equal(choisirTerrains(12, 3), 2);          // 3 plutôt que 6
+  assert.equal(choisirTerrains(16, 3), 2);
+  assert.equal(choisirTerrains(18, 3), 2);          // 5+5+4+4 : des équipes de 4 plutôt que six équipes de 3
+  assert.equal(choisirTerrains(20, 3), 3);          // 4+4+3+3+3+3 plutôt que 5+5+5+5
+  assert.equal(choisirTerrains(24, 3), 3);          // 3 matchs en 4 contre 4
+  assert.equal(choisirTerrains(24, 2), 2);
   assert.equal(choisirTerrains(13, 3), 2);
   assert.equal(choisirTerrains(25, 3), 3);
   assert.equal(choisirTerrains(40, 3), 3);
@@ -307,8 +313,8 @@ test('compétition : après fille et passeur, les plus forts de chaque côté (p
 });
 
 // ---------- nombre de terrains, équipes de 3, match en 4 contre 4 ----------
-test('équilibré : le moins de terrains possible (5 contre 5 plutôt que 3c3 + 2c2)', () => {
-  for (const [n, attendu] of [[6, 1], [10, 1], [12, 1], [13, 2], [14, 2], [24, 2], [25, 3], [30, 3]] as const) {
+test('équilibré : nombre de terrains selon la priorité 4 > 3 > 5 > 6', () => {
+  for (const [n, attendu] of [[6, 1], [10, 1], [12, 2], [13, 2], [16, 2], [18, 2], [20, 3], [24, 3], [25, 3], [30, 3]] as const) {
     const r = generer({ joueurs: jeu(n, n), terrains: 3, mode: 'equilibre', rng: prng(n) });
     assert.equal(r.terrains, attendu, `n=${n}`);
     assert.equal(r.equipes.length, 2 * attendu, `n=${n}`);
@@ -348,8 +354,8 @@ test('compétition : terrain 1 toujours en 4 contre 4, complété par l’autre 
   assert.ok(!r.avertissements.some(a => a.includes('incomplet')));
 });
 
-test('compétition : autres terrains seulement à partir de 6 joueurs restants, le moins possible', () => {
-  for (const [n, terrains, remplacants] of [[12, 1, 4], [13, 1, 5], [14, 2, 0], [20, 2, 0], [21, 3, 0]] as const) {
+test('compétition : autres terrains seulement à partir de 6 joueurs restants, équipes de 4 puis 3', () => {
+  for (const [n, terrains, remplacants] of [[12, 1, 4], [13, 1, 5], [14, 2, 0], [16, 2, 0], [18, 2, 0], [20, 3, 0], [24, 3, 0]] as const) {
     const r = generer({ joueurs: jeu(n, n, { bleu: 5, ace: 5 }), terrains: 3, mode: 'competition', rng: prng(n) });
     assert.equal(r.terrains, terrains, `n=${n}`);
     assert.equal(r.nonPlaces.length, remplacants, `n=${n}`);
@@ -404,5 +410,13 @@ test('5 niveaux : en compétition, un 5 est aligné avant un 4', () => {
     const r = generer({ joueurs: js, terrains: 1, mode: 'competition', rng: prng(seed) });
     assert.deepEqual(r.equipes[0], ['B1', 'B2', 'B3', 'B4'], `seed ${seed}`);
     assert.deepEqual(r.equipes[1], ['A1', 'A2', 'A3', 'A4'], `seed ${seed}`);
+  }
+});
+
+test('24 joueurs sur 3 terrains : 3 matchs en 4 contre 4, dans les deux modes', () => {
+  for (const mode of ['equilibre', 'competition'] as const) for (let seed = 1; seed <= 20; seed++) {
+    const r = generer({ joueurs: jeu(24, seed, { bleu: 5, ace: 5 }), terrains: 3, mode, rng: prng(seed) });
+    assert.deepEqual(r.equipes.map(t => t.length), [4, 4, 4, 4, 4, 4], `${mode} seed ${seed}`);
+    assert.equal(r.nonPlaces.length, 0);
   }
 });

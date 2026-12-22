@@ -1128,6 +1128,21 @@ async function adminListe(){
   $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => adminDetail(l.find(s => s.id === b.dataset.d)));
   $('#app').querySelectorAll('[data-e]').forEach(b => b.onclick = () => adminEquipes(l.find(s => s.id === b.dataset.e)));
 }
+// Nombre de terrains qui donne les meilleures tailles d'équipes (4, puis 3, 5, 6) :
+// même calcul que choisirTerrains() dans supabase/functions/equipes/moteur.ts, à garder identiques.
+function choisirTerrains(n, max, min = 1){
+  const bas = Math.max(1, min);
+  let choix = bas, meilleur = null;
+  for(let t = bas; t <= Math.max(bas, max); t++){
+    const k = 2 * t, places = Math.min(n, k * 6);
+    const tailles = Array.from({length: k}, (_, i) => Math.floor(places / k) + (i < places % k ? 1 : 0));
+    const nb = x => tailles.filter(y => y === x).length;
+    const note = [n - places, tailles.filter(x => x < 3).length, -nb(4), -nb(3), -nb(5)];
+    const d = meilleur ? note.map((x, i) => x - meilleur[i]).find(x => x !== 0) ?? 0 : -1;
+    if(d < 0){ choix = t; meilleur = note; }   // à égalité : le moins de terrains
+  }
+  return choix;
+}
 let nbRemplir = 12;   // dernier nombre choisi dans « Remplir la séance » (outil de test, preprod seulement, v27)
 // repris : réglages gardés après « Remplir la séance » ; tout le monde repart alors « à placer »
 async function adminEquipes(s, repris = null){
@@ -1137,7 +1152,7 @@ async function adminEquipes(s, repris = null){
   if(!modeNico) return;
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
   // Cmax : terrains disponibles (choix de Nico ; mardi 1 ; jeudi 3, ou 2 s'il y a match).
-  // C : terrains affichés ; la génération en utilise le moins possible (équipes jusqu'à 6).
+  // C : terrains affichés ; la génération choisit combien en utiliser (équipes de 4, sinon 3, 5 puis 6).
   let Cmax = jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3), C = compo ? compo.terrains : Cmax;
   if(C > Cmax) Cmax = C;
   if(repris) C = Cmax = repris.Cmax;
@@ -1189,11 +1204,11 @@ async function adminEquipes(s, repris = null){
     // l'écart entre deux équipes ne dépasse jamais 1 joueur.
     const cand0 = lst.map((x, i) => i).filter(i => !placé(i) && (lst[i].k === 'present' || (inclSurs && lst[i].k === 'pas_sur')));
     if(!cand0.length){ toast('Personne à placer.'); return; }
-    // le moins de terrains possible (équipes jusqu'à 6), sans retirer ceux où des joueurs sont déjà placés
+    // terrains selon la taille des équipes (4, puis 3, 5, 6), sans retirer ceux où des joueurs sont déjà placés
     C = Cmax;
     const deja = lst.map((x, i) => i).filter(placé);
     const tFixes = Math.max(0, ...deja.map(i => Math.floor(aff[i] / 2) + 1));
-    C = Math.max(1, tFixes, Math.min(Cmax, Math.ceil((deja.length + cand0.length) / 12)));
+    C = choisirTerrains(deja.length + cand0.length, Cmax, tFixes);
     const cnt = Array(2 * C).fill(0);
     lst.forEach((x, i) => { if(placé(i)) cnt[aff[i]]++; });
     const cand = cand0;
@@ -1210,7 +1225,7 @@ async function adminEquipes(s, repris = null){
     const b = $('#rnd'); b.disabled = true;
     try{
       const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: Cmax, fixes, inclurePasSur: inclSurs});
-      if(r.terrains) C = r.terrains;   // le moteur utilise le moins de terrains possible
+      if(r.terrains) C = r.terrains;   // le moteur choisit le nombre de terrains
       lst.forEach((x, i) => { if(!(x.n in fixes)){ const t = r.equipes.findIndex(L => L.includes(x.n)); aff[i] = t; } });
       avert = r.avertissements || []; selI = -1; majPlat(); $('#pop').hidden = !avert.length;
       toast('Proposition générée : à toi d’ajuster puis d’enregistrer');
@@ -1236,7 +1251,7 @@ async function adminEquipes(s, repris = null){
         <div class="acts"><button class="prim ic grow" id="rnd">${ICO.dice}Générer</button>
           <button class="prim sec" id="inf" hidden aria-label="Messages du générateur">⚠ <span id="infn"></span></button></div>
         <div class="pop" id="pop" hidden></div>
-        <p class="mut sm">Générer répartit tous les joueurs sur le moins de terrains possible (équipes de 3 à 6, au plus le nombre choisi). Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
+        <p class="mut sm">Générer choisit le nombre de terrains (au plus le nombre choisi) pour faire des équipes de 4 en priorité, sinon de 3, puis 5, puis 6. Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
       </div>
       <div class="stat" id="hint"></div>
       <h3 class="sech" style="margin-top:4px">Terrains</h3>
