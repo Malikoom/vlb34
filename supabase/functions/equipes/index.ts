@@ -101,6 +101,16 @@ async function adminOk(req: Request, code: unknown): Promise<boolean> {
   return !error;
 }
 
+// Joueur de la session du lien personnel (v15) : sessions_joueur.joueur_id suit aussi l'incarnation (preprod).
+async function joueurSession(req: Request): Promise<string | null> {
+  const t = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!t || t.startsWith('sb_')) return null;
+  const { data: u } = await db.auth.getUser(t);
+  if (!u?.user?.id) return null;
+  const { data } = await db.from('sessions_joueur').select('joueur_id').eq('auth_uid', u.user.id).maybeSingle();
+  return (data as any)?.joueur_id ?? null;
+}
+
 // ---------- actions ----------
 async function brouillon(req: Request, b: any) {
   if (!await adminOk(req, b.code)) return erreur('Réservé aux administrateurs', 403);
@@ -116,7 +126,7 @@ async function brouillon(req: Request, b: any) {
   return rep(r);
 }
 
-async function auto(b: any) {
+async function auto(req: Request, b: any) {
   const { data: s } = await db.from('seances')
     .select('id, date, debut, fin, annulee, equipes_match, composition').eq('id', b.seance).maybeSingle();
   if (!s || s.annulee) return erreur('Séance indisponible');
@@ -126,8 +136,16 @@ async function auto(b: any) {
   if (s.date !== now.date || now.min < enMinutes(s.debut) || now.min >= enMinutes(s.fin)) {
     return erreur('Disponible seulement pendant la séance');
   }
+  // v29 : le joueur vient de la session ; `joueur` envoyé par le site n'est accepté que tant que auth_stricte = 'non'
+  let qui = await joueurSession(req);
+  if (!qui) {
+    const { data: st } = await db.from('reglages').select('valeur').eq('cle', 'auth_stricte').maybeSingle();
+    if ((st as any)?.valeur === 'oui') return erreur('Connexion requise : ouvre ton lien personnel', 403);
+    qui = b.joueur ? String(b.joueur) : null;
+  }
+  if (!qui) return erreur('Réservé aux joueurs présents', 403);
   const { data: moi } = await db.from('reponses').select('statut, joueurs!inner(actif)')
-    .eq('seance_id', s.id).eq('joueur_id', b.joueur).maybeSingle();
+    .eq('seance_id', s.id).eq('joueur_id', qui).maybeSingle();
   if (!moi || moi.statut !== 'present' || !(moi as any).joueurs?.actif) return erreur('Réservé aux joueurs présents', 403);
 
   const joueurs = await candidats(s.id, false);
@@ -155,7 +173,7 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json();
     if (b.action === 'brouillon') return await brouillon(req, b);
-    if (b.action === 'auto') return await auto(b);
+    if (b.action === 'auto') return await auto(req, b);
     return erreur('Action inconnue');
   } catch (e) {
     console.error(e);
