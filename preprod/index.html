@@ -236,6 +236,9 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .gr li{display:inline-flex;align-items:center;padding:2px 0}
 .chip:has(>.av){display:inline-flex;align-items:center;min-height:34px;padding:0 12px 0 0}   /* l'avatar remplit le bout arrondi de la capsule */
 .chip .av{width:34px;height:34px;margin:0 7px 0 0}
+.chip.avj,.chip.avi{box-sizing:border-box;border:2px solid #1b1726}   /* bordure de la capsule = bordure de l'avatar (encre, ou jaune pour les initiales) */
+.chip.avi{border-color:var(--yel)}
+.chip.avj .av,.chip.avi .av{margin:-2px 7px -2px -2px}
 .me-hd{display:flex;align-items:center;gap:14px}
 .me-hd h2{margin:0}
 .me-hd p{margin:2px 0 0}
@@ -697,7 +700,7 @@ function terrainsHtml(eq, C, me, pas = []){
   for(let t = 0; t < C; t++){
     const a = eq[2*t] || [], b = eq[2*t + 1] || [];
     if(!a.length && !b.length) continue;
-    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''}"${p ? ' title="Passeur"' : ''}>${nomAv(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
+    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); const j = parPrenom(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''} ${j ? (j.avatar ? 'avj' : 'avi') : ''}"${p ? ' title="Passeur"' : ''}>${nomAv(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
     h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${z(a, 'g', NOM(2 * t))}<div class="net" title="Filet"></div>${z(b, 'd', NOM(2 * t + 1))}</div></div>`;
   }
   return h;
