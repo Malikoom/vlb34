@@ -1303,6 +1303,7 @@ function gererBloc(s, d){
     <p class="gsub">Ajouter un(e) invité(e)</p>
     <div class="sel"><input id="ninv" maxlength="40" placeholder="Prénom de l’invité(e)" style="flex:1;min-width:0"><button class="prim" id="b3">Ajouter</button></div>`, false);
 }
+let nbRemplir = 12;   // dernier nombre choisi dans « Remplir la séance » (outil de test, preprod seulement, v27)
 async function adminDetail(s){
   let d;
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
@@ -1318,7 +1319,10 @@ async function adminDetail(s){
       ${s.date >= ajd() && !s.annulee ? `<button class="prim sec ic" id="eqp">${ICO.users}Équipes</button>` : ''}</div></div>
     ${d.invites.length ? `<div class="box"><b>Invités</b>${d.invites.map(i => `<div class="row"><b>${esc(i.prenom)} <small class="mut">via ${esc(i.demandeur)}</small></b>
       <select data-i="${i.id}" aria-label="Décision pour ${esc(i.prenom)}">${opt('attente','En attente',i.statut)}${opt('accepte','Accepté',i.statut)}${opt('refuse','Refusé',i.statut)}</select></div>`).join('')}</div>` : ''}
-    ${gererBloc(s, d)}`;
+    ${gererBloc(s, d)}
+    ${ENV === 'preprod' ? `<div class="box" style="margin-top:12px"><b>Remplir la séance</b>
+      <p class="mut" style="margin:4px 0 0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
+      <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div></div>` : ''}`;
   const A = $('#app');
   const sauver = annulee => run(async () => {
     await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: $('#note').value,
@@ -1341,6 +1345,10 @@ async function adminDetail(s){
   const statut = (id, st) => rpc('admin_set_reponse', {p_code: code, p_seance: s.id, p_joueur: id, p_statut: st});
   $('#b1').onclick = () => changer(() => statut($('#s1').value, ''), 'Présence annulée');
   $('#b2').onclick = () => changer(() => statut($('#s2').value, 'present'), 'Marqué(e) présent(e)');
+  if($('#b4')) $('#b4').onclick = () => {
+    nbRemplir = +$('#rnb').value;
+    changer(() => rpc('admin_remplir_seance', {p_code: code, p_seance: s.id, p_nb: nbRemplir}), `Séance remplie : ${nbRemplir} joueur${nbRemplir > 1 ? 's' : ''} au hasard`);
+  };
   $('#b3').onclick = () => {
     const p = $('#ninv').value.trim(); if(!p) return toast('Entre le prénom de l’invité(e).');
     const nico = joueurs.find(j => j.prenom === 'Nico');   // Nico est le demandeur de l'invité
