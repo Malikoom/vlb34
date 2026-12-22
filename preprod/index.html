@@ -1128,7 +1128,9 @@ async function adminListe(){
   $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => adminDetail(l.find(s => s.id === b.dataset.d)));
   $('#app').querySelectorAll('[data-e]').forEach(b => b.onclick = () => adminEquipes(l.find(s => s.id === b.dataset.e)));
 }
-async function adminEquipes(s){
+let nbRemplir = 12;   // dernier nombre choisi dans « Remplir la séance » (outil de test, preprod seulement, v27)
+// repris : réglages gardés après « Remplir la séance » ; tout le monde repart alors « à placer »
+async function adminEquipes(s, repris = null){
   let d, cm, rp;
   try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
@@ -1138,13 +1140,14 @@ async function adminEquipes(s){
   // C : terrains affichés ; la génération en utilise le moins possible (équipes jusqu'à 6).
   let Cmax = jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3), C = compo ? compo.terrains : Cmax;
   if(C > Cmax) Cmax = C;
+  if(repris) C = Cmax = repris.Cmax;
   const lst = [];
   d.joueurs.filter(j => j.statut === 'present').forEach(j => lst.push({n: j.prenom, k: 'present'}));
   d.invites.filter(i => i.statut === 'accepte').forEach(i => lst.push({n: i.prenom + ' (invité)', k: 'present'}));
   d.joueurs.filter(j => j.statut === 'pas_sur').forEach(j => lst.push({n: j.prenom, k: 'pas_sur'}));
   d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
-  const aff = lst.map(x => compo ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
-  let selI = -1, drag = null, inclSurs = false, garder = false, mode = 'equilibre', avert = [];
+  const aff = lst.map(x => compo && !repris ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
+  let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [];
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
@@ -1219,6 +1222,9 @@ async function adminEquipes(s){
   function rendre(){
     aff.forEach((v, i) => { if(v >= 2 * C) aff[i] = -1; });
     $('#app').innerHTML = bar(`Équipes · ${fmt(s.date)}`) + `
+      ${ENV === 'preprod' ? `<div class="box"><h3 class="bt">Remplir la séance</h3>
+        <p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
+        <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div></div>` : ''}
       <div class="box">
         <h3 class="bt">Générer une proposition</h3>
         <div class="cfg">
@@ -1242,6 +1248,12 @@ async function adminEquipes(s){
         <p class="mut sm">Une fois enregistrées, les équipes sont visibles par les joueurs sur la séance.</p>
       </div>`;
     $('#ret').onclick = adminListe;
+    if($('#b4')) $('#b4').onclick = () => run(async () => {
+      const b = $('#b4'); nbRemplir = +$('#rnb').value; b.disabled = true;
+      try{ await rpc('admin_remplir_seance', {p_code: code, p_seance: s.id, p_nb: nbRemplir}); } finally { b.disabled = false; }
+      if(!b.isConnected) return;   // écran quitté entre-temps
+      toast(`Séance remplie : ${nbRemplir} joueur${nbRemplir > 1 ? 's' : ''} au hasard`); await adminEquipes(s, {Cmax, mode, inclSurs});
+    });
     $('#nt').onchange = e => { C = Cmax = +e.target.value; rendre(); };
     $('#sv').onclick = () => run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); toast('Équipes enregistrées'); adminListe(); });
     $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ?')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); adminListe(); }); };
@@ -1303,7 +1315,6 @@ function gererBloc(s, d){
     <p class="gsub">Ajouter un(e) invité(e)</p>
     <div class="sel"><input id="ninv" maxlength="40" placeholder="Prénom de l’invité(e)" style="flex:1;min-width:0"><button class="prim" id="b3">Ajouter</button></div>`, false);
 }
-let nbRemplir = 12;   // dernier nombre choisi dans « Remplir la séance » (outil de test, preprod seulement, v27)
 async function adminDetail(s){
   let d;
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
@@ -1319,10 +1330,7 @@ async function adminDetail(s){
       ${s.date >= ajd() && !s.annulee ? `<button class="prim sec ic" id="eqp">${ICO.users}Équipes</button>` : ''}</div></div>
     ${d.invites.length ? `<div class="box"><b>Invités</b>${d.invites.map(i => `<div class="row"><b>${esc(i.prenom)} <small class="mut">via ${esc(i.demandeur)}</small></b>
       <select data-i="${i.id}" aria-label="Décision pour ${esc(i.prenom)}">${opt('attente','En attente',i.statut)}${opt('accepte','Accepté',i.statut)}${opt('refuse','Refusé',i.statut)}</select></div>`).join('')}</div>` : ''}
-    ${gererBloc(s, d)}
-    ${ENV === 'preprod' ? `<div class="box" style="margin-top:12px"><b>Remplir la séance</b>
-      <p class="mut" style="margin:4px 0 0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
-      <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div></div>` : ''}`;
+    ${gererBloc(s, d)}`;
   const A = $('#app');
   const sauver = annulee => run(async () => {
     await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: $('#note').value,
@@ -1345,10 +1353,6 @@ async function adminDetail(s){
   const statut = (id, st) => rpc('admin_set_reponse', {p_code: code, p_seance: s.id, p_joueur: id, p_statut: st});
   $('#b1').onclick = () => changer(() => statut($('#s1').value, ''), 'Présence annulée');
   $('#b2').onclick = () => changer(() => statut($('#s2').value, 'present'), 'Marqué(e) présent(e)');
-  if($('#b4')) $('#b4').onclick = () => {
-    nbRemplir = +$('#rnb').value;
-    changer(() => rpc('admin_remplir_seance', {p_code: code, p_seance: s.id, p_nb: nbRemplir}), `Séance remplie : ${nbRemplir} joueur${nbRemplir > 1 ? 's' : ''} au hasard`);
-  };
   $('#b3').onclick = () => {
     const p = $('#ninv').value.trim(); if(!p) return toast('Entre le prénom de l’invité(e).');
     const nico = joueurs.find(j => j.prenom === 'Nico');   // Nico est le demandeur de l'invité
