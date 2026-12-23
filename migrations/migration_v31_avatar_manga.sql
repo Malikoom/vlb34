@@ -1,5 +1,5 @@
 -- v31 : avatar, thème manga et forme du visage
--- Nouvelles clés : "s" thème (0 classique, 1 manga), "v" forme du visage (0 ovale, 1 carré doux, 2 pointu, 3 manga, 4 rond).
+-- Nouvelles clés : "s" thème (0 classique, 1 manga), "v" forme du visage (0 ovale, 1 allongé, 2 pointu, 3 manga, 4 rond).
 -- "h" va jusqu'à 9 (10 couleurs en manga ; le site ramène une couleur classique hors liste à la valeur par défaut).
 -- À lancer avant de pousser le site (sinon l'enregistrement d'avatar échoue).
 create or replace function public.avatar_valide(a jsonb) returns boolean
