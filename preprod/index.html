@@ -632,7 +632,7 @@ async function init(){
 
 // ---------- Connexion (lien personnel ou code, obligatoire) ----------
 function choisir(alerte = '', info = ''){
-  $('#who').textContent = ''; majMoib(); mt = {equipes: [], matchs: []}; majOngletsEquipe(); estAdmin = false; modeNico = false; majLock();
+  $('#who').textContent = ''; majMoib(); mt = {equipes: [], matchs: [], autres: []}; majOngletsEquipe(); estAdmin = false; modeNico = false; majLock();
   $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
     ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}${info ? `<p><b>${esc(info)}</b></p>` : ''}
     <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne. Pas de lien ? Demande-le à Nico.</p>
@@ -649,7 +649,7 @@ async function maj(){
   const [l, cm, pm, mc] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({})),
     rpc('matchs_liste', {p_joueur: moi}).catch(() => null)]);
   seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; });
-  mt = mc && mc.equipes ? mc : {equipes: [], matchs: []};
+  mt = mc && mc.equipes ? mc : {equipes: [], matchs: [], autres: []};
   majOngletsEquipe();
   dessiner();
 }
@@ -765,7 +765,8 @@ function dessiner(){
   // Entraînements et matchs à venir, dans l'ordre chronologique (un bloc par événement)
   const j0 = ajd();
   const ev = [...seances.map(s => ({d: s.date, h: s.debut, html: () => carte(s)})),
-    ...mt.matchs.filter(m => m.date >= j0).map(m => ({d: m.date, h: m.heure, html: () => carteMatch(m)}))]
+    ...mt.matchs.filter(m => m.date >= j0).map(m => ({d: m.date, h: m.heure, html: () => carteMatch(m)})),
+    ...(mt.autres || []).filter(m => m.date >= j0).map(m => ({d: m.date, h: m.heure, html: () => carteAutre(m)}))]
     .sort((a, b) => a.d.localeCompare(b.d) || a.h.localeCompare(b.h));
   A.innerHTML = (ev.length ? ev.map(e => e.html()).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
   lierMatchs(A);
@@ -797,8 +798,8 @@ function dessiner(){
 }
 
 // ---------- Matchs de championnat (v17) : un bloc par match dans l'onglet Entraînements ----------
-// Visibles des seuls membres de l'équipe (joueurs.equipe). Capitaine et adjoint : score, joueurs ayant joué, calendrier.
-let mt = {equipes: [], matchs: []};
+// Carte complète pour les membres de l'équipe (joueurs.equipe) ; les autres joueurs voient une version courte (mt.autres, v30). Capitaine et adjoint : score, joueurs ayant joué, calendrier.
+let mt = {equipes: [], matchs: [], autres: []};
 const clt = {};   // classement Volley34 par équipe (chargé à l'ouverture de l'onglet de l'équipe)
 const jrs = {};   // résultats de chaque journée de la poule (Volley34), par équipe
 const eqDe = m => mt.equipes.find(e => e.id === m.equipe);
@@ -846,6 +847,14 @@ function carteMatch(m){
         <a class="lb" href="${esc(agendaUrl(m, E))}" target="_blank" rel="noopener">${ICO_M.cal}Agenda</a></div>
       ${acc('mq:' + m.id, 'Qui vient ?', `${oui} ✓ · ${n('pas_sur')} ? · ${n('non')} ✕${nr > 0 ? ` · ${nr} sans réponse` : ''}`, grpMatch(m, E) + cap, false)}
     </div></article>`;
+}
+// Match d'une équipe dont le joueur ne fait pas partie : même bloc que carteMatch, sans jauge, réponses, liens ni « Qui vient ? »
+function carteAutre(m){
+  const ville = m.domicile ? 'Beaulieu' : titre(m.ville).replace(/\bGde\b/, 'La Grande');
+  return `<article class="card mch">${bloc(m.date)}<div>
+    <div class="mh"><span class="mtit">Match ${esc(m.nom)}</span><span class="dx ${m.domicile ? 'dom' : 'ext'}">${m.domicile ? 'Domicile' : 'Extérieur'}</span><span class="bd">${m.retour ? 'Retour' : 'Aller'} · J${m.journee}</span></div>
+    <div class="hrs">${hh(m.heure)} · ${esc(ville)}</div>
+    <p class="adv" style="margin-bottom:0">contre <b>${esc(advDe(m).nom)}</b></p></div></article>`;
 }
 // Saison : classement Volley34, résultats (du plus récent au plus ancien), stats ; actions du capitaine
 // Ville d'une équipe du classement : prise dans nos matchs (adversaire « VILLE / Nom »), noms rapprochés sans accents ni « les »
