@@ -1625,9 +1625,9 @@ async function pageMoi(){
   majAppli(); majNotifs();
   majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
-  let sansAvatar = !p.avatar;   // pas encore d'avatar : initiales dans l'aperçu (comme le header) jusqu'au premier choix
+  $('#apv').innerHTML = avatarSvg(p.avatar, 72, ((p.pseudo || p.prenom)[0] || '?').toUpperCase());   // avatar enregistré seulement : change après « Enregistrer »
+  let sansAvatar = !p.avatar;   // pas encore d'avatar : aucun choix coché, et « Enregistrer » sous le pseudo n'enregistre pas l'avatar par défaut
   const dessinerAv = () => {
-    $('#apv').innerHTML = avatarSvg(sansAvatar ? null : brouillonAv, 72, ini());
     $('#mnom').textContent = $('#ps').value.trim() || p.prenom;
     A.querySelectorAll('.ch button').forEach(b => {
       const k = b.dataset.k, v = +b.dataset.v, on = !sansAvatar && brouillonAv[k] === v;
