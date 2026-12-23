@@ -263,6 +263,9 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .opt .ch.pa{display:flex;flex-wrap:wrap;gap:8px}
 .opt .ch.pa button{border-radius:50%;padding:3px;width:44px;height:44px}
 .opt .ch.pa i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.avth{display:flex;margin:6px 0 2px;border-bottom:2px solid var(--bd)}
+.avth button{flex:1;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 6px;font:700 1.05rem/1 var(--fd);text-transform:uppercase;letter-spacing:.04em;color:inherit;opacity:.55;cursor:pointer}
+.avth button.on{border-bottom-color:var(--yel);opacity:1}
 .opt .ch button.on{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
 .pf{display:flex;gap:8px;margin-top:6px}.pf input{flex:1;min-width:0}
 .afl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
@@ -1723,7 +1726,7 @@ async function pageMoi(){
   const pastilles = (k, lab, cols, noms = AV.noms[k]) => `<div class="opt"><span>${lab}</span><div class="ch pa" role="radiogroup" aria-label="${lab}">${cols.map((c, i) =>
       `<button type="button" role="radio" data-k="${k}" data-v="${i}" data-pastille="1" title="${noms[i]}" aria-label="${noms[i]}"><i style="background:${c}"></i></button>`).join('')}</div></div>`;
   // choix de l'avatar : thème (classique / manga) en haut ; coiffures et couleurs de cheveux suivent le thème
-  const choixAv = () => `${ligne('s', 'Style')}${ligne('t', 'Teint')}${ligne('v', 'Forme du visage')}${genre === 2 ? ligne('c', 'Coiffure', 0, 4) : genre === 1 ? ligne('c', 'Coiffure', 5, 9) : ligne('c', 'Coiffure femme', 0, 4) + ligne('c', 'Coiffure homme', 5, 9)}${manga() ? pastilles('h', 'Cheveux', AV.chevM.map(x => x[0]), AV.noms.hm) : pastilles('h', 'Cheveux', AV.chev.map(x => x[0]))}
+  const choixAv = () => `<div class="ch avth" role="tablist" aria-label="Style d’avatar">${AV.noms.s.map((n, i) => `<button type="button" role="tab" data-k="s" data-v="${i}" data-pastille="1">${n}</button>`).join('')}</div>${ligne('t', 'Teint')}${ligne('v', 'Forme du visage')}${genre === 2 ? ligne('c', 'Coiffure', 0, 4) : genre === 1 ? ligne('c', 'Coiffure', 5, 9) : ligne('c', 'Coiffure femme', 0, 4) + ligne('c', 'Coiffure homme', 5, 9)}${manga() ? pastilles('h', 'Cheveux', AV.chevM.map(x => x[0]), AV.noms.hm) : pastilles('h', 'Cheveux', AV.chev.map(x => x[0]))}
       ${genre === 2 ? ligne('b', 'Bijoux et maquillage', 0, 4, AV.noms.bf) : ligne('b', genre === 1 ? 'Barbe et moustache' : 'Barbe ou bijoux')}${pastilles('y', 'Yeux', AV.iris)}${ligne('e', 'Expression')}${ligne('a', 'Accessoire')}${ligne('k', 'Chapeau')}${ligne('f', 'Fond')}`;
   A.innerHTML = `<div class="box"><div class="me-hd"><span id="apv"></span><div><h2 id="mnom"></h2><p class="mut">Prénom pour Nico et les équipes : ${esc(p.prenom)}</p></div></div>
       <div class="opt"><span>Pseudo</span>
@@ -1748,8 +1751,8 @@ async function pageMoi(){
   const dessinerAv = () => {
     $('#mnom').textContent = $('#ps').value.trim() || p.prenom;
     A.querySelectorAll('.ch button').forEach(b => {
-      const k = b.dataset.k, v = +b.dataset.v, on = !sansAvatar && brouillonAv[k] === v;
-      b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+      const k = b.dataset.k, v = +b.dataset.v, on = (k === 's' || !sansAvatar) && brouillonAv[k] === v;   // l'onglet du style reste toujours marqué
+      b.classList.toggle('on', on); b.setAttribute(b.dataset.k === 's' ? 'aria-selected' : 'aria-checked', on);
       if(!b.dataset.pastille) b.innerHTML = avatarSvg(Object.assign({}, brouillonAv, {[k]: v}, k === 'c' ? {k: 0} : {}), 56);   // coiffures montrées sans chapeau
     });
   };
