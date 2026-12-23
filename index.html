@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Volley Loisir Beaulieu</title>
+<!-- PWA : manifeste, icônes et service worker propres à chaque environnement (fichiers à côté de ce index.html) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173889">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
@@ -59,6 +67,7 @@ input,select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(-
 .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .row b{flex:1}.row small{font-weight:400}
 label.ck{display:flex;align-items:center;gap:6px;margin:6px 0}
+label.ck input{flex:none}
 input[type=checkbox]{width:20px;height:20px}
 .dates{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:#14203d;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90%;z-index:9}
@@ -66,6 +75,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;text-align:left;
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#173889;z-index:6}
 .tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;background:#173889;border-bottom:4px solid var(--yel)}
 .tabs button{flex:1;background:none;border:0;color:#fff;opacity:.75;padding:12px 4px 10px;font:700 1.1rem/1 var(--fd);letter-spacing:.04em;text-transform:uppercase}
+.tabs.t3 button{font-size:clamp(.88rem,4.1vw,1.1rem);letter-spacing:.02em;padding-left:2px;padding-right:2px}
 .tabs button.on{opacity:1;color:var(--yel);background:rgba(255,255,255,.12)}
 .tabs button.new::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yel);margin-left:6px;vertical-align:super}
 textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--txt);width:100%;margin:8px 0;resize:vertical}
@@ -116,6 +126,14 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .al li.mine{background:rgba(237,196,6,.14);border-radius:8px;padding-left:6px;padding-right:6px}
 .al li.mine input{width:100%;padding:7px 9px}
 .al .x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:transparent;color:var(--ko);font-weight:700;padding:0;line-height:1}
+/* Avatar (Mon espace) : même taille et même axe vertical que le logo du club */
+.moib{flex:none;margin-left:-4px;width:48px;height:48px;border-radius:50%;border:0;background:none;padding:0;display:grid;place-items:center}
+.moib .av{width:48px;height:48px;margin:0}
+.moib.on{box-shadow:0 0 0 3px var(--yel)}
+header>div{flex:1 1 auto;min-width:0}
+.lock[hidden]{display:none}
+header .lock{position:static;flex:none;width:34px;height:34px}   /* cadenas à gauche de l'avatar */
+@media(max-width:430px){header h1{font-size:clamp(1.1rem,5vw,1.6rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .lock{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:var(--yel);display:grid;place-items:center;padding:0}
 .tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .ic{display:inline-flex;align-items:center;gap:6px}
@@ -171,6 +189,7 @@ details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10p
 .zl{display:flex;align-items:center;gap:6px;margin-bottom:6px;color:#fff;font:700 .95rem/1 var(--fd);letter-spacing:.04em}
 .cb .zone.d .zl{justify-content:flex-end}
 .zl b{font:700 .78rem/1 var(--f);padding:2px 7px;border-radius:999px;background:#fff}
+.zsc{margin:-1px 0 7px;color:#fff;font:600 .76rem/1.2 var(--f)}.cb .zone.d .zsc{text-align:right}
 .zl b.ok{color:var(--ok)}.zl b.warn{color:var(--mt)}
 .zc{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:5px}
 .chip{display:inline-block;max-width:100%;background:#fff;color:#14203d;border-radius:999px;padding:5px 11px;font-size:.88rem;font-weight:600;overflow-wrap:anywhere;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.35)}
@@ -204,16 +223,110 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .inviter{margin-top:12px}
 .envban{background:var(--yel);color:#14203d;font:700 .85rem/1.2 var(--f);text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top,0))}
 .envban+header{padding-top:12px}
+.envban{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.incb{border:0;border-radius:999px;background:#173889;color:#fff;font:600 .8rem/1 var(--f);padding:5px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.incb small{opacity:.8}
+.codef{display:flex;gap:8px;margin-top:8px}.codef input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.08em}
+.sep{border:0;border-top:1px solid var(--bd);margin:16px 0 12px}
+.err{color:var(--ko);font-weight:600}
+.lk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--bd)}
+.lk b{flex:1 1 120px}.lk code{font-size:.85rem;color:var(--mut)}
+.lk .acts{margin:0;display:flex;gap:6px;flex-wrap:wrap}.lk .prim{padding:7px 10px;font-size:.88rem}
+/* Espace perso : avatar (tête seule, SVG dessiné ici) */
+.av{display:inline-block;vertical-align:middle;flex:none;border-radius:50%}
+.gr li .av,.re small .av,.al .nm .av,.afl .av,.jck .av{margin-right:5px;vertical-align:middle}
+.gr li{display:inline-flex;align-items:center;padding:2px 0}
+.chip:has(>.av){display:inline-flex;align-items:center;min-height:34px;padding:0 12px 0 0}   /* l'avatar remplit le bout arrondi de la capsule */
+.chip .av{width:34px;height:34px;margin:0 7px 0 0}
+.chip.avj,.chip.avi{box-sizing:border-box;border:2px solid #1b1726}   /* bordure de la capsule = bordure de l'avatar (encre, ou jaune pour les initiales) */
+.chip.avi{border-color:var(--yel)}
+.chip.avj .av,.chip.avi .av{margin:-2px 7px -2px -2px}
+.me-hd{display:flex;align-items:center;gap:14px}
+.me-hd h2{margin:0}
+.me-hd p{margin:2px 0 0}
+.opt{margin-top:12px}
+.opt>span{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
+.opt .ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.opt .ch button{border:2px solid var(--bd);background:transparent;border-radius:12px;padding:3px;line-height:0;display:flex;justify-content:center}
+.opt .ch button svg{width:100%;height:auto;max-width:56px}
+.opt .ch.pa{display:flex;flex-wrap:wrap;gap:8px}
+.opt .ch.pa button{border-radius:50%;padding:3px;width:44px;height:44px}
+.opt .ch.pa i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.opt .ch button.on{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
+.pf{display:flex;gap:8px;margin-top:6px}.pf input{flex:1;min-width:0}
+.afl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.afl li{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--bd);border-radius:999px;padding:3px 4px 3px 6px;font-weight:600;font-size:.92rem}
+.afl li .x{border:0;background:none;color:var(--ko);font-weight:700;padding:2px 6px}
+.nivs{display:grid;gap:6px;margin-top:8px}
+.nivs button{text-align:left;border:2px solid var(--bd);background:transparent;color:var(--txt);border-radius:10px;padding:8px 12px}
+.nivs button b{display:block}.nivs button small{color:var(--mut)}
+.nivs button.on{border-color:var(--yel);background:rgba(237,196,6,.14)}
+.nivs button.att{border:2px dashed var(--ink);background:rgba(90,120,220,.12)}
+.nivs .tag{float:right;margin-left:8px;border-radius:999px;padding:1px 9px;font-size:.75rem;font-weight:700;font-style:normal}
+.nivs .on .tag{background:var(--yel);color:#173889}.nivs .att .tag{background:var(--ink);color:var(--card)}
+.afadd{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.afadd select{flex:1 1 100%}.afadd button{flex:1}
+/* Matchs de championnat (v17) : bloc basé sur la carte d'entraînement, liseré jaune et date jaune */
+.card.mch{border:2px solid var(--yel);background:linear-gradient(180deg,rgba(237,196,6,.10),transparent 90px),var(--card)}
+.card.mch .date{background:var(--yel);color:#173889}.card.mch .date strong{color:#173889}
+.mh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+.mtit{font:700 .95rem/1 var(--fd);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.dx{display:inline-block;border-radius:6px;padding:3px 7px;font:700 .72rem/1 var(--f);text-transform:uppercase;letter-spacing:.04em}
+.dx.dom{background:#173889;color:var(--yel)}.dx.ext{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.adv{margin:2px 0 6px;font-size:1.02rem}.adv b{font-weight:700}.adv small{color:var(--mut)}
+.jg{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:.88rem;color:var(--mut)}
+.jgb{flex:1;height:10px;border-radius:999px;background:var(--bd);overflow:hidden;position:relative}
+.jgb i{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--ko)}
+.jg.ok .jgb i{background:var(--ok)}.jg b{color:var(--txt)}
+.btns.b3{grid-template-columns:repeat(3,1fr)}
+.ou{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.92rem}
+.ou .lieu{flex:1 1 100%;color:var(--txt)}
+.lb{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--bd);border-radius:999px;padding:6px 11px;color:var(--ink);text-decoration:none;font-weight:600;font-size:.88rem;background:transparent}
+.lb svg{width:16px;height:16px}
+.gr.no .gi{background:var(--mut)}.gr.no{border-color:var(--bd)}
+.capf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.capf select{flex:1 1 140px}
+.res{list-style:none;margin:0;padding:0}
+.res li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.res li:last-child{border-bottom:0}
+.res .sc{font:700 1.15rem/1 var(--fd);padding:4px 8px;border-radius:8px;color:#fff;min-width:46px;text-align:center}
+.res .sc.v{background:var(--ok)}.res .sc.d{background:var(--ko)}.res .sc.n{background:var(--bd);color:var(--mut);font-size:.8rem}
+.res small{grid-column:2/-1;color:var(--mut)}
+.res .ib{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center}
+.res .ib:hover,.res .ib:focus-visible{color:var(--ink);background:var(--bd)}
+.clt td,.clt th{padding:5px 3px;text-align:center;font-size:.9rem}.clt td:nth-child(2),.clt th:nth-child(2){text-align:left}
+.clt .vil{display:block;font-size:.75rem;font-weight:400;color:var(--mut);line-height:1.1}
+.clt tr.nous td{background:rgba(237,196,6,.25);font-weight:700}
+.jsel{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.jsel::-webkit-scrollbar{display:none}
+.jp{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;padding:6px 4px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--txt);font:700 1rem/1 var(--fd);cursor:pointer}
+.jp small{font:600 .72rem var(--f);color:var(--mut)}
+.jp.v small{color:var(--ok)}.jp.d small{color:var(--ko)}
+.jp.on{background:#173889;border-color:#173889;color:#fff}.jp.on small{color:#edc406}
+.jpan{border:1px solid var(--bd);border-radius:12px;padding:6px 10px 8px;margin-bottom:4px;background:var(--card)}
+.jph{display:flex;align-items:center;gap:8px;padding:2px 0 6px;border-bottom:1px solid var(--bd)}.jph .sm{margin-right:auto}
+.jx{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--bd);color:var(--txt);font-size:.95rem;cursor:pointer}
+.jr{list-style:none;margin:0;padding:0}
+.jr li{display:grid;grid-template-columns:1fr auto 1fr;gap:2px 8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--bd);font-size:.92rem}
+.jr li:last-child{border-bottom:0}
+.jr li>span:first-child{text-align:right}.jr li .g{font-weight:700}
+.jr li>b{font:700 1.05rem/1 var(--fd);padding:3px 7px;border-radius:7px;background:var(--bd)}
+.jr li small{grid-column:1/-1;text-align:center;color:var(--mut);font-size:.78rem}
+.jr li.nous{background:rgba(237,196,6,.22);border-radius:8px}
+.jsc{font-weight:700;color:var(--mut)}.jsc.v{color:var(--ok)}.jsc.d{color:var(--ko)}
+.sco{display:flex;align-items:center;gap:10px;margin:8px 0}.sco select{width:76px}
+.jck{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.jck label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--bd);border-radius:999px;padding:5px 10px;font-weight:600;font-size:.9rem}
+.jck label:has(input:checked){border-color:var(--yel);background:rgba(237,196,6,.18)}
+.jck input{width:16px;height:16px;margin:0}
+.mf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mf .full{grid-column:1/-1}.mf input,.mf select{width:100%}
 </style>
 </head>
 <body>
 <header>
   <img id="logo" alt="Logo du club" onerror="this.remove()">
   <div><h1>Volley Loisir Beaulieu</h1><p id="who"></p></div>
-  <button id="lock" class="lock" aria-label="Mode Nico"></button>
+  <button id="lock" class="lock" aria-label="Mode admin"></button>
+  <button id="moib" class="moib" aria-label="Mon espace" title="Mon espace"></button>
 </header>
 <nav class="tabs" role="tablist">
-  <button role="tab" data-t="entr" class="on" aria-selected="true">Entraînements</button>
+  <button role="tab" data-t="entr" class="on" aria-selected="true">Agenda</button>
   <button role="tab" data-t="actus" aria-selected="false">Actus</button>
 </nav>
 <main id="app"><p class="mut">Chargement…</p></main>
@@ -229,7 +342,7 @@ const PFX = ENV === 'prod' ? '' : ENV + ':';   // stockage local séparé par en
 document.getElementById('logo').src = CFG.logo || 'logo.jpg';
 if(ENV !== 'prod'){
   document.title = `[${ENV.toUpperCase()}] ${document.title}`;
-  const b = document.createElement('div'); b.className = 'envban'; b.textContent = `${ENV.toUpperCase()} : données de test, rien n'est envoyé au vrai site`;
+  const b = document.createElement('div'); b.className = 'envban'; b.id = 'envban'; b.innerHTML = `<span id="envtx">${ENV.toUpperCase()} : données de test, rien n'est envoyé au vrai site</span>`;
   document.body.prepend(b);
 }
 // ==========================
@@ -262,24 +375,232 @@ const ICO = {
   next: svg('<polyline points="9 18 15 12 9 6"/>'),
   userplus: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/>'),
   users: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
-  chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>')
+  link: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+  chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'),
+  pen: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>')
 };
-function majLock(){ const b = $('#lock'); b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode Nico' : 'Entrer en mode Nico'); }
+function majLock(){ const b = $('#lock'); b.hidden = !estAdmin; b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode admin' : 'Entrer en mode admin'); }
 
-let joueurs = [], moi = null, seances = [], code = null, modeNico = false;
+let joueurs = [], moi = null, seances = [], code = null, modeNico = false, estAdmin = false;   // code : plus utilisé (v18, droits portés par le profil)
 
-async function rpc(fn, args){
-  const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, {
-    method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(args || {})
-  });
+async function rpc(fn, args, reessai = true){
+  const h = {apikey:CLE,'Content-Type':'application/json'};
+  const t = await jetonValide();
+  if(t) h.Authorization = 'Bearer ' + t;   // session anonyme rattachée à un joueur : le serveur sait qui parle
+  const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, {method:'POST', headers:h, body:JSON.stringify(args || {})});
   const j = await r.json().catch(() => null);
+  if(r.status === 401 && t && reessai){ await rafraichir(true); return rpc(fn, args, false); }   // jeton refusé : on le renouvelle une fois
   if(!r.ok) throw new Error((j && j.message) || 'Erreur réseau');
   return j;
 }
+
+// ---------- Avatar et pseudo (espace perso, v16) ----------
+// Avatar style manga = petits entiers, dessiné en SVG ici (rien de stocké en image) :
+// t teint, c coiffure (0-4 femme, 5-9 homme), h cheveux, b barbe, y yeux, e expression, a accessoire, f fond, k chapeau (tout le monde porte le maillot du club)
+const AV = {
+  peau: [['#fbe3cf', '#efc4a6'], ['#f1c8a4', '#dfa47e'], ['#d79f74', '#b87d55'], ['#a46b44', '#82512f'], ['#6e4429', '#55321c']],
+  chev: [['#24201f', '#4a4442'], ['#5a3620', '#8a5a3a'], ['#9b6a35', '#c89a5e'], ['#efc75e', '#fff0b0'], ['#c9502a', '#f08a5a'], ['#b9bcc4', '#e6e8ee']],
+  iris: ['#5b3a22', '#8a6a2a', '#3f8a4e', '#3a78c8', '#6f7d8c'],
+  max: {t: 4, c: 9, h: 5, b: 4, y: 4, e: 4, a: 4, f: 2, k: 4},
+  noms: {t: ['Très clair', 'Clair', 'Mat', 'Foncé', 'Très foncé'],
+    c: ['Carré', 'Queue haute', 'Macarons', 'Long', 'Afro', 'Chauve', 'Ébouriffé', 'Dégradé', 'Chignon', 'Brosse'],
+    h: ['Noir', 'Brun', 'Châtain', 'Blond', 'Roux', 'Gris'], b: ['Aucune', 'Bouc et moustache', 'Courte', 'Bouc', 'Moustache'],
+    bf: ['Aucun', 'Créoles', 'Rouge à lèvres', 'Blush', 'Fard'],   // même clé b : bijoux et maquillage quand la coiffure est une coiffure femme
+    y: ['Marron', 'Noisette', 'Vert', 'Bleu', 'Gris'], e: ['Normal', 'Grand sourire', 'Concentré', 'Cri d’attaque', 'Clin d’œil'],
+    a: ['Aucun', 'Bandeau éponge', 'Lunettes de sport', 'Bandana', 'Solaires'], f: ['Ballon', 'Club', 'Beach'],
+    k: ['Aucun', 'Casquette', 'Cowboy', 'Bonnet de Noël', 'Oreilles de chat']}
+};
+const AV_DEF = {t: 1, c: 6, h: 1, b: 0, y: 0, e: 0, a: 0, f: 1, k: 0};
+const AV_NAVY = '#173889', AV_YEL = '#edc406', AV_INK = '#1b1726';
+const AV_L = `stroke="${AV_INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"`;
+const AV_COIF = ['f_carre', 'f_queue', 'f_odango', 'f_long', 'f_afro', 'h_chauve', 'h_ebou', 'h_degrade', 'h_bun', 'h_brosse'];
+let avN = 0;
+function avFond(f){
+  // Blanc façon ballon de volley : fond blanc, coutures foncées (trois groupes de bandes courbes qui se rejoignent au centre)
+  if(f === 0) return '<rect width="100" height="100" fill="#fff"/><g fill="none" stroke="#4a5270" stroke-width="1.7" stroke-linecap="round">'
+    + '<path d="M22 10 Q24 36 49 51"/><path d="M9 24 Q13 50 47 64"/><path d="M2 42 Q12 68 40 80"/>'
+    + '<path d="M49 51 Q64 38 97 38"/><path d="M26 35 Q52 20 92 23"/><path d="M23 12 Q52 4 82 11"/>'
+    + '<path d="M49 51 Q50 76 29 93"/><path d="M65 43 Q68 76 55 98"/><path d="M84 39 Q88 68 74 92"/></g>';
+  if(f === 2) return '<rect width="100" height="100" fill="#8fd6ef"/><circle cx="80" cy="20" r="10" fill="#ffe066"/><path d="M0 62 Q25 56 50 62 T100 62 V100 H0Z" fill="#2aa1c4"/><path d="M0 78 Q30 72 60 78 T100 77 V100 H0Z" fill="#f1d9a7"/>';
+  return `<rect width="100" height="100" fill="${AV_NAVY}"/><path d="M100 0 V100 H0Z" fill="${AV_YEL}"/>`;
+}
+function avDerriere(c, h, chapeau = false){
+  if(c === 'f_long') return `<path d="M24 46 Q22 18 50 15 Q78 18 76 46 L80 96 L70 88 L64 98 L58 90 L42 90 L36 98 L30 88 L20 96Z" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_carre') return `<path d="M25 46 Q23 18 50 16 Q77 18 75 46 L77 74 L70 68 L66 76 L60 70 H40 L34 76 L30 68 L23 74Z" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_queue') return `<path d="M66 22 Q92 18 90 46 Q88 64 76 80 L78 66 L70 72 Q80 50 70 34Z" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_odango') return `<circle cx="28" cy="20" r="11" fill="${h}" ${AV_L}/><circle cx="72" cy="20" r="11" fill="${h}" ${AV_L}/>`;
+  if(c === 'f_afro') return [[26,34],[34,20],[50,14],[66,20],[74,34],[78,48],[22,48],[20,62],[80,62]].filter(([x, y]) => !chapeau || y >= 34).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="${h}" ${AV_L}/>`).join('');   // sous un chapeau : sans les boules du haut, les côtés restent ronds
+  if(c === 'h_bun') return `<circle cx="50" cy="13" r="8" fill="${h}" ${AV_L}/>`;
+  return '';
+}
+const AV_DEVANT = {
+  h_ebou: 'M26 48 Q20 32 27 23 L20 17 L32 17 L30 7 L41 13 L45 3 L53 12 L61 4 L63 14 L75 9 L71 20 L81 21 L73 29 Q79 38 74 48 L70 38 L66 45 L62 34 L56 41 L52 30 L46 40 L40 31 L36 43 L31 36Z',
+  h_degrade: 'M29 38 Q29 19 50 18 Q71 19 71 38 L67 32 L61 34 L56 28 L49 32 L43 27 L38 33 L33 30Z',
+  h_brosse: 'M29 40 Q27 26 31 19 L33 15 L37 18 L41 13 L45 17 L50 12 L55 17 L59 13 L63 18 L67 15 L69 19 Q73 26 71 40 L67 33 L62 30 L56 32 L50 29 L44 32 L38 30 L33 33Z',
+  h_bun: 'M27 44 Q25 18 50 17 Q75 18 73 44 Q66 30 50 29 Q34 30 27 44Z',
+  f_carre: 'M25 56 Q22 18 50 16 Q78 18 75 56 L71 44 L68 50 L64 36 L58 44 L52 32 L46 44 L40 34 L35 46 L31 40Z',
+  f_long: 'M25 54 Q22 18 50 16 Q78 18 75 54 L71 42 L67 48 L62 34 L57 42 L50 30 L44 42 L38 34 L34 46 L29 40Z',
+  f_queue: 'M26 50 Q24 18 50 16 Q76 18 74 50 L70 40 L66 46 L62 32 L55 41 L49 30 L44 41 L38 33 L34 45 L30 39Z',
+  f_odango: 'M26 50 Q24 19 50 17 Q76 19 74 50 L70 40 L66 46 L61 33 L55 41 L50 31 L45 41 L39 33 L34 45 L30 39Z',
+  f_afro: 'M28 42 Q30 24 50 22 Q70 24 72 42 L66 36 L60 42 L54 34 L48 41 L42 34 L36 42Z'
+};
+function avDevant(c, h, hl){
+  let o = '';
+  const d = AV_DEVANT[c]; if(!d) return o;
+  o += `<path d="${d}" fill="${h}" ${AV_L}/>`;
+  o += `<path d="M34 26 Q42 20 52 21 L50 24 Q42 24 36 29Z" fill="${hl}" opacity=".8"/>`;
+  return o;
+}
+function avOeil(x, iris, e, droit){
+  if(e === 1) return `<path d="M${x-6} 54 Q${x} 46 ${x+6} 54" fill="none" stroke="${AV_INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(e === 4 && droit) return `<path d="M${x-6} 50 L${x+5} 53 L${x-6} 56" fill="none" stroke="${AV_INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const top = e === 2 ? 50 : 47;
+  let o = `<path d="M${x-7} 52 Q${x-7} ${top} ${x} ${top} Q${x+7} ${top} ${x+7} 52 Q${x+7} 60 ${x} 60 Q${x-7} 60 ${x-7} 52Z" fill="#fff"/>`
+    + `<ellipse cx="${x}" cy="54" rx="5" ry="6" fill="${iris}"/><ellipse cx="${x}" cy="55" rx="2.6" ry="3.2" fill="${AV_INK}"/>`
+    + `<circle cx="${x-2}" cy="51.5" r="1.8" fill="#fff"/><circle cx="${x+2}" cy="57" r=".9" fill="#fff"/>`
+    + `<path d="M${x-8} ${top+3} Q${x} ${top-3} ${x+8} ${top+2}" fill="none" stroke="${AV_INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if(e === 2) o += `<path d="M${x-7} 51 H${x+7}" stroke="${AV_INK}" stroke-width="2"/>`;
+  return o;
+}
+function avVisage(e, iris){
+  let o = avOeil(41, iris, e, false) + avOeil(59, iris, e, true);
+  o += e === 2 || e === 3 ? `<path d="M34 41 L45 44 M66 41 L55 44" stroke="${AV_INK}" stroke-width="2" stroke-linecap="round"/>`
+    : `<path d="M35 42 Q40 40 45 42 M55 42 Q60 40 65 42" stroke="${AV_INK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  o += `<path d="M50 61 L48.5 64 H50.5" stroke="${AV_INK}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".6"/>`;
+  if(e === 1) o += `<path d="M43 68 Q50 70 57 68 Q55 76 50 76 Q45 76 43 68Z" fill="#8c2232" ${AV_L}/><path d="M46 73 Q50 71 54 73 Q50 76 46 73Z" fill="#f08a96"/>`;
+  else if(e === 3) o += `<path d="M43 67 L57 67 L50 79Z" fill="#8c2232" ${AV_L}/><path d="M46 74 L54 74 L50 78Z" fill="#f08a96"/>`;
+  else if(e === 2) o += `<path d="M46 70 H54" stroke="${AV_INK}" stroke-width="1.8" stroke-linecap="round"/>`;
+  else if(e === 4) o += `<path d="M45 68 Q50 72 55 68" stroke="${AV_INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M51 70 Q53 74 55 70" fill="#f08a96" stroke="${AV_INK}" stroke-width="1"/>`;
+  else o += `<path d="M46 69 Q50 71.5 54 69" stroke="${AV_INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  o += '<ellipse cx="35" cy="63" rx="4" ry="2" fill="#ff7b8a" opacity=".35"/><ellipse cx="65" cy="63" rx="4" ry="2" fill="#ff7b8a" opacity=".35"/>';
+  return o;
+}
+function avBarbe(b, h){
+  if(b === 1) return avBarbe(4, h) + avBarbe(3, h);   // bouc et moustache
+  if(b === 2) return `<path d="M29 54 Q30 82 50 84 Q70 82 71 54 Q66 66 58 66 Q50 62 42 66 Q34 66 29 54Z" fill="${h}" ${AV_L}/><path d="M44 70 Q50 72 56 70" stroke="${AV_INK}" stroke-width="1.6" fill="none"/>`;
+  if(b === 3) return `<path d="M44 74 Q50 88 56 74 Q50 77 44 74Z" fill="${h}" ${AV_L}/>`;
+  if(b === 4) return `<path d="M40 67 Q45 61 50 65 Q55 61 60 67 Q55 65 50 67 Q45 65 40 67Z" fill="${h}" ${AV_L}/>`;
+  return '';
+}
+// Bijoux et maquillage (coiffure femme, clé b) : dessous = sous la bouche, dessus = après les yeux
+function avBijoux(b, dessus){
+  if(!dessus){
+    if(b === 2) return `<path d="M43.5 69 Q47 65.5 50 67.5 Q53 65.5 56.5 69 Q50 75 43.5 69Z" fill="#d6304a" stroke="${AV_INK}" stroke-width="1"/>`;
+    return '';
+  }
+  if(b === 1) return `<g fill="none" stroke="${AV_YEL}" stroke-width="2.2"><circle cx="27.5" cy="64" r="4"/><circle cx="72.5" cy="64" r="4"/></g>`;
+  if(b === 4) return [41, 59].map(x => `<path d="M${x-8} 50.5 Q${x-7} 42.5 ${x} 42.5 Q${x+7} 42.5 ${x+8} 49.5 Q${x} 44.8 ${x-8} 50.5Z" fill="#a64fe0" opacity=".85"/>`).join('');   // fard à paupières : fin croissant au-dessus des cils
+  if(b === 3) return `<g fill="#ff5d7a" opacity=".7"><ellipse cx="38" cy="64.5" rx="4.6" ry="2.6"/><ellipse cx="62" cy="64.5" rx="4.6" ry="2.6"/></g><path d="M35.5 65.5 L37 63.3 M38.5 65.5 L40 63.3 M60 65.5 L61.5 63.3 M63 65.5 L64.5 63.3" stroke="#d93a58" stroke-width=".9" stroke-linecap="round"/>`;   // blush
+  return '';
+}
+function avAccessoire(a){
+  if(a === 1) return `<rect x="25" y="32" width="50" height="9" rx="4" fill="#fff" ${AV_L}/><rect x="26" y="35" width="48" height="3" fill="${AV_NAVY}"/>`;
+  if(a === 2) return `<path d="M26 48 Q50 42 74 48 L72 57 Q62 60 54 56 L50 54 L46 56 Q38 60 28 57Z" fill="${AV_NAVY}" ${AV_L}/><path d="M31 49 Q38 47 45 49" stroke="#8fd6ef" stroke-width="2" fill="none"/>`;
+  if(a === 3) return `<path d="M25 38 Q24 17 50 16 Q76 17 75 38 Q50 30 25 38Z" fill="#c93d3d" ${AV_L}/><g fill="#fff"><circle cx="38" cy="26" r="1.5"/><circle cx="50" cy="23" r="1.5"/><circle cx="62" cy="26" r="1.5"/></g><path d="M74 34 L86 30 L82 42Z" fill="#c93d3d" ${AV_L}/>`;
+  if(a === 4) return `<g fill="${AV_INK}"><path d="M31 49 H47 L45 58 Q39 61 33 58Z"/><path d="M53 49 H69 L67 58 Q61 61 55 58Z"/></g><path d="M47 51 H53 M31 50 L25 48 M69 50 L75 48" stroke="${AV_INK}" stroke-width="2"/><path d="M34 51 L38 51" stroke="#fff" stroke-width="1.5" opacity=".7"/>`;
+  return '';
+}
+function avBas(peauOmbre){
+  return `<path d="M42 76 H58 V90 H42Z" fill="${peauOmbre}" ${AV_L}/><path d="M14 100 Q16 84 50 82 Q84 84 86 100Z" fill="${AV_NAVY}" ${AV_L}/>`
+    + `<path d="M39 83 L50 93 L61 83" stroke="${AV_YEL}" stroke-width="3.5" fill="none"/>`;
+}
+// Chapeaux : 1 à 4 couvrent le crâne : les cheveux sont masqués dans le rectangle [gauche, droite, bord] au-dessus du bord ;
+// ce qui dépasse sur les côtés (queue, afro) ou descend sous le bord reste. 5 (oreilles) se pose par-dessus.
+// valeur k (0-4) → dessin de avChapeau ; la casquette à l'envers (dessin 2) est gardée pour remplacer plus tard le bonnet de Noël (mettre 2 à la place de 4)
+const AV_KCHOIX = [0, 1, 3, 4, 5];
+const AV_KBORD = [null, [23, 77, 32], [24, 76, 32], [12, 88, 33], [25, 75, 34], null];
+function avChapeau(k){
+  const L = AV_L;
+  if(k === 1) return `<path d="M26 32 Q25 11 50 10 Q75 11 74 32Z" fill="${AV_NAVY}" ${L}/><path d="M50 10 V31 M37 13 Q34 22 35 31 M63 13 Q66 22 65 31" stroke="#0e2563" stroke-width="1.2" fill="none"/><circle cx="50" cy="10.5" r="2" fill="${AV_YEL}" ${L}/>`
+    + `<path d="M22 32 Q50 25 78 32 Q79 39 50 38 Q21 39 22 32Z" fill="#0e2563" ${L}/><circle cx="50" cy="22" r="4.5" fill="${AV_YEL}" ${L}/>`;
+  if(k === 2) return `<path d="M33 15 Q50 1 67 15 Q50 10 33 15Z" fill="#0e2563" ${L}/><path d="M26 32 Q25 11 50 10 Q75 11 74 32Z" fill="${AV_NAVY}" ${L}/><path d="M37 13 Q34 22 35 31 M63 13 Q66 22 65 31" stroke="#0e2563" stroke-width="1.2" fill="none"/>`
+    + `<path d="M41 32 Q41 23 50 23 Q59 23 59 32Z" fill="#f1e6c8" ${L}/><path d="M42 28 H58" stroke="${AV_YEL}" stroke-width="2.4"/><path d="M25 31.5 Q50 28 75 31.5" stroke="${AV_INK}" stroke-width="1.6" fill="none"/>`;
+  if(k === 3) return `<path d="M30 32 Q27 13 38 8 Q44 7 50 12 Q56 7 62 8 Q73 13 70 32Z" fill="#9a6232" ${L}/><path d="M50 12 Q49 20 50 26" stroke="#7a4a22" stroke-width="1.4" fill="none"/>`
+    + `<path d="M30 27 Q50 31 70 27 L70 32 Q50 35 30 32Z" fill="#3b2414"/>`
+    + `<path d="M7 31 Q13 25 22 30 Q50 38 78 30 Q87 25 93 31 Q86 41 50 40 Q14 41 7 31Z" fill="#b07440" ${L}/><path d="M16 33 Q50 40 84 33" stroke="#7a4a22" stroke-width="1.2" fill="none"/>`;
+  if(k === 4) return `<g transform="translate(0 3.5)"><path d="M29 25 Q34 6 58 5 Q72 5 74 12 Q66 10 62 14 Q68 18 71 25Z" fill="#d62f2f" ${L}/><path d="M40 10 Q50 6 60 8" stroke="#fff" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round"/>`
+    + `<rect x="25" y="22" width="50" height="10" rx="5" fill="#fff" ${L}/><circle cx="74" cy="12" r="5.5" fill="#fff" ${L}/></g>`;
+  if(k === 5) return `<g transform="translate(0 4)"><path d="M28 33 Q30 14 50 13 Q70 14 72 33" stroke="${AV_INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    + `<path d="M27 24 L25 5 L42 15Z" fill="${AV_INK}" ${L}/><path d="M29.5 19 L28.5 10 L37 15Z" fill="#f59ab0"/>`
+    + `<path d="M73 24 L75 5 L58 15Z" fill="${AV_INK}" ${L}/><path d="M70.5 19 L71.5 10 L63 15Z" fill="#f59ab0"/></g>`;
+  return '';
+}
+// Valeur entière dans [0, max] sinon valeur par défaut (données venant du serveur ou anciennes versions)
+const avVal = (a, k) => Number.isInteger(a[k]) && a[k] >= 0 && a[k] <= AV.max[k] ? a[k] : AV_DEF[k];
+function avatarSvg(a, px = 24, ini = '?'){
+  if(!a) return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#173889" stroke="#edc406" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="30" fill="#edc406">${esc(ini)}</text></svg>`;
+  const v = k => avVal(a, k), p = AV.peau[v('t')], [hc, hl] = AV.chev[v('h')], c = AV_COIF[v('c')], cid = 'avc' + (++avN);
+  // masque des cheveux sous le chapeau : toute la largeur pour les coiffures homme (pointes de l'ébouriffé) et les macarons ; l'afro n'est pas masqué mais perd ses boules du haut
+  const k = AV_KCHOIX[v('k')], afro = c === 'f_afro', bord = AV_KBORD[k] && !afro && (v('c') >= 5 || c === 'f_odango' ? [0, 100, AV_KBORD[k][2]] : AV_KBORD[k]),
+    cheveux = x => bord ? `<g clip-path="url(#${cid}k)">${x}</g>` : x;   // cheveux masqués au-dessus du bord du chapeau
+  let g = avFond(v('f')) + cheveux(avDerriere(c, hc, afro && !!AV_KBORD[k])) + avBas(p[1]);
+  g += `<path d="M30 44 Q29 64 40 75 Q46 81 50 81 Q54 81 60 75 Q71 64 70 44 Q70 24 50 24 Q30 24 30 44Z" fill="${p[0]}" ${AV_L}/>`;
+  g += `<path d="M28 52 Q24 50 26 56 Q27 60 31 60" fill="${p[0]}" ${AV_L}/><path d="M72 52 Q76 50 74 56 Q73 60 69 60" fill="${p[0]}" ${AV_L}/>`;
+  g += `<path d="M31 44 Q40 40 50 46 Q60 40 69 44 L69 40 Q50 32 31 40Z" fill="${p[1]}" opacity=".6"/>`;
+  if(c === 'h_chauve') g += '<path d="M38 30 Q44 26 50 27" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/>';
+  const femme = v('c') <= 4;   // coiffures 0-4 : femme (bijoux et maquillage) ; 5-9 : homme (barbe)
+  g += (femme ? avBijoux(v('b'), false) : avBarbe(v('b'), hc)) + cheveux(avDevant(c, hc, hl)) + avVisage(v('e'), AV.iris[v('y')]);
+  if(femme) g += avBijoux(v('b'), true);
+  g += avAccessoire(v('a')) + (c === 'h_chauve' && k ? `<g transform="translate(0 3.5)">${avChapeau(k)}</g>` : avChapeau(k));   // crâne chauve plus bas que les cheveux : chapeau descendu
+  return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${cid}"><circle cx="50" cy="50" r="50"/></clipPath>${bord ? `<clipPath id="${cid}k"><path clip-rule="evenodd" d="M0 0H100V100H0Z M${bord[0]} 0H${bord[1]}V${bord[2]}H${bord[0]}Z"/></clipPath>` : ''}</defs><g clip-path="url(#${cid})">${g}</g><circle cx="50" cy="50" r="48.5" fill="none" stroke="${AV_INK}" stroke-width="3"/></svg>`;
+}
+const parPrenom = n => joueurs.find(j => j.prenom === n);
+// Nom affiché côté joueur : le pseudo s'il existe (le prénom reste la clé partout, et ce que voit le mode Nico)
+const aff = n => { const j = parPrenom(n); return j && j.pseudo ? j.pseudo : n; };
+const nomAv = (n, px = 26) => { const j = parPrenom(n); return (j ? avatarSvg(j.avatar, px, (j.pseudo || j.prenom)[0].toUpperCase()) : '') + esc(aff(n)); };
+
+// ---------- Session (lien personnel) ----------
+// Connexion anonyme Supabase (sans mot de passe), rattachée au joueur par claim(code). Jetons gardés dans le stockage local.
+let sess = null;
+try{ sess = JSON.parse(store.get('sess') || 'null'); }catch(e){}
+function garderSession(d){
+  sess = d ? {at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000} : null;
+  sess ? store.set('sess', JSON.stringify(sess)) : store.del('sess');
+}
+async function auth(chemin, corps){
+  const r = await fetch(`${URL_API}/auth/v1/${chemin}`, {method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(corps)});
+  const j = await r.json().catch(() => null);
+  if(!r.ok){
+    const e = new Error(j && j.error_code === 'anonymous_provider_disabled' ? 'Connexion par lien pas encore activée sur ce site'
+      : r.status === 429 ? 'Trop d’essais depuis ce réseau, réessaie dans un moment' : (j && (j.msg || j.error_description || j.message)) || 'Erreur réseau');
+    e.status = r.status; throw e;
+  }
+  return j;
+}
+let refreshEnCours = null;
+async function rafraichir(force){
+  if(!sess) return null;
+  if(!force && Date.now() < sess.exp - 60000) return sess.at;
+  if(!refreshEnCours) refreshEnCours = auth('token?grant_type=refresh_token', {refresh_token: sess.rt})
+    .then(d => { garderSession(d); return sess.at; })
+    .catch(e => { if(e.status >= 400 && e.status < 500) garderSession(null); return null; })   // jeton révoqué : session perdue
+    .finally(() => { refreshEnCours = null; });
+  return refreshEnCours;
+}
+const jetonValide = () => rafraichir(false);
+// Rattache cet appareil au joueur du code (jeton long du lien ou code court de 8 caractères)
+async function rattacher(c){
+  if(!sess) garderSession(await auth('signup', {}));   // crée la session anonyme seulement quand on a un code
+  const p = await rpc('claim', {p_code: c});
+  moi = p.id; store.set('moi', p.id); store.set('lie', '1');
+  return p;
+}
+async function oublierSession(){
+  if(sess) await rpc('quitter').catch(() => {});
+  garderSession(null); store.del('lie'); store.del('moi'); moi = null;
+}
+function lireCodeUrl(){
+  const m = location.hash.match(/[#&]c=([^&]+)/);
+  if(!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);   // le lien est un secret : on l’enlève de la barre d’adresse
+  return decodeURIComponent(m[1]);
+}
+window.addEventListener('hashchange', () => { if(/[#&]c=/.test(location.hash)) location.reload(); });   // lien ouvert dans un onglet déjà sur le site
 async function edge(body, fn = 'equipes'){
-  const r = await fetch(`${URL_API}/functions/v1/${fn}`, {
-    method:'POST', headers:{apikey:CLE,'Content-Type':'application/json'}, body:JSON.stringify(body)
-  });
+  const h = {apikey:CLE,'Content-Type':'application/json'};
+  const t = await jetonValide();
+  if(t) h.Authorization = 'Bearer ' + t;   // la fonction reconnaît l'administrateur par sa session
+  const r = await fetch(`${URL_API}/functions/v1/${fn}`, {method:'POST', headers:h, body:JSON.stringify(body)});
   const j = await r.json().catch(() => null);
   if(!r.ok) throw new Error((j && (j.erreur || j.message)) || 'Erreur réseau');
   return j;
@@ -290,33 +611,47 @@ async function run(f){ try{ await f() }catch(e){ toast(e.message) } }
 async function init(){
   try{ joueurs = await rpc('liste_joueurs'); }
   catch(e){ $('#app').innerHTML = `<div class="box">Impossible de charger les données : ${esc(e.message)}</div>`; return; }
-  moi = store.get('moi');
-  if(!joueurs.some(j => j.id === moi)) moi = null;
-  code = store.get('code');
+  store.del('code');   // ancien code admin mémorisé : plus utilisé depuis la v18
   majLock(); $('#lock').onclick = basculerNico;
-  moi ? charger() : choisir();
   chargerActus();
+  let alerte = '';
+  const c = lireCodeUrl();
+  if(c){
+    try{ const p = await rattacher(c); toast(`Bienvenue ${p.prenom} !`); return charger(); }
+    catch(e){ return choisir(`Ce lien ne marche pas : ${e.message}. Demande un nouveau lien à Nico ou saisis ton code.`); }
+  }
+  if(sess){
+    const p = await rpc('mon_profil').catch(() => undefined);
+    if(p && p.id){ moi = p.id; store.set('moi', p.id); return charger(); }
+    if(p === null || !sess){ garderSession(null); store.del('moi'); alerte = 'Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico ou saisis ton code.'; }
+  } else if(store.get('lie')){ store.del('lie'); store.del('moi'); alerte = 'Session expirée : rouvre ton lien personnel ou saisis ton code.'; }
+  // lien personnel obligatoire : un prénom mémorisé sans session (ancien choix dans la liste) ne suffit plus
+  const ancien = store.get('moi'); store.del('moi'); moi = null;
+  choisir(alerte, ancien && !alerte ? 'Nouveau : chacun se connecte maintenant avec son lien personnel.' : '');
 }
 
-// ---------- Choix du prénom ----------
-function choisir(){
-  $('#who').textContent = '';
-  $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2><p class="mut">Ton choix est mémorisé sur cet appareil.</p>
-    <input id="q" type="search" placeholder="Rechercher ton prénom" autocomplete="off" style="width:100%">
-    <div class="list" id="liste"></div></div>`;
-  const draw = () => {
-    const q = $('#q').value.trim().toLowerCase();
-    $('#liste').innerHTML = joueurs.filter(j => j.prenom.toLowerCase().includes(q))
-      .map(j => `<button class="p" data-id="${j.id}">${esc(j.prenom)}</button>`).join('') || '<p class="mut">Aucun résultat.</p>';
-  };
-  $('#q').oninput = draw; draw();
-  $('#liste').onclick = e => { const id = e.target.dataset.id; if(id){ moi = id; store.set('moi', id); charger(); } };
+// ---------- Connexion (lien personnel ou code, obligatoire) ----------
+function choisir(alerte = '', info = ''){
+  $('#who').textContent = ''; majMoib(); mt = {equipes: [], matchs: [], autres: []}; majOngletsEquipe(); estAdmin = false; modeNico = false; majLock();
+  $('#app').innerHTML = `<div class="box"><h2>Qui es-tu ?</h2>
+    ${alerte ? `<p class="err">${esc(alerte)}</p>` : ''}${info ? `<p><b>${esc(info)}</b></p>` : ''}
+    <p class="mut">Ouvre le lien personnel envoyé par Nico, ou saisis le code à 8 caractères qui l’accompagne. Pas de lien ? Demande-le à Nico.</p>
+    ${PWA.installee() ? '<p class="mut"><b>Appli installée :</b> elle ne partage pas toujours la connexion du navigateur (iPhone surtout). Saisis ton code une fois ici.</p>' : ''}
+    <form class="codef" id="cf"><input id="cc" placeholder="Saisir mon code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="70" aria-label="Mon code personnel"><button class="prim">Valider</button></form>
+    </div>`;
+  $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#cc').value.trim(); if(!v) return;
+    run(async () => { const b = $('#cf button'); b.disabled = true;
+      try{ const p = await rattacher(v); toast(`Bienvenue ${p.prenom} !`); await charger(); } finally{ b.disabled = false; } }); };
 }
 
 // ---------- Vue joueur ----------
 async function maj(){
-  const [l, cm, pm] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({}))]);
-  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; }); dessiner();
+  const [l, cm, pm, mc] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({})),
+    rpc('matchs_liste', {p_joueur: moi}).catch(() => null)]);
+  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; });
+  mt = mc && mc.equipes ? mc : {equipes: [], matchs: [], autres: []};
+  majOngletsEquipe();
+  dessiner();
 }
 setInterval(() => {
   const a = document.activeElement;
@@ -326,16 +661,27 @@ setInterval(() => {
 }, 30000);
 async function charger(){
   const p = joueurs.find(j => j.id === moi);
-  $('#who').innerHTML = `Salut ${esc(p.prenom)} · <button id="chg">changer</button>`;
-  $('#chg').onclick = () => { store.del('moi'); moi = null; choisir(); };
+  if(!p){ moi = null; store.del('moi'); return choisir(); }
+  entete(p);
+  majAdmin();
   await run(maj);
+}
+// En-tête « Salut … » avec le mini avatar et le pseudo
+function entete(p){
+  const lie = !!sess && store.get('lie');
+  majMoib();
+  $('#who').innerHTML = `Salut ${esc(p.pseudo || p.prenom)} · <button id="chg">${lie ? 'ce n’est pas moi' : 'changer'}</button>`;
+  $('#chg').onclick = () => run(async () => {
+    if(lie && !confirm('Déconnecter cet appareil ? Il faudra rouvrir ton lien personnel.')) return;
+    await oublierSession(); marquerTab('entr'); choisir();
+  });
 }
 const GR = [['present','✓','ok','Présents'], ['pas_sur','?','ps','Pas sûr(e)'], ['match','M','mt','Match'], ['absent','✕','ko','Absents']];
 const groupes = s => groupesDe(s.participants);
 function groupesDe(parts){
   const g = GR.map(([k,c,cl,l]) => ({k, c, cl, l, L: parts.filter(p => p.statut === k)})).filter(x => x.L.length);
   if(!g.length) return '<p class="mut">Personne n’a encore répondu.</p>';
-  return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${esc(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  return `<div class="grp">${g.map(x => `<div class="gr ${x.cl} ${x.k === 'absent' ? 'mute' : ''}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(p => `<li>${nomAv(p.prenom)}</li>`).join('')}</ul></div>`).join('')}</div>`;
 }
 const NOM = t => String.fromCharCode(65 + t);   // équipes A, B, C, D, E, F
 // Clé de tirage stable (identique à cle_tirage() en SQL) : somme des codes des caractères × position
@@ -346,7 +692,7 @@ function terrainsHtml(eq, C, me, pas = []){
   for(let t = 0; t < C; t++){
     const a = eq[2*t] || [], b = eq[2*t + 1] || [];
     if(!a.length && !b.length) continue;
-    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''}"${p ? ' title="Passeur"' : ''}>${esc(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
+    const z = (L, cls, lab) => `<div class="zone st ${cls}"><div class="zl"><span>${lab}</span></div><div class="zc">${L.map(n => { const p = pas.includes(n); const j = parPrenom(n); return `<span class="chip ${n === me ? 'moi' : ''} ${p ? 'pas' : ''} ${j ? (j.avatar ? 'avj' : 'avi') : ''}"${p ? ' title="Passeur"' : ''}>${nomAv(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; }).join('')}</div></div>`;
     h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${z(a, 'g', NOM(2 * t))}<div class="net" title="Filet"></div>${z(b, 'd', NOM(2 * t + 1))}</div></div>`;
   }
   return h;
@@ -385,8 +731,8 @@ function aperoBloc(s){
       <div class="apf" hidden><input maxlength="80" placeholder="Tu apportes quoi ? (facultatif)"><button class="prim" data-av="${s.id}">Valider</button></div>`;
   } else {
     corps = (L.length ? `<ul class="al">${L.map(x => x.id === moi
-        ? `<li class="mine"><div class="nm">${esc(x.prenom)}<button class="x" data-ad="${s.id}" aria-label="Me désinscrire de l’apéro" title="Me désinscrire">✕</button></div><input data-ap="${s.id}" value="${esc(x.apporte || '')}" maxlength="80" placeholder="Ce que tu apportes" aria-label="Ce que tu apportes"></li>`
-        : `<li><div class="nm">${esc(x.prenom)}</div><span class="ap">${x.apporte ? esc(x.apporte) : '<i>à définir</i>'}</span></li>`).join('')}</ul>`
+        ? `<li class="mine"><div class="nm">${nomAv(x.prenom)}<button class="x" data-ad="${s.id}" aria-label="Me désinscrire de l’apéro" title="Me désinscrire">✕</button></div><input data-ap="${s.id}" value="${esc(x.apporte || '')}" maxlength="80" placeholder="Ce que tu apportes" aria-label="Ce que tu apportes"></li>`
+        : `<li><div class="nm">${nomAv(x.prenom)}</div><span class="ap">${x.apporte ? esc(x.apporte) : '<i>à définir</i>'}</span></li>`).join('')}</ul>`
       : '<p class="mut">Personne pour l’instant.</p>')
       + (s.moi_apero === 'non' ? `<p class="mut" style="margin-top:8px">Tu as répondu non. <button class="lnk" data-ar="${s.id}">Finalement, je viens</button></p>` : '');
   }
@@ -416,7 +762,14 @@ function carte(s){
 }
 function dessiner(){
   const A = $('#app');
-  A.innerHTML = (seances.length ? seances.map(carte).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
+  // Entraînements et matchs à venir, dans l'ordre chronologique (un bloc par événement)
+  const j0 = ajd();
+  const ev = [...seances.map(s => ({d: s.date, h: s.debut, html: () => carte(s)})),
+    ...mt.matchs.filter(m => m.date >= j0).map(m => ({d: m.date, h: m.heure, html: () => carteMatch(m)})),
+    ...(mt.autres || []).filter(m => m.date >= j0).map(m => ({d: m.date, h: m.heure, html: () => carteAutre(m)}))]
+    .sort((a, b) => a.d.localeCompare(b.d) || a.h.localeCompare(b.h));
+  A.innerHTML = (ev.length ? ev.map(e => e.html()).join('') : '<div class="box mut">Aucune séance programmée pour le moment.</div>');
+  lierMatchs(A);
   A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   const act = (sel, f) => A.querySelectorAll(sel).forEach(b => b.onclick = () => f(b));
   const ap = (id, choix, apporte) => run(async () => {
@@ -428,7 +781,7 @@ function dessiner(){
     run(async () => { await rpc('repondre', {p_seance: s.id, p_joueur: moi, p_statut: s.moi === b.dataset.k ? '' : b.dataset.k}); await maj(); });
   });
   act('[data-gen]', b => {
-    if(!confirm('Générer les équipes maintenant ? Le résultat sera définitif (seul Nico pourra le modifier).')) return;
+    if(!confirm('Générer les équipes maintenant ? Le résultat sera définitif (seuls les admins pourront le modifier).')) return;
     run(async () => { b.disabled = true; etat.set('e:' + b.dataset.gen, true); const r = await edge({action: 'auto', seance: b.dataset.gen, joueur: moi}); toast(r.deja ? 'Les équipes existaient déjà' : 'Équipes générées'); await maj(); });
   });
   act('[data-ao]', b => { const f = b.closest('.aperobox').querySelector('.apf'); f.hidden = false; f.querySelector('input').focus(); });
@@ -444,25 +797,304 @@ function dessiner(){
   });
 }
 
-// ---------- Mode Nico ----------
-async function demanderCode(){
-  if(code){ try{ await rpc('admin_verifier', {p_code: code}); return true; }catch(e){ code = null; store.del('code'); } }
-  const c = prompt('Code Nico :'); if(!c) return false;
-  try{ await rpc('admin_verifier', {p_code: c}); code = c; store.set('code', c); return true; }
-  catch(e){ toast(e.message); return false; }
+// ---------- Matchs de championnat (v17) : un bloc par match dans l'onglet Entraînements ----------
+// Carte complète pour les membres de l'équipe (joueurs.equipe) ; les autres joueurs voient une version courte (mt.autres, v30). Capitaine et adjoint : score, joueurs ayant joué, calendrier.
+let mt = {equipes: [], matchs: [], autres: []};
+const clt = {};   // classement Volley34 par équipe (chargé à l'ouverture de l'onglet de l'équipe)
+const jrs = {};   // résultats de chaque journée de la poule (Volley34), par équipe
+const eqDe = m => mt.equipes.find(e => e.id === m.equipe);
+const titre = t => String(t || '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c => c.toUpperCase());
+const advDe = m => { const i = m.adversaire.indexOf('/'); return i < 0 ? {ville: '', nom: m.adversaire} : {ville: m.adversaire.slice(0, i).trim(), nom: m.adversaire.slice(i + 1).trim()}; };
+const lieuDe = (m, E) => m.domicile ? [m.salle || E.salle_domicile, 'Beaulieu 34160'].filter(Boolean).join(', ') : [m.salle, titre(m.ville)].filter(Boolean).join(', ');
+const capOk = E => !!(E && (E.cap || code));
+const DSP = [['oui', 'Présent', 'present'], ['pas_sur', 'Pas sûr(e)', 'pas_sur'], ['non', 'Absent', 'absent']];
+const ICO_M = {
+  pin: svg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+  cal: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
+  nav: svg('<polygon points="3 11 22 2 13 21 11 13 3 11"/>')
+};
+function agendaUrl(m, E){
+  const [h, mi] = m.heure.split(':').map(Number), d = m.date.replace(/-/g, ''), p = n => String(n).padStart(2, '0');
+  const fin = Math.min(h * 60 + mi + 120, 23 * 60 + 59), a = advDe(m);
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({action: 'TEMPLATE',
+    text: `Match ${E.nom} contre ${a.nom}`, dates: `${d}T${p(h)}${p(mi)}00/${d}T${p(Math.floor(fin / 60))}${p(fin % 60)}00`,
+    ctz: 'Europe/Paris', location: m.domicile ? '' : lieuDe(m, E), details: `Journée ${m.journee} · ${m.domicile ? 'à domicile' : 'à l’extérieur'}`});
 }
-function ongletActif(){ return document.querySelector('.tabs .on').dataset.t; }
+function grpMatch(m, E){
+  const D = m.dispos, vu = new Set(D.map(x => x.prenom));
+  const g = [['oui', '✓', 'ok', 'Présents'], ['pas_sur', '?', 'ps', 'Pas sûr(e)'], ['non', '✕', 'ko', 'Absents']].map(([k, c, cl, l]) => ({c, cl, l, L: D.filter(x => x.statut === k).map(x => x.prenom)}));
+  g.push({c: '…', cl: 'no mute', l: 'Pas répondu', L: E.membres.filter(n => !vu.has(n))});
+  return `<div class="grp">${g.filter(x => x.L.length).map(x => `<div class="gr ${x.cl}"><div class="gi" aria-hidden="true"><b>${x.c}</b><small>${x.L.length}</small></div><span class="sr">${x.l} : </span><ul>${x.L.map(n => `<li>${nomAv(n)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+}
+function carteMatch(m){
+  const E = eqDe(m); if(!E) return '';
+  const D = m.dispos, n = k => D.filter(x => x.statut === k).length, oui = n('oui'), a = advDe(m), q = lieuDe(m, E), u = encodeURIComponent(q);
+  const btns = DSP.map(([k, l, c]) => `<button class="${c} ${m.moi === k ? 'on' : ''}" data-mk="${m.id}" data-mv="${k}" aria-pressed="${m.moi === k}">${l}</button>`).join('');
+  const nr = E.membres.length - D.length;
+  const cap = capOk(E) ? `<div class="capf"><select data-cj="${m.id}" aria-label="Répondre pour un joueur"><option value="">Répondre pour…</option>${E.membres.map(p => { const j = parPrenom(p); return j ? `<option value="${j.id}">${esc(aff(p))}</option>` : ''; }).join('')}</select>
+      ${DSP.map(([k, l]) => `<button class="prim sec" data-cd="${m.id}" data-cv="${k}">${l}</button>`).join('')}</div>
+      <div class="acts"><button class="prim sec" data-me="${m.id}">Modifier le match</button></div>` : '';
+  return `<article class="card mch">${bloc(m.date)}<div>
+    <div class="mh"><span class="mtit">Match ${esc(E.nom)}</span><span class="dx ${m.domicile ? 'dom' : 'ext'}">${m.domicile ? 'Domicile' : 'Extérieur'}</span><span class="bd">${m.journee >= E.retour ? 'Retour' : 'Aller'} · J${m.journee}</span></div>
+    <div class="hrs">${hh(m.heure)}</div>
+    <p class="adv">contre <b>${esc(a.nom)}</b>${a.ville ? ` <small>(${esc(titre(a.ville))})</small>` : ''}</p>
+    <div class="jg ${oui >= E.min ? 'ok' : ''}"><div class="jgb" role="meter" aria-valuemin="0" aria-valuemax="${E.min}" aria-valuenow="${Math.min(oui, E.min)}" aria-label="Joueurs disponibles"><i style="width:${Math.min(100, oui * 100 / E.min)}%"></i></div><span><b>${oui}</b> / ${E.min} présents</span></div>
+    <div class="btns b3">${btns}</div></div>
+    <div class="full">
+      <div class="ou">${m.domicile ? '' : `<span class="lieu ic">${ICO_M.pin}${esc(q)}</span>
+        <a class="lb" href="https://www.google.com/maps/search/?api=1&query=${u}" target="_blank" rel="noopener">${ICO_M.pin}Maps</a>
+        <a class="lb" href="https://waze.com/ul?q=${u}&navigate=yes" target="_blank" rel="noopener">${ICO_M.nav}Waze</a>`}
+        <a class="lb" href="${esc(agendaUrl(m, E))}" target="_blank" rel="noopener">${ICO_M.cal}Agenda</a></div>
+      ${acc('mq:' + m.id, 'Qui vient ?', `${oui} ✓ · ${n('pas_sur')} ? · ${n('non')} ✕${nr > 0 ? ` · ${nr} sans réponse` : ''}`, grpMatch(m, E) + cap, false)}
+    </div></article>`;
+}
+// Match d'une équipe dont le joueur ne fait pas partie : même bloc que carteMatch, sans jauge, réponses, liens ni « Qui vient ? »
+function carteAutre(m){
+  const ville = m.domicile ? 'Beaulieu' : titre(m.ville).replace(/\bGde\b/, 'La Grande');
+  return `<article class="card mch">${bloc(m.date)}<div>
+    <div class="mh"><span class="mtit">Match ${esc(m.nom)}</span><span class="dx ${m.domicile ? 'dom' : 'ext'}">${m.domicile ? 'Domicile' : 'Extérieur'}</span><span class="bd">${m.retour ? 'Retour' : 'Aller'} · J${m.journee}</span></div>
+    <div class="hrs">${hh(m.heure)} · ${esc(ville)}</div>
+    <p class="adv" style="margin-bottom:0">contre <b>${esc(advDe(m).nom)}</b></p></div></article>`;
+}
+// Saison : classement Volley34, résultats (du plus récent au plus ancien), stats ; actions du capitaine
+// Ville d'une équipe du classement : prise dans nos matchs (adversaire « VILLE / Nom »), noms rapprochés sans accents ni « les »
+const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^les?\s+/, '').replace(/[^a-z0-9]/g, '');
+function villeV34(nom, E, nous){
+  if(nous) return 'Beaulieu';
+  const n = nrm(String(nom).split('/').pop());
+  const m = n && mt.matchs.find(x => { if(x.equipe !== E.id) return false; const a = nrm(advDe(x).nom); return a && (n.includes(a) || a.includes(n) || n.startsWith(a) || a.startsWith(n)); });
+  return m ? titre(advDe(m).ville || m.ville).replace(/\bGde\b/, 'La Grande').replace(/\bMtp\b/, 'Montpellier') : '';
+}
+function cltHtml(c, E){
+  if(!c) return '<p class="mut">Chargement du classement…</p>';
+  if(c.erreur) return `<p class="mut">${esc(c.erreur)}</p>`;
+  const quand = new Date(c.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+  return `<table class="clt"><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>${c.lignes.map(l =>
+    `<tr class="${l.nous ? 'nous' : ''}"><td>${l.rang}</td><td>${esc(titre(l.equipe.split('/').pop()))}${(v => v ? `<small class="vil">${esc(v)}</small>` : '')(villeV34(l.equipe, E, l.nous))}</td><td>${l.pts}</td><td>${l.j}</td><td>${l.g}</td><td>${l.p}</td><td>${l.ds > 0 ? '+' : ''}${l.ds}</td></tr>`).join('')}</tbody></table>
+    <p class="mut sm">Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`;
+}
+// Journées de la poule : une ligne par journée (accordéon), matchs et scores lus sur volley34.fr ;
+// une journée pas encore publiée affiche seulement notre match (date, adversaire)
+const nomV34 = n => titre(String(n).split('/').pop());
+function jrHtml(c, E){
+  if(!c) return '<p class="mut">Chargement des résultats de la poule…</p>';
+  const site = c.journees || [], nos = mt.matchs.filter(m => m.equipe === E.id);
+  // Seulement les journées qui ont un résultat (publié sur volley34, ou notre score saisi par le capitaine)
+  const nums = [...new Set([...site.map(j => j.journee), ...nos.filter(m => m.sets_pour != null).map(m => m.journee)])].sort((a, b) => a - b);
+  if(!nums.length) return `<p class="mut">${esc(c.erreur || 'Aucun résultat pour l’instant.')}</p>`;
+  const dt = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+  // Notre résultat d'une journée : volley34 d'abord, sinon le score saisi par le capitaine
+  const info = n => {
+    const J = site.find(j => j.journee === n), m = nos.find(x => x.journee === n), moi = J && J.matchs.find(x => x.nous);
+    let p = null, q = null;
+    if(moi){ const dom = moi.dom.toUpperCase().includes('VLB34'); p = dom ? moi.sd : moi.se; q = dom ? moi.se : moi.sd; }
+    else if(m && m.sets_pour != null){ p = m.sets_pour; q = m.sets_contre; }
+    return {J, m, moi, p, q, cl: p == null ? (J && !m ? 'x' : '') : p > q ? 'v' : p < q ? 'd' : ''};
+  };
+  const sel = etat.get('jrsel:' + E.id);
+  const puces = nums.map(n => { const I = info(n);
+    return `<button class="jp ${I.cl} ${n === sel ? 'on' : ''}" data-jn="${n}" aria-pressed="${n === sel}">J${n}<small>${I.p != null ? `${I.p}-${I.q}` : I.cl === 'x' ? 'exempt' : I.m ? dt(I.m.date).replace('.', '') : '–'}</small></button>`; }).join('');
+  let pan = '';
+  if(sel != null && nums.includes(sel)){
+    const {J, m, moi, p, q} = info(sel);
+    const nous = m && !moi ? `<p class="mut sm" style="margin:${J ? '6px 0 0' : '0'}">${m.sets_pour != null ? `Notre score saisi : ${m.sets_pour}-${m.sets_contre}, pas encore publié sur volley34` : m.date < ajd() ? 'Notre résultat n’est pas encore publié' : 'Notre match est à venir'} · contre ${esc(advDe(m).nom)} ${m.domicile ? '(domicile)' : '(extérieur)'}</p>` : '';
+    const liste = J ? `<ul class="jr">${J.matchs.map(x => `<li class="${x.nous ? 'nous' : ''}">
+        <span class="${x.sd > x.se ? 'g' : ''}">${esc(nomV34(x.dom))}</span><b>${x.sd}-${x.se}</b><span class="${x.se > x.sd ? 'g' : ''}">${esc(nomV34(x.ext))}</span>
+        ${x.sets ? `<small>${esc(x.sets)}</small>` : ''}</li>`).join('')}</ul>` : m ? '' : '<p class="mut sm" style="margin:0">Pas encore de résultats.</p>';
+    pan = `<div class="jpan"><div class="jph"><b>Journée ${sel}</b><span class="mut sm">${m ? dt(m.date) : ''}${p != null ? ` · <span class="jsc ${p > q ? 'v' : p < q ? 'd' : ''}">${p > q ? 'Victoire' : p < q ? 'Défaite' : 'Nul'} ${p}-${q}</span>` : ''}</span><button class="jx" data-jx aria-label="Fermer">✕</button></div>${liste}${nous}</div>`;
+  }
+  const quand = c.maj_le ? new Date(c.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+  return `<div class="jsel">${puces}</div>${pan}` + (c.erreur ? `<p class="mut sm">${esc(c.erreur)}</p>` : `<p class="mut sm">Source <a style="color:var(--ink)" href="${esc(c.source)}" target="_blank" rel="noopener">volley34.fr</a>, mis à jour le ${quand}${c.perime ? ' (site indisponible, dernière version connue)' : ''}</p>`);
+}
+// Une journée à la fois : toucher sa pastille l'ouvre, toucher la même pastille ou ✕ la ferme
+function lierJr(z, E, garde){
+  const re = () => { const g = z.querySelector('.jsel')?.scrollLeft ?? 0; z.innerHTML = jrHtml(jrs[E.id], E); lierJr(z, E, g); };
+  z.querySelectorAll('[data-jn]').forEach(b => b.onclick = () => { const n = +b.dataset.jn;
+    etat.set('jrsel:' + E.id, etat.get('jrsel:' + E.id) === n ? null : n); re(); });
+  const x = z.querySelector('[data-jx]'); if(x) x.onclick = () => { etat.set('jrsel:' + E.id, null); re(); };
+  // La rangée démarre sur la dernière journée (les plus récentes visibles)
+  const r = z.querySelector('.jsel');
+  if(r) r.scrollLeft = garde != null ? garde : r.scrollWidth;
+}
+function lierAcc(A){ A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open)); }
+async function chargerJr(id){
+  if(!jrs[id]){
+    try{ jrs[id] = await edge({equipe: id, quoi: 'journees'}, 'classement'); }catch(e){ jrs[id] = {erreur: 'Résultats de la poule indisponibles pour le moment.'}; }
+  }
+  const E = mt.equipes.find(e => e.id === id), z = document.getElementById('jr-' + id);
+  if(z && E){ z.innerHTML = jrHtml(jrs[id], E); lierJr(z, E); }
+}
+async function chargerClt(id){
+  if(clt[id]) return;
+  try{ clt[id] = await edge({equipe: id}, 'classement'); }catch(e){ clt[id] = {erreur: 'Classement indisponible pour le moment.'}; }
+  const E = mt.equipes.find(e => e.id === id), z = document.getElementById('clt-' + id);
+  if(z && E) z.innerHTML = cltHtml(clt[id], E);
+}
+function saisonHtml(E){
+  const j0 = ajd();
+  {
+    const L = mt.matchs.filter(m => m.equipe === E.id && (m.date < j0 || m.sets_pour != null)).sort((a, b) => b.date.localeCompare(a.date));
+    const J = L.filter(m => m.sets_pour != null), V = J.filter(m => m.sets_pour > m.sets_contre).length;
+    const sp = J.reduce((t, m) => t + m.sets_pour, 0), sc = J.reduce((t, m) => t + m.sets_contre, 0);
+    const parJ = {}; L.forEach(m => m.joue.forEach(p => parJ[p] = (parJ[p] || 0) + 1));
+    const cap = capOk(E);
+    const res = L.length ? `<ul class="res">${L.map(m => { const a = advDe(m), s = m.sets_pour != null;
+      return `<li><span class="sc ${s ? (m.sets_pour > m.sets_contre ? 'v' : 'd') : 'n'}">${s ? `${m.sets_pour}-${m.sets_contre}` : 'à saisir'}</span>
+        <span>J${m.journee} · ${new Date(m.date + 'T12:00:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})} · <b>${esc(a.nom)}</b> <span class="dx ${m.domicile ? 'dom' : 'ext'}">${m.domicile ? 'Dom.' : 'Ext.'}</span></span>
+        ${cap ? `<button class="ib" data-sc="${m.id}" aria-label="${s ? 'Modifier le score' : 'Saisir le score'}" title="${s ? 'Modifier le score' : 'Saisir le score'}">${ICO.pen}</button>` : '<span></span>'}
+        ${m.joue.length ? `<small>Ont joué : ${m.joue.map(p => esc(aff(p))).join(', ')}</small>` : ''}</li>`; }).join('')}</ul>` : '<p class="mut">Aucun match joué pour l’instant.</p>';
+    const stats = J.length ? `<div class="stat"><span class="pill">${J.length} joué${J.length > 1 ? 's' : ''}</span><span class="pill">${V} victoire${V > 1 ? 's' : ''}</span><span class="pill">${J.length - V} défaite${J.length - V > 1 ? 's' : ''}</span><span class="pill">Sets ${sp}-${sc}</span></div>
+      ${Object.keys(parJ).length ? `<p class="sm" style="margin:0">Matchs joués : ${Object.entries(parJ).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).map(([p, k]) => `${esc(aff(p))} <b>${k}</b>`).join(' · ')}</p>` : ''}` : '';
+    const corps = `<h4 class="sech" style="margin-top:4px">Classement</h4><div id="clt-${E.id}">${cltHtml(clt[E.id], E)}</div>
+      <h4 class="sech">Résultats</h4>${res}
+      <h4 class="sech">Journées de la poule</h4><div id="jr-${E.id}">${jrHtml(jrs[E.id], E)}</div>${stats ? `<h4 class="sech">Bilan</h4>${stats}` : ''}
+      <p class="mut sm">Capitaine : ${esc(aff(E.capitaine || '?'))}${E.adjoint ? ` · adjoint : ${esc(aff(E.adjoint))}` : ''}</p>
+      ${cap ? `<div class="acts"><button class="prim sec" data-mnew="${E.id}">Ajouter un match</button></div>` : ''}`;
+    return `<h2>${esc(E.nom)}</h2><p class="mut" style="margin:-6px 0 12px">${esc(E.poule || '')} · saison ${V} V · ${J.length - V} D</p><div class="box">${corps}</div>`;
+  }
+}
+// Onglet au nom de l'équipe (entre Entraînements et Actus), seulement pour ses membres
+function majOngletsEquipe(){
+  const nav = $('.tabs'), ids = mt.equipes.map(E => 'eq:' + E.id);
+  nav.querySelectorAll('[data-t^="eq:"]').forEach(b => { if(!ids.includes(b.dataset.t)) b.remove(); });
+  mt.equipes.forEach(E => {
+    if(nav.querySelector(`[data-t="eq:${E.id}"]`)) return;
+    const b = document.createElement('button'); b.setAttribute('role', 'tab'); b.dataset.t = 'eq:' + E.id; b.setAttribute('aria-selected', 'false'); b.textContent = E.nom;
+    b.onclick = () => aller(b.dataset.t);
+    nav.insertBefore(b, nav.querySelector('[data-t=actus]'));
+  });
+  nav.classList.toggle('t3', nav.children.length > 2);
+}
+async function pageEquipe(id){
+  const A = $('#app');
+  try{ const mc = await rpc('matchs_liste', {p_joueur: moi}); if(mc && mc.equipes) mt = mc; }catch(e){ toast(e.message); }
+  majOngletsEquipe();
+  const E = mt.equipes.find(e => e.id === id);
+  if(!E) return aller('entr');
+  A.innerHTML = saisonHtml(E);
+  lierMatchs(A);
+  lierAcc(A);
+  chargerClt(id);
+  chargerJr(id);
+}
+function lierMatchs(A){
+  const trouve = id => mt.matchs.find(m => m.id === id);
+  A.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => run(async () => {
+    const m = trouve(b.dataset.mk);
+    await rpc('maj_ma_dispo', {p_match: m.id, p_joueur: moi, p_statut: m.moi === b.dataset.mv ? '' : b.dataset.mv}); await maj();
+  }));
+  A.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => {
+    const j = A.querySelector(`[data-cj="${b.dataset.cd}"]`).value;
+    if(!j) return toast('Choisis d’abord le joueur.');
+    run(async () => { await rpc('cap_dispo', {p_code: code || null, p_match: b.dataset.cd, p_joueur: j, p_statut: b.dataset.cv}); etat.set('mq:' + b.dataset.cd, true); await maj(); });
+  });
+  A.querySelectorAll('[data-me]').forEach(b => b.onclick = () => formMatch(trouve(b.dataset.me)));
+  A.querySelectorAll('[data-mnew]').forEach(b => b.onclick = () => formMatch(null, b.dataset.mnew));
+  A.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => formScore(trouve(b.dataset.sc)));
+}
+function formMatch(m, eqId){
+  const E = mt.equipes.find(e => e.id === (m ? m.equipe : eqId)), a = m ? advDe(m) : {ville: '', nom: ''};
+  const prochaine = Math.max(0, ...mt.matchs.filter(x => x.equipe === E.id).map(x => x.journee)) + 1;
+  const A = $('#app');
+  A.innerHTML = bar(m ? `Modifier le match (J${m.journee})` : `Nouveau match ${esc(E.nom)}`) + `<div class="box"><form class="mf" id="mf">
+    <label class="fld">Journée<input type="number" name="j" min="1" max="60" required value="${m ? m.journee : prochaine}"></label>
+    <label class="fld">Lieu<select name="dom"><option value="1" ${m && m.domicile ? 'selected' : ''}>Domicile</option><option value="0" ${m && !m.domicile ? 'selected' : ''}>Extérieur</option></select></label>
+    <label class="fld">Date<input type="date" name="d" required value="${m ? m.date : ''}"></label>
+    <label class="fld">Heure<input type="time" name="h" required value="${m ? m.heure : '20:15'}"></label>
+    <label class="fld">Ville du match<input name="v" required maxlength="60" value="${esc(m ? m.ville : 'BEAULIEU')}"></label>
+    <label class="fld">Gymnase<input name="s" maxlength="120" value="${esc(m ? m.salle || '' : '')}" placeholder="Inutile à domicile"></label>
+    <label class="fld">Ville de l’adversaire<input name="av" required maxlength="30" value="${esc(a.ville)}"></label>
+    <label class="fld">Nom de l’adversaire<input name="an" required maxlength="45" value="${esc(a.nom)}"></label>
+    <div class="acts full"><button class="prim">Enregistrer</button>${m ? '<button type="button" class="prim sec" id="msup">Supprimer le match</button>' : ''}</div>
+  </form></div>`;
+  $('#ret').onclick = () => aller(ongletActif());
+  const F = $('#mf');
+  F.dom.onchange = () => { if(F.dom.value === '1' && !F.v.value.trim()) F.v.value = 'BEAULIEU'; };
+  F.onsubmit = e => { e.preventDefault(); run(async () => {
+    await rpc('cap_enregistrer_match', {p_code: code || null, p_id: m ? m.id : null, p_equipe: E.id, p_journee: +F.j.value, p_date: F.d.value, p_heure: F.h.value,
+      p_domicile: F.dom.value === '1', p_ville: F.v.value, p_salle: F.s.value, p_adversaire: `${F.av.value.trim().toUpperCase()} / ${F.an.value.trim()}`});
+    toast('Match enregistré'); aller(ongletActif());
+  }); };
+  if(m) $('#msup').onclick = () => { if(confirm('Supprimer ce match et toutes les réponses ?')) run(async () => { await rpc('cap_supprimer_match', {p_code: code || null, p_match: m.id}); toast('Match supprimé'); aller(ongletActif()); }); };
+}
+function formScore(m){
+  const E = eqDe(m), a = advDe(m), opt = v => `<option value="">–</option>` + Array.from({length: E.sets + 1}, (_, k) => `<option ${v === k ? 'selected' : ''}>${k}</option>`).join('');
+  let choisis = new Set(m.joue.length ? m.joue : m.dispos.filter(x => x.statut === 'oui').map(x => x.prenom));
+  const A = $('#app');
+  const dessinerF = () => {
+    const noms = [...new Set([...E.membres, ...choisis])];
+    A.querySelector('#jck').innerHTML = noms.map(p => `<label><input type="checkbox" value="${esc(p)}" ${choisis.has(p) ? 'checked' : ''}>${nomAv(p)}</label>`).join('');
+    A.querySelector('#jadd').innerHTML = '<option value="">Ajouter un joueur du club…</option>' + joueurs.filter(j => !noms.includes(j.prenom)).map(j => `<option>${esc(j.prenom)}</option>`).join('');
+  };
+  A.innerHTML = bar(`Score J${m.journee} contre ${esc(a.nom)}`) + `<div class="box">
+    <p class="mut" style="margin-top:0">${esc(fmt(m.date))} · ${m.domicile ? 'à domicile' : 'à l’extérieur'} · ${E.sets} sets gagnants</p>
+    <div class="sco"><label class="fld">${esc(E.nom)}<select id="sp">${opt(m.sets_pour)}</select></label><b style="margin-top:18px">–</b><label class="fld">${esc(a.nom)}<select id="sc">${opt(m.sets_contre)}</select></label></div>
+    <h4 class="sech">Ont joué</h4><div class="jck" id="jck"></div>
+    <div class="sel"><select id="jadd" aria-label="Ajouter un joueur"></select></div>
+    <div class="acts"><button class="prim" id="ok">Enregistrer</button>${m.sets_pour != null ? '<button class="prim sec" id="eff">Effacer le score</button>' : ''}</div></div>`;
+  dessinerF();
+  $('#ret').onclick = () => aller(ongletActif());
+  A.querySelector('#jck').onchange = e => { e.target.checked ? choisis.add(e.target.value) : choisis.delete(e.target.value); };
+  $('#jadd').onchange = e => { if(e.target.value){ choisis.add(e.target.value); dessinerF(); } };
+  const ids = () => [...choisis].map(p => (parPrenom(p) || {}).id).filter(Boolean);
+  const env = (p, c) => run(async () => { await rpc('cap_resultat', {p_code: code || null, p_match: m.id, p_pour: p, p_contre: c, p_joue: ids()}); toast('Résultat enregistré'); aller(ongletActif()); });
+  $('#ok').onclick = () => { const p = $('#sp').value, c = $('#sc').value; if((p === '') !== (c === '')) return toast('Saisis les deux scores.'); env(p === '' ? null : +p, c === '' ? null : +c); };
+  if(m.sets_pour != null) $('#eff').onclick = () => env(null, null);
+}
+
+// ---------- Incarner un joueur (outil de test, preprod seulement, v19) ----------
+// Réservé au joueur de reglages.incarnation_joueur : sa session est « prêtée » au joueur choisi (moi_id() le suit).
+function majBandeau(p){
+  const b = $('#envban'); if(!b) return;
+  let x = $('#incb');
+  if(!(p && p.peut_incarner)){ if(x) x.remove(); return; }
+  if(!x){ x = document.createElement('button'); x.id = 'incb'; x.className = 'incb'; b.appendChild(x); x.onclick = pageIncarner; }
+  x.innerHTML = p.vrai_prenom ? `👤 ${esc(p.prenom)} <small>(toi : ${esc(p.vrai_prenom)})</small>` : '👤 Incarner';
+  x.setAttribute('aria-label', p.vrai_prenom ? `Tu joues ${p.prenom} : changer de joueur` : 'Incarner un joueur');
+}
+function pageIncarner(){
+  marquerTab('moi'); $('#moib').classList.remove('on'); modeNico = false; majLock();
+  const A = $('#app');
+  A.innerHTML = bar('Incarner un joueur') + `<div class="box"><p class="mut" style="margin-top:0">Outil de test (preprod) : tu vois et agis comme le joueur choisi, droits compris.</p>
+    <div class="acts" style="margin:0 0 10px"><button class="prim sec" id="incmoi">Revenir à moi</button></div>
+    <input id="iq" type="search" placeholder="Rechercher un prénom" autocomplete="off" style="width:100%"><div class="list" id="il"></div></div>`;
+  $('#ret').onclick = () => aller('entr');
+  const draw = () => { const q = $('#iq').value.trim().toLowerCase();
+    $('#il').innerHTML = joueurs.filter(j => (j.prenom + ' ' + (j.pseudo || '')).toLowerCase().includes(q))
+      .map(j => `<button class="p" data-id="${j.id}">${nomAv(j.prenom)}${j.pseudo ? ` <small class="mut">(${esc(j.prenom)})</small>` : ''}</button>`).join('') || '<p class="mut">Aucun résultat.</p>'; };
+  const go = id => run(async () => { const p = await rpc('incarner', {p_joueur: id}); moi = p.id; store.set('moi', p.id); toast(p.vrai_prenom ? `Tu es ${p.prenom}` : 'De retour sur ton profil'); aller('entr'); });
+  $('#iq').oninput = draw; draw();
+  $('#il').onclick = e => { const b = e.target.closest('[data-id]'); if(b) go(b.dataset.id); };
+  $('#incmoi').onclick = () => go(null);
+}
+
+// ---------- Mode Nico ----------
+// Mode Nico (v18) : réservé aux profils administrateurs, reconnus par la session du lien personnel
+async function majAdmin(){
+  let p = null;
+  if(sess) p = await rpc('mon_profil').catch(() => null);
+  estAdmin = !!(p && p.admin);
+  majBandeau(p);
+  if(!estAdmin && modeNico) aller(avantAdmin);
+  majLock();
+}
+function ongletActif(){ const b = document.querySelector('.tabs .on'); return b ? b.dataset.t : 'moi'; }   // 'moi' : espace perso (avatar en haut à droite)
+let avantAdmin = 'entr';   // onglet affiché avant l'admin : le cadenas y ramène
 async function basculerNico(){
-  if(modeNico){ modeNico = false; majLock(); ongletActif() === 'actus' ? pageActus() : charger(); return; }
-  if(!await demanderCode()) return;
+  if(modeNico) return aller(avantAdmin);
+  await majAdmin(); if(!estAdmin) return toast('Mode admin réservé aux administrateurs.');
+  avantAdmin = ongletActif();
   modeNico = true; majLock();
-  ongletActif() === 'actus' ? pageActus() : adminListe();
+  // Depuis Actus, le cadenas ouvre la gestion des actus ; de partout ailleurs, l'accueil admin
+  if(avantAdmin === 'actus') pageActus(); else { marquerTab('admin'); adminListe(); }
+  window.scrollTo(0, 0);
 }
 const bar = (t, racine) => racine ? `<h2>${t}</h2>` : `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
 async function adminListe(){
   let l, cm;
   try{ [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;   // sorti de l'admin pendant le chargement
   const j0 = ajd();
   const futur = l.filter(s => s.date >= j0), passe = l.filter(s => s.date < j0).reverse();
   const carteA = s => {
@@ -478,7 +1110,7 @@ async function adminListe(){
       ${bd.length ? `<div class="badges">${bd.join('')}</div>` : ''}
       <div class="acts"><button class="prim sec ic" data-d="${s.id}">${ICO.next}Détails</button>${s.date >= j0 && !s.annulee ? `<button class="prim ic" data-e="${s.id}">${ICO.users}Équipes</button>` : ''}</div></div></article>`;
   };
-  $('#app').innerHTML = bar('Mode Nico', true)
+  $('#app').innerHTML = bar('Mode admin', true)
     + '<h3 class="sech">À venir</h3>' + (futur.length ? futur.map(carteA).join('') : '<div class="box mut">Aucune séance à venir.</div>')
     + (passe.length ? `<details class="past"><summary>Séances passées (${passe.length})</summary>${passe.map(carteA).join('')}</details>` : '')
     + `<h3 class="sech">Outils</h3>
@@ -486,8 +1118,11 @@ async function adminListe(){
       <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>
-    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button></div>`;
+    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button><button class="prim sec ic" id="lp">${ICO.link}Liens personnels</button><button class="prim sec ic" id="nv">${ICO.chart}Niveaux déclarés</button><button class="prim sec ic" id="ga">${ICO.pen}Gérer les actus</button></div>`;
   $('#st').onclick = adminStats;
+  $('#nv').onclick = adminNiveaux;
+  $('#ga').onclick = () => { avantAdmin = 'actus'; marquerTab('actus'); pageActus(); window.scrollTo(0, 0); };
+  $('#lp').onclick = adminLiens;
   $('#af').onclick = adminAffinites;
   $('#gen').onclick = () => run(async () => {
     const du = $('#du').value, au = $('#au').value;
@@ -498,22 +1133,41 @@ async function adminListe(){
   $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => adminDetail(l.find(s => s.id === b.dataset.d)));
   $('#app').querySelectorAll('[data-e]').forEach(b => b.onclick = () => adminEquipes(l.find(s => s.id === b.dataset.e)));
 }
-async function adminEquipes(s){
+// Nombre de terrains qui donne les meilleures tailles d'équipes (4, puis 3, 5, 6) :
+// même calcul que choisirTerrains() dans supabase/functions/equipes/moteur.ts, à garder identiques.
+function choisirTerrains(n, max, min = 1){
+  const bas = Math.max(1, min);
+  let choix = bas, meilleur = null;
+  for(let t = bas; t <= Math.max(bas, max); t++){
+    const k = 2 * t, places = Math.min(n, k * 6);
+    const tailles = Array.from({length: k}, (_, i) => Math.floor(places / k) + (i < places % k ? 1 : 0));
+    const nb = x => tailles.filter(y => y === x).length;
+    const note = [n - places, tailles.filter(x => x < 3).length, -nb(4), -nb(3), -nb(5)];
+    const d = meilleur ? note.map((x, i) => x - meilleur[i]).find(x => x !== 0) ?? 0 : -1;
+    if(d < 0){ choix = t; meilleur = note; }   // à égalité : le moins de terrains
+  }
+  return choix;
+}
+let nbRemplir = 12;   // dernier nombre choisi dans « Remplir la séance » (outil de test, preprod seulement, v27)
+// repris : réglages gardés après « Remplir la séance » ; tout le monde repart alors « à placer »
+async function adminEquipes(s, repris = null){
   let d, cm, rp;
   try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
   // Cmax : terrains disponibles (choix de Nico ; mardi 1 ; jeudi 3, ou 2 s'il y a match).
-  // C : terrains affichés ; la génération en utilise le moins possible (équipes jusqu'à 6).
+  // C : terrains affichés ; la génération choisit combien en utiliser (équipes de 4, sinon 3, 5 puis 6).
   let Cmax = jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3), C = compo ? compo.terrains : Cmax;
   if(C > Cmax) Cmax = C;
+  if(repris) C = Cmax = repris.Cmax;
   const lst = [];
   d.joueurs.filter(j => j.statut === 'present').forEach(j => lst.push({n: j.prenom, k: 'present'}));
   d.invites.filter(i => i.statut === 'accepte').forEach(i => lst.push({n: i.prenom + ' (invité)', k: 'present'}));
   d.joueurs.filter(j => j.statut === 'pas_sur').forEach(j => lst.push({n: j.prenom, k: 'pas_sur'}));
   d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
-  const aff = lst.map(x => compo ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
-  let selI = -1, drag = null, inclSurs = false, garder = false, mode = 'equilibre', avert = [];
+  const aff = lst.map(x => compo && !repris ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
+  let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [];
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
@@ -530,7 +1184,7 @@ async function adminEquipes(s){
   const chip = (i, p = 0) => { const t = p === 1 ? 'Passeur' : 'Passeur de même niveau, non tiré au sort'; return `<div class="chip k-${lst[i].k} ${selI === i ? 'sel' : ''} ${p === 1 ? 'pas' : p === 2 ? 'pas2' : ''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${selI === i}"${p ? ` title="${t}"` : ''}>${lst[i].k === 'pas_sur' ? '? ' : ''}${esc(lst[i].n)}${p ? `<span class="sr"> (${t.toLowerCase()})</span>` : ''}</div>`; };
   const zone = (t, cls) => {
     const L = lst.map((x, i) => i).filter(i => aff[i] === t), ok = L.length >= 4 && L.length <= 6, pi = passeurDe(L);
-    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div><div class="zc">${L.map(i => chip(i, i === pi ? 1 : pi >= 0 && role(i) === role(pi) ? 2 : 0)).join('')}</div></div>`;
+    return `<div class="zone ${cls}" data-t="${t}"><div class="zl"><span>${NOM(t)}</span><b class="${ok ? 'ok' : 'warn'}">${L.length}</b></div>${ENV === 'preprod' ? `<div class="zsc" data-sc="${t}"></div>` : ''}<div class="zc">${L.map(i => chip(i, i === pi ? 1 : pi >= 0 && role(i) === role(pi) ? 2 : 0)).join('')}</div></div>`;
   };
   function plateau(){
     let h = '';
@@ -549,17 +1203,28 @@ async function adminEquipes(s){
     $('#inf').hidden = !avert.length; $('#infn').textContent = avert.length;
     $('#pop').innerHTML = avert.map(a => `<p>${esc(a)}</p>`).join(''); if(!avert.length) $('#pop').hidden = true;
     $('#plateau').innerHTML = plateau();
+    if(ENV === 'preprod') majScores();
+  }
+  // Score des équipes (outil de test, preprod seulement, v28) : le serveur ne renvoie que la somme des niveaux par équipe.
+  async function majScores(){
+    const eq = calc(), cle = JSON.stringify(eq), nb = x => x.toLocaleString('fr-FR', {maximumFractionDigits: 1});
+    const ecrire = f => document.querySelectorAll('#plateau .zsc').forEach(z => { const L = eq[+z.dataset.sc]; z.textContent = L.length ? f(+z.dataset.sc, L.length) : 'Score 0'; });
+    ecrire(() => 'Score …');
+    let r = null;
+    try{ r = await rpc('admin_scores_equipes', {p_code: code, p_equipes: eq}); }catch(e){}
+    if(JSON.stringify(calc()) !== cle) return;   // un joueur a bougé entre-temps : un autre calcul est parti
+    ecrire((t, n) => r ? `Score ${nb(r[t])} · moy. ${nb(r[t] / n)}` : 'Score indisponible');
   }
   function aleatoire(){
     // Place les joueurs non placés, un par un, dans l'équipe la moins remplie (au hasard en cas d'égalité) :
     // l'écart entre deux équipes ne dépasse jamais 1 joueur.
     const cand0 = lst.map((x, i) => i).filter(i => !placé(i) && (lst[i].k === 'present' || (inclSurs && lst[i].k === 'pas_sur')));
     if(!cand0.length){ toast('Personne à placer.'); return; }
-    // le moins de terrains possible (équipes jusqu'à 6), sans retirer ceux où des joueurs sont déjà placés
+    // terrains selon la taille des équipes (4, puis 3, 5, 6), sans retirer ceux où des joueurs sont déjà placés
     C = Cmax;
     const deja = lst.map((x, i) => i).filter(placé);
     const tFixes = Math.max(0, ...deja.map(i => Math.floor(aff[i] / 2) + 1));
-    C = Math.max(1, tFixes, Math.min(Cmax, Math.ceil((deja.length + cand0.length) / 12)));
+    C = choisirTerrains(deja.length + cand0.length, Cmax, tFixes);
     const cnt = Array(2 * C).fill(0);
     lst.forEach((x, i) => { if(placé(i)) cnt[aff[i]]++; });
     const cand = cand0;
@@ -576,7 +1241,7 @@ async function adminEquipes(s){
     const b = $('#rnd'); b.disabled = true;
     try{
       const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: Cmax, fixes, inclurePasSur: inclSurs});
-      if(r.terrains) C = r.terrains;   // le moteur utilise le moins de terrains possible
+      if(r.terrains) C = r.terrains;   // le moteur choisit le nombre de terrains
       lst.forEach((x, i) => { if(!(x.n in fixes)){ const t = r.equipes.findIndex(L => L.includes(x.n)); aff[i] = t; } });
       avert = r.avertissements || []; selI = -1; majPlat(); $('#pop').hidden = !avert.length;
       toast('Proposition générée : à toi d’ajuster puis d’enregistrer');
@@ -588,6 +1253,9 @@ async function adminEquipes(s){
   function rendre(){
     aff.forEach((v, i) => { if(v >= 2 * C) aff[i] = -1; });
     $('#app').innerHTML = bar(`Équipes · ${fmt(s.date)}`) + `
+      ${ENV === 'preprod' ? `<div class="box"><h3 class="bt">Remplir la séance</h3>
+        <p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
+        <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div></div>` : ''}
       <div class="box">
         <h3 class="bt">Générer une proposition</h3>
         <div class="cfg">
@@ -599,7 +1267,7 @@ async function adminEquipes(s){
         <div class="acts"><button class="prim ic grow" id="rnd">${ICO.dice}Générer</button>
           <button class="prim sec" id="inf" hidden aria-label="Messages du générateur">⚠ <span id="infn"></span></button></div>
         <div class="pop" id="pop" hidden></div>
-        <p class="mut sm">Générer répartit tous les joueurs sur le moins de terrains possible (équipes de 3 à 6, au plus le nombre choisi). Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
+        <p class="mut sm">Générer choisit le nombre de terrains (au plus le nombre choisi) pour faire des équipes de 4 en priorité, sinon de 3, puis 5, puis 6. Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
       </div>
       <div class="stat" id="hint"></div>
       <h3 class="sech" style="margin-top:4px">Terrains</h3>
@@ -611,6 +1279,12 @@ async function adminEquipes(s){
         <p class="mut sm">Une fois enregistrées, les équipes sont visibles par les joueurs sur la séance.</p>
       </div>`;
     $('#ret').onclick = adminListe;
+    if($('#b4')) $('#b4').onclick = () => run(async () => {
+      const b = $('#b4'); nbRemplir = +$('#rnb').value; b.disabled = true;
+      try{ await rpc('admin_remplir_seance', {p_code: code, p_seance: s.id, p_nb: nbRemplir}); } finally { b.disabled = false; }
+      if(!b.isConnected) return;   // écran quitté entre-temps
+      toast(`Séance remplie : ${nbRemplir} joueur${nbRemplir > 1 ? 's' : ''} au hasard`); await adminEquipes(s, {Cmax, mode, inclSurs});
+    });
     $('#nt').onchange = e => { C = Cmax = +e.target.value; rendre(); };
     $('#sv').onclick = () => run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); toast('Équipes enregistrées'); adminListe(); });
     $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ?')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); adminListe(); }); };
@@ -676,6 +1350,7 @@ async function adminDetail(s){
   let d;
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
   $('#app').innerHTML = bar(`${fmt(s.date)} · ${hh(s.debut)}`) + `
     <div class="box"><input id="note" placeholder="Message (facultatif)" aria-label="Message (facultatif)" value="${esc(s.note || '')}" style="width:100%">
@@ -720,6 +1395,7 @@ async function adminStats(){
   let d;
   try{ d = await rpc('admin_assiduite', {p_code: code}); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const COL = [['prenom', 'Joueur'], ['present', '✓', 'ok'], ['pas_sur', '?', 'ps'], ['absent', '✕', 'ko'], ['sans_reponse', '—', 'no']];   // « Match » compte comme présent (v13)
   const pst = ([k, c, cl]) => cl ? `<span class="pst ${cl}" aria-hidden="true">${c}</span>` : c;   // pastille de couleur, comme « Qui vient ? »
   const LEG = {present: 'Présent (match compris)', pas_sur: 'Pas sûr(e)', absent: 'Absent', sans_reponse: 'Pas répondu'};
@@ -738,6 +1414,47 @@ async function adminStats(){
     });
   }
   afficher();
+}
+
+// Liens personnels (mode Nico) : à envoyer à chacun en message privé, jamais dans le groupe
+const lienPerso = t => `${location.origin}${location.pathname}#c=${t}`;
+const codeLisible = c => c ? c.slice(0, 4) + '-' + c.slice(4) : '';
+const msgPerso = j => `Salut ${j.prenom} ! Voici ton lien personnel pour le site des entraînements du volley : ${lienPerso(j.token)}\nOuvre-le une fois sur ton téléphone, il s’en souviendra. Ne le partage pas : il permet de répondre à ta place. Si on te demande un code : ${codeLisible(j.code_court)}`;
+async function copier(t){
+  try{ await navigator.clipboard.writeText(t); return; }catch(e){}
+  const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+  document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove();
+  if(!ok) throw new Error('Copie impossible sur ce navigateur');
+}
+async function adminLiens(){
+  let L;
+  try{ L = await rpc('admin_liens', {p_code: code}); }
+  catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
+  const q0 = $('#ql') ? $('#ql').value : '';
+  $('#app').innerHTML = bar('Liens personnels') + `<div class="box">
+    <p class="mut" style="margin-top:0">Envoie à chaque joueur <b>son</b> message en privé (WhatsApp), jamais dans le groupe. « Renouveler » invalide l’ancien lien et déconnecte ses appareils : à faire si un lien a circulé.</p>
+    <input id="ql" type="search" placeholder="Rechercher un joueur" autocomplete="off" style="width:100%" value="${esc(q0)}">
+    <div id="ll"></div></div>`;
+  $('#ret').onclick = adminListe;
+  const draw = () => {
+    const q = $('#ql').value.trim().toLowerCase();
+    $('#ll').innerHTML = L.filter(j => j.prenom.toLowerCase().includes(q)).map(j => `<div class="lk"><b>${esc(j.prenom)}</b>
+      <span class="mut sm">${j.appareils ? `${j.appareils} appareil${j.appareils > 1 ? 's' : ''}` : 'pas encore ouvert'}</span><code>${esc(codeLisible(j.code_court))}</code>
+      <span class="acts"><button class="prim" data-m="${j.id}">Copier le message</button><button class="prim sec" data-l="${j.id}">Lien</button><button class="prim sec" data-r="${j.id}">Renouveler</button></span></div>`).join('')
+      || '<p class="mut">Aucun résultat.</p>';
+  };
+  $('#ql').oninput = draw; draw();
+  const J = id => L.find(j => j.id === id);
+  $('#ll').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.m) run(async () => { await copier(msgPerso(J(b.dataset.m))); toast(`Message de ${J(b.dataset.m).prenom} copié`); });
+    if(b.dataset.l) run(async () => { await copier(lienPerso(J(b.dataset.l).token)); toast('Lien copié'); });
+    if(b.dataset.r){ const j = J(b.dataset.r);
+      if(confirm(`Renouveler le lien de ${j.prenom} ? L’ancien lien ne marchera plus et ses appareils seront déconnectés.`))
+        run(async () => { await rpc('admin_regenerer_lien', {p_code: code, p_joueur: j.id}); toast(`Nouveau lien pour ${j.prenom} : pense à le lui envoyer`); await adminLiens(); });
+    }
+  };
 }
 
 // Affinités entre joueurs (confidentiel, mode Nico) : pondèrent les modes Équilibré et Compétition
@@ -778,9 +1495,10 @@ function alertesAffinites(L, nbActifs){
   return A.sort((a, b) => b.r - a.r);
 }
 async function adminAffinites(){
-  let L;
-  try{ L = await rpc('admin_affinites', {p_code: code}); }
+  let L, S;
+  try{ [L, S] = await Promise.all([rpc('admin_affinites', {p_code: code}), rpc('admin_souhaits', {p_code: code}).catch(() => [])]); }
   catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
   const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
   const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
   const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
@@ -788,7 +1506,7 @@ async function adminAffinites(){
   $('#app').innerHTML = bar('Affinités')
     + (alertes.length ? `<div class="afal" role="status"><b>⚠️ ${alertes.length} point${alertes.length > 1 ? 's' : ''} à vérifier</b><ul>${alertes.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '')
     + `<div class="box">
-    <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode Nico. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
+    <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode admin. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
     <p class="gsub">Ajouter ou modifier une paire</p>
     <div class="sel"><select id="fa" aria-label="Premier joueur"><option value="">Joueur…</option>${opts}</select><select id="fb" aria-label="Second joueur"><option value="">Joueur…</option>${opts}</select></div>
     <div class="sel"><select id="fp" aria-label="Affinité">${AFF.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="prim" id="fs">Enregistrer</button></div>
@@ -797,7 +1515,12 @@ async function adminAffinites(){
       const G = L.filter(x => x.poids === p);
       return G.length ? acc('af:' + p, lib(p), `${G.length} paire${G.length > 1 ? 's' : ''}`,
         `<table class="stt">${G.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}</td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>`, false) : '';
-    }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}</div>`;
+    }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}
+    <p class="gsub">Souhaits des joueurs (${S.length})</p>
+    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. Ils comptent comme « Bien ensemble » / « À éviter » (les deux avis d’une paire s’additionnent), sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
+    ${S.length ? [1, -1].map(p => { const G = S.filter(x => x.poids === p);
+      return G.length ? acc('sh:' + p, p === 1 ? '👍 Aime jouer avec' : '🙅 Préfère éviter', `${G.length}`,
+        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} → ${esc(x.pour)}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait pour l’instant.</p>'}</div>`;
   $('#ret').onclick = adminListe;
   $('#app').querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   $('#fs').onclick = () => run(async () => {
@@ -820,17 +1543,169 @@ let actus = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null,
 const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
 function pastille(){
-  const actif = document.querySelector('.tabs .on').dataset.t === 'actus';
+  const actif = ongletActif() === 'actus';
   document.querySelector('[data-t=actus]').classList.toggle('new', !actif && maxA() > Number(store.get('actus_vu') || 0));
 }
 async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){} pastille(); }
-function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); }
+function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $('#moib').classList.toggle('on', t === 'moi'); }
+// Bouton avatar en haut à droite : ouvre « Mon espace »
+function majMoib(){
+  const j = joueurs.find(x => x.id === moi);
+  $('#moib').innerHTML = j ? avatarSvg(j.avatar, 48, (j.pseudo || j.prenom)[0].toUpperCase())
+    : `<svg class="av" width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.14)"/><circle cx="32" cy="26" r="9" fill="none" stroke="#edc406" stroke-width="4"/><path d="M16 50 Q32 34 48 50" fill="none" stroke="#edc406" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+// Ouvrir un onglet ou Mon espace fait toujours sortir de l'admin
 function aller(t){
+  if(modeNico){ modeNico = false; majLock(); }
   marquerTab(t);
-  if(t === 'actus') pageActus(); else { modeNico ? adminListe() : moi ? charger() : choisir(); pastille(); }
+  if(t === 'actus') pageActus(); else if(t.startsWith('eq:')){ pageEquipe(t.slice(3)); pastille(); } else if(t === 'moi'){ pageMoi(); pastille(); } else { moi ? charger() : choisir(); pastille(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => aller(b.dataset.t));
+$('#moib').onclick = () => aller('moi');
+
+// ---------- Mon espace (v16) : pseudo et mini avatar, seulement avec le lien personnel ----------
+let brouillonAv = null;
+async function pageMoi(){
+  const A = $('#app');
+  const lie = !!sess && store.get('lie');
+  if(!lie){
+    A.innerHTML = `<div class="box"><h2>Mon espace</h2>
+      <p>Ici tu pourras choisir ton pseudo, te faire un mini avatar, indiquer ton niveau et avec qui tu aimes jouer.</p>
+      <p class="mut">Pour que personne ne modifie ton profil à ta place, il faut d’abord ouvrir ton lien personnel envoyé par Nico, ou saisir le code à 8 caractères qui l’accompagne.</p>
+      <form class="codef" id="cf"><input id="cc" placeholder="Saisir mon code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="70" aria-label="Mon code personnel"><button class="prim">Valider</button></form></div>`;
+    $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#cc').value.trim(); if(!v) return;
+      run(async () => { const b = $('#cf button'); b.disabled = true;
+        try{ const p = await rattacher(v); toast(`Bienvenue ${p.prenom} !`); joueurs = await rpc('liste_joueurs'); entete(joueurs.find(j => j.id === p.id) || p); await pageMoi(); } finally{ b.disabled = false; } }); };
+    return;
+  }
+  A.innerHTML = '<p class="mut">Chargement…</p>';
+  let p;
+  try{ p = await rpc('mon_profil'); }catch(e){ A.innerHTML = `<div class="box err">${esc(e.message)}</div>`; return; }
+  if(!p){ A.innerHTML = '<div class="box">Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico.</div>'; return; }
+  brouillonAv = Object.fromEntries(Object.keys(AV_DEF).map(k => [k, avVal(p.avatar || {}, k)]));   // ignore les clés inconnues ou hors limites
+  // genre du joueur connecté (profils.genre, envoyé à lui seul) : seulement ses coiffures, barbe ou bijoux/maquillage
+  const genre = p.genre === 1 || p.genre === 2 ? p.genre : null;
+  if(genre === 2 && brouillonAv.c > 4){ brouillonAv.c = 0; brouillonAv.b = 0; }
+  if(genre === 1 && brouillonAv.c < 5){ brouillonAv.c = 6; brouillonAv.b = 0; }
+  const ini = () => (($('#ps') && $('#ps').value.trim()) || p.prenom)[0].toUpperCase();
+  // une ligne de choix (5 max : une ligne sur téléphone) ; pastilles de couleur pour cheveux et yeux
+  const ligne = (k, lab, de = 0, a = AV.max[k], noms = AV.noms[k]) => `<div class="opt"><span>${lab}</span><div class="ch" role="radiogroup" aria-label="${lab}">${noms.slice(de, a + 1).map((n, i) =>
+      `<button type="button" role="radio" data-k="${k}" data-v="${de + i}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`;
+  const pastilles = (k, lab, cols) => `<div class="opt"><span>${lab}</span><div class="ch pa" role="radiogroup" aria-label="${lab}">${cols.map((c, i) =>
+      `<button type="button" role="radio" data-k="${k}" data-v="${i}" data-pastille="1" title="${AV.noms[k][i]}" aria-label="${AV.noms[k][i]}"><i style="background:${c}"></i></button>`).join('')}</div></div>`;
+  A.innerHTML = `<div class="box"><div class="me-hd"><span id="apv"></span><div><h2 id="mnom"></h2><p class="mut">Prénom pour Nico et les équipes : ${esc(p.prenom)}</p></div></div>
+      <div class="opt"><span>Pseudo</span>
+        <div class="pf"><input id="ps" maxlength="20" placeholder="${esc(p.prenom)}" value="${esc(p.pseudo || '')}" autocomplete="off" aria-label="Pseudo"></div>
+        <p class="mut" style="margin:4px 0 0;font-size:.85rem">Affiché aux autres joueurs à la place de ton prénom (2 à 20 caractères). Laisse vide pour garder ton prénom.</p></div>
+      <button class="prim msave" style="width:100%;margin-top:12px">Enregistrer</button>
+    </div>
+    ${acc('moi:av', 'Mon avatar', '', `${p.avatar ? '' : '<p class="mut" style="margin:4px 0 0;font-size:.88rem">Pas encore d’avatar : tes initiales s’affichent. Compose-le ci-dessous.</p>'}
+      ${ligne('t', 'Teint')}${genre === 2 ? ligne('c', 'Coiffure', 0, 4) : genre === 1 ? ligne('c', 'Coiffure', 5, 9) : ligne('c', 'Coiffure femme', 0, 4) + ligne('c', 'Coiffure homme', 5, 9)}${pastilles('h', 'Cheveux', AV.chev.map(x => x[0]))}
+      ${genre === 2 ? ligne('b', 'Bijoux et maquillage', 0, 4, AV.noms.bf) : ligne('b', genre === 1 ? 'Barbe et moustache' : 'Barbe ou bijoux')}${pastilles('y', 'Yeux', AV.iris)}${ligne('e', 'Expression')}${ligne('a', 'Accessoire')}${ligne('k', 'Chapeau')}${ligne('f', 'Fond')}
+      <p style="margin-top:12px">${p.avatar ? '<button type="button" class="lnk" id="avx">Retirer mon avatar (revenir aux initiales)</button>' : ''}</p>
+      <button class="prim msave" style="width:100%">Enregistrer mon avatar</button>`, false)}
+    ${acc('moi:niv', 'Mon niveau', '', '<div id="mniv"><p class="mut">Chargement du niveau…</p></div>', false)}
+    ${acc('moi:aff', 'Mes affinités', '', '<div id="maff"><p class="mut">Chargement des affinités…</p></div>', false)}
+    ${acc('moi:app', 'L’appli sur ton téléphone', '', '<div id="mapp"></div>', false)}
+    ${acc('moi:notif', 'Notifications', '', '<div id="mnotif"><p class="mut">Chargement…</p></div>', false)}`;
+  lierAcc(A);   // chaque partie dans un accordéon replié par défaut ; l'état ouvert/fermé est gardé entre deux affichages
+  majAppli(); majNotifs();
+  majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
+  majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
+  let sansAvatar = false;
+  const dessinerAv = () => {
+    $('#apv').innerHTML = avatarSvg(sansAvatar ? null : brouillonAv, 72, ini());
+    $('#mnom').textContent = $('#ps').value.trim() || p.prenom;
+    A.querySelectorAll('.ch button').forEach(b => {
+      const k = b.dataset.k, v = +b.dataset.v, on = !sansAvatar && brouillonAv[k] === v;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+      if(!b.dataset.pastille) b.innerHTML = avatarSvg(Object.assign({}, brouillonAv, {[k]: v}, k === 'c' ? {k: 0} : {}), 56);   // coiffures montrées sans chapeau
+    });
+  };
+  A.querySelectorAll('.ch button').forEach(b => b.onclick = () => { sansAvatar = false; brouillonAv[b.dataset.k] = +b.dataset.v; dessinerAv(); });
+  $('#ps').oninput = dessinerAv;
+  if($('#avx')) $('#avx').onclick = () => { sansAvatar = true; dessinerAv(); toast('Avatar retiré : pense à enregistrer'); };
+  dessinerAv();
+  // deux boutons Enregistrer (sous le pseudo et en bas de l'avatar) : même enregistrement du pseudo et de l'avatar
+  A.querySelectorAll('.msave').forEach(b => b.onclick = () => run(async () => {
+    A.querySelectorAll('.msave').forEach(x => x.disabled = true);
+    try{
+      const r = await rpc('maj_mon_profil', {p_pseudo: $('#ps').value.trim() || null, p_avatar: sansAvatar ? null : brouillonAv});
+      const j = joueurs.find(x => x.id === r.id); if(j){ j.pseudo = r.pseudo; j.avatar = r.avatar; }
+      toast('Profil enregistré');
+      if(j && j.id === moi) entete(j);
+      await pageMoi();
+    } finally{ A.querySelectorAll('.msave').forEach(x => x.disabled = false); }
+  }));
+}
+
+// Mon niveau (v25, v26) : niveau en cours en jaune, demande en attente en bleu pointillé ; jamais celui des autres.
+// Le serveur ne renvoie `actuel` qu'une fois le niveau confirmé par le joueur ou tranché par Nico.
+const NIVEAUX = [[1, 'Débutant(e)', 'Je découvre ou je reprends, les gestes de base ne sont pas encore acquis.'],
+  [2, 'Je me débrouille', 'Je fais des passes et des manchettes, mon service passe souvent.'],
+  [3, 'À l’aise', 'Je suis régulier(e) en réception et au service, et on construit en 3 touches.'],
+  [4, 'Solide', 'J’attaque, je bloque et je défends, et je tiens l’échange quand le jeu accélère.'],
+  [5, 'Confirmé(e)', 'J’ai joué en compétition, je suis à l’aise à tous les postes et je fais la différence en match.']];
+async function majNiveau(){
+  const {actuel, demande} = await rpc('mes_niveaux');
+  const box = $('#mniv'); if(!box) return;
+  const nom = v => NIVEAUX[v - 1][1];
+  const etatNiv = demande ? `Tu as demandé « ${nom(demande)} » : Nico doit encore valider. ${actuel ? `D’ici là, tu restes « ${nom(actuel)} ». ` : ''}Retape ta demande pour l’annuler.`
+    : actuel ? 'Tu penses être à un autre niveau ? Touche-le pour le proposer à Nico.' : 'Touche le niveau qui te correspond pour l’enregistrer.';
+  box.innerHTML = `    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : les autres joueurs ne voient pas ton niveau. Il sert à faire des équipes équilibrées, et c’est Nico qui valide les changements.</p>
+    <div class="nivs" role="group" aria-label="Mon niveau">${NIVEAUX.map(([v, l, d]) => { const on = v === actuel, att = v === demande;
+      return `<button type="button" class="${on ? 'on' : att ? 'att' : ''}" ${on ? 'aria-current="true"' : ''} data-niv="${v}">${on ? '<i class="tag">Ton niveau</i>' : att ? '<i class="tag">En attente</i>' : ''}<b>${l}</b><small>${d}</small></button>`; }).join('')}</div>
+    <p class="mut" style="margin:8px 0 0;font-size:.85rem" aria-live="polite">${etatNiv}</p>`;
+  box.querySelectorAll('[data-niv]').forEach(b => b.onclick = () => run(async () => {
+    const v = +b.dataset.niv, retrait = v === demande || v === actuel;
+    if(v === actuel && !demande) return;   // déjà son niveau, rien à annuler
+    box.querySelectorAll('button').forEach(x => x.disabled = true);
+    try{ await rpc('maj_mon_niveau', {p_niveau: retrait ? null : v}); const n = await majNiveau(); toast(retrait ? 'Demande annulée' : n === v ? 'Niveau enregistré' : 'Demande envoyée à Nico'); }
+    finally{ box.querySelectorAll('button').forEach(x => x.disabled = false); }
+  }));
+  return actuel;
+}
+
+// Mode Nico : niveaux déclarés à traiter (niveau actuel visible seulement ici)
+async function adminNiveaux(){
+  let L;
+  try{ L = await rpc('admin_niveaux_declares', {p_code: code}); }catch(e){ toast(e.message); return; }
+  if(!modeNico) return;
+  const lib = v => v ? `${v} · ${NIVEAUX[v - 1][1]}` : '—';
+  $('#app').innerHTML = bar('Niveaux déclarés') + `<div class="box">
+    <p class="mut" style="margin-top:0">Chaque joueur choisit son niveau dans « Mon espace ». Ne s’affichent ici que les choix différents du niveau actuel, qu’il ne voit pas avant ta réponse la première fois. « Valider » applique son choix ; « Garder » laisse le niveau actuel. Dans les deux cas, il verra ensuite le niveau retenu.</p>
+    ${L.length ? `<table class="stt"><tr><th>Joueur</th><th>Déclaré</th><th>Actuel</th><th></th></tr>${L.map(x => `<tr><td>${esc(x.prenom)}</td><td>${lib(x.declare)}</td><td>${lib(x.actuel)}</td>
+      <td style="text-align:right"><button class="lnk" data-nv="${x.id}" data-ok="1">Valider</button> <button class="lnk" data-nv="${x.id}" data-ok="0">Garder</button></td></tr>`).join('')}</table>`
+      : '<p class="mut">Rien à traiter.</p>'}</div>`;
+  $('#ret').onclick = adminListe;
+  $('#app').querySelectorAll('[data-nv]').forEach(b => b.onclick = () => run(async () => {
+    await rpc('admin_decider_niveau', {p_code: code, p_joueur: b.dataset.nv, p_valider: b.dataset.ok === '1'});
+    toast(b.dataset.ok === '1' ? 'Niveau mis à jour' : 'Niveau actuel conservé'); adminNiveaux();
+  }));
+}
+
+// Mes affinités : souhaits privés (seuls le joueur et Nico les voient), pris en compte par le moteur ; la paire de Nico prime
+async function majAffinites(L){
+  if(!L) L = await rpc('mes_affinites');
+  const box = $('#maff'); if(!box) return;
+  const pris = new Set(L.map(x => x.id));
+  const autres = joueurs.filter(j => j.id !== moi && !pris.has(j.id)).sort((a, b) => (a.pseudo || a.prenom).localeCompare(b.pseudo || b.prenom, 'fr'));
+  const liste = (p, vide) => { const G = L.filter(x => x.poids === p);
+    return G.length ? `<ul class="afl">${G.map(x => `<li>${nomAv(x.prenom)}<button class="x" data-afx="${x.id}" aria-label="Retirer ${esc(aff(x.prenom))}">✕</button></li>`).join('')}</ul>` : `<p class="mut" style="margin:4px 0 0">${vide}</p>`; };
+  box.innerHTML = `    <p class="mut" style="margin:4px 0 0;font-size:.88rem">Privé : seuls toi et Nico voyez ces choix. Ils comptent un peu dans la composition des équipes, sans passer avant l’équilibre des niveaux. 5 joueurs max par liste.</p>
+    <div class="opt"><span>👍 J’aime jouer avec</span>${liste(1, 'Personne pour l’instant.')}</div>
+    <div class="opt"><span>🙅 Je préfère éviter</span>${liste(-1, 'Personne pour l’instant.')}</div>
+    <div class="afadd"><select id="afj" aria-label="Choisir un joueur"><option value="">Choisir un joueur…</option>${autres.map(j => `<option value="${j.id}">${esc(j.pseudo ? `${j.pseudo} (${j.prenom})` : j.prenom)}</option>`).join('')}</select>
+      <button class="prim sec" data-afp="1">👍 Avec</button><button class="prim sec" data-afp="-1">🙅 Éviter</button></div>`;
+  const envoyer = (cible, poids) => run(async () => {
+    box.querySelectorAll('button,select').forEach(x => x.disabled = true);
+    try{ await majAffinites(await rpc('maj_mon_affinite', {p_cible: cible, p_poids: poids})); }
+    finally{ box.querySelectorAll('button,select').forEach(x => x.disabled = false); }
+  });
+  box.querySelectorAll('[data-afx]').forEach(b => b.onclick = () => envoyer(b.dataset.afx, 0));
+  box.querySelectorAll('[data-afp]').forEach(b => b.onclick = () => { const c = $('#afj').value; if(!c) return toast('Choisis d’abord un joueur.'); envoyer(c, +b.dataset.afp); });
+}
 
 // Zone d’aperçu du formulaire : image actuelle (+ bouton Retirer) et message éventuel
 function majPv(msg = ''){
@@ -896,7 +1771,7 @@ function reacts(a){
   const L = a.reactions || [], mien = (L.find(x => x.id === moi) || {}).emoji;
   const btns = REACTIONS.map(e => { const n = L.filter(x => x.emoji === e).length;
     return `<button class="reb ${mien === e ? 'on' : ''}" data-re="${a.id}" data-e="${e}" aria-pressed="${mien === e}" aria-label="Réagir ${e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
-  const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(x.prenom) + '</b>' : esc(x.prenom)).join(', ')}`).join(' · ');
+  const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(aff(x.prenom)) + '</b>' : esc(aff(x.prenom))).join(', ')}`).join(' · ');
   return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
 }
 async function pageActus(){
@@ -971,7 +1846,105 @@ async function pageActus(){
     });
   }
 }
-init();
+// ---------- Appli installable (PWA) ----------
+const PWA = {
+  invite: null,   // évènement beforeinstallprompt (Android / Chrome / Edge), pour proposer « Installer » depuis Mon espace
+  installee: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  ios: () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+};
+if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker :', e)));
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.invite = e; if($('#mapp')) majAppli(); });
+addEventListener('appinstalled', () => { PWA.invite = null; toast('Appli installée !'); if($('#mapp')) majAppli(); });
+// ---------- Notifications push (v21) : abonnement par appareil, préférences par joueur ----------
+const NOTIF_TYPES = [
+  ['rappel', 'Rappel la veille d’un entraînement, si tu n’as pas répondu'],
+  ['match', 'Match de ton équipe avec moins de 4 «&nbsp;Oui&nbsp;», si tu n’as pas répondu'],
+  ['actu', 'Nouvelle actu'],
+  ['equipes', 'Équipes du jour composées (si tu es présent)'],
+  ['seance', 'Séance annulée ou modifiée (si tu es inscrit)'],
+  ['invites', 'Invité(e) à valider (admins)', true]
+];
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let cleVapid = null;
+const cleOctets = b64 => { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+async function monAbo(){ try{ const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); }catch(_){ return null; } }
+async function majNotifs(){
+  const box = $('#mnotif'); if(!box) return;
+  const txt = h => box.innerHTML = `<p class="mut" style="margin:4px 0 0">${h}</p>`;
+  if(!pushOk()){
+    return txt(PWA.ios() && !PWA.installee()
+      ? 'Sur iPhone, les notifications marchent seulement dans l’appli installée (iOS 16.4 ou plus) : installe-la (voir au-dessus), ouvre-la depuis son icône, puis reviens ici.'
+      : 'Ce navigateur ne gère pas les notifications.');
+  }
+  if(Notification.permission === 'denied') return txt('Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur (ou du téléphone), puis reviens ici.');
+  const abo = await monAbo();
+  if(!abo || Notification.permission !== 'granted'){
+    box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button>`;
+    edge({quoi: 'cle'}, 'notifs').then(r => cleVapid = r.cle).catch(() => {});   // chargée d'avance : iPhone exige que la demande suive directement le toucher
+    $('#nact').onclick = async () => {
+      const b = $('#nact'); b.disabled = true;
+      let etape = 'autorisation';
+      const delai = (pr, ms) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error('pas de réponse après ' + ms / 1000 + ' s')), ms))]);
+      try{
+        const perm = await Notification.requestPermission();
+        if(perm !== 'granted') throw new Error(perm === 'denied' ? 'notifications refusées pour ce site' : 'demande fermée sans réponse');
+        etape = 'clé du serveur';
+        if(!cleVapid) cleVapid = (await edge({quoi: 'cle'}, 'notifs')).cle;
+        etape = 'service worker';
+        const reg = await delai(navigator.serviceWorker.ready, 8000);
+        etape = 'abonnement du navigateur';
+        const s = await delai(reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: cleOctets(cleVapid)}), 20000);
+        etape = 'enregistrement';
+        const k = s.toJSON().keys;
+        await rpc('push_abonner', {p_endpoint: s.endpoint, p_p256dh: k.p256dh, p_auth: k.auth});
+        etape = 'envoi du test';
+        await rpc('notif_test');
+        toast('Notifications activées');
+        await majNotifs();
+      }catch(e){
+        b.disabled = false;
+        const m = `Échec (${etape}) : ${(e && (e.name && e.name !== 'Error' ? e.name + ' : ' : '') + e.message) || e}`;
+        let z = $('#nerr'); if(!z){ z = document.createElement('p'); z.id = 'nerr'; z.className = 'err'; z.style.margin = '8px 0 0'; b.after(z); }
+        z.textContent = m;
+      }
+    };
+    return;
+  }
+  // abonné : on (re)lie l'appareil au joueur, puis les réglages
+  const k = abo.toJSON().keys;
+  let pr;
+  try{ await rpc('push_abonner', {p_endpoint: abo.endpoint, p_p256dh: k.p256dh, p_auth: k.auth}); pr = await rpc('notif_prefs_lire'); }
+  catch(e){ return txt(esc(e.message)); }
+  box.innerHTML = `<p class="mut" style="margin:4px 0 6px">Activées sur cet appareil. Je veux être prévenu(e) pour :</p>
+    ${NOTIF_TYPES.filter(t => !t[2] || pr.admin).map(([c, l]) => `<label class="ck"><input type="checkbox" data-nt="${c}" ${pr[c] ? 'checked' : ''}>${l}</label>`).join('')}
+    <p style="margin:10px 0 0;display:flex;gap:14px;flex-wrap:wrap"><button type="button" class="lnk" id="ntest">M’envoyer un test</button><button type="button" class="lnk" id="noff">Désactiver sur cet appareil</button></p>`;
+  box.querySelectorAll('[data-nt]').forEach(c => c.onchange = () => run(async () => {
+    try{ await rpc('notif_prefs_maj', {p_type: c.dataset.nt, p_actif: c.checked}); }catch(e){ c.checked = !c.checked; throw e; }
+  }));
+  $('#ntest').onclick = () => run(async () => { const n = await rpc('notif_test'); toast(n ? 'Test envoyé' : 'Aucun appareil abonné'); });
+  $('#noff').onclick = () => run(async () => {
+    const a = await monAbo();
+    if(a){ await rpc('push_desabonner', {p_endpoint: a.endpoint}).catch(() => {}); await a.unsubscribe(); }
+    toast('Notifications désactivées sur cet appareil'); await majNotifs();
+  });
+}
+// Ouverture depuis une notification : ?o=actus (ou entr, moi) ouvre l'onglet voulu
+function ongletDemande(){
+  const o = new URLSearchParams(location.search).get('o'); if(!o) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  if(['actus', 'entr', 'moi'].includes(o)) setTimeout(() => aller(o), 0);
+}
+function majAppli(){
+  const box = $('#mapp'); if(!box) return;
+  let corps;
+  if(PWA.installee()) corps = '<p class="mut" style="margin:4px 0 0">C’est bon : tu utilises l’appli installée.</p>';
+  else if(PWA.invite) corps = `<p class="mut" style="margin:4px 0 8px">Ajoute l’appli sur ton écran d’accueil : elle s’ouvre en plein écran, comme une vraie appli.</p><button class="prim" id="minst">Installer l’appli</button>`;
+  else if(PWA.ios()) corps = `<p class="mut" style="margin:4px 0 0">Dans Safari : touche <b>Partager</b> <span aria-hidden="true">(carré avec une flèche)</span>, puis <b>Sur l’écran d’accueil</b>. Ouvre ensuite l’appli depuis son icône et saisis ton code une fois.</p>`;
+  else corps = `<p class="mut" style="margin:4px 0 0">Dans le menu du navigateur (⋮), choisis <b>Installer l’appli</b> ou <b>Ajouter à l’écran d’accueil</b>.</p>`;
+  box.innerHTML = corps;
+  if($('#minst')) $('#minst').onclick = async () => { const ev = PWA.invite; if(!ev) return; PWA.invite = null; ev.prompt(); try{ await ev.userChoice; }catch(_){} majAppli(); };
+}
+init().then(ongletDemande);
 </script>
 </body>
 </html>

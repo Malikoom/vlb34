@@ -46,6 +46,7 @@ Quand une migration remplace une fonction RPC, pousser `index.html` seulement ap
 Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des profils (niveaux réels) n'est JAMAIS dans le dépôt, les affinités réelles non plus.
 
 ## Lancement en prod (liens personnels, espace perso, matchs, appli, notifications)
+**Fait le 23/12/2026** : v15 (sans la partie `actu_interet`, absente de la prod), v16 (sans `basculer_genre_test`), v17, v18, v20, v21, v23 à v26, v30, puis v29 ; niveaux 1-5, matchs et dispos copiés de la preprod par SQL ; Edge Functions `equipes`, `actus_image`, `classement`, `notifs` déployées, `reglages.notifs_url` renseigné ; PWA racine (`manifest.webmanifest`, `sw.js`, `icons/`). Les deux `index.html` sont de nouveau identiques. Procédure d'origine, pour mémoire :
 Dans l'ordre, chaque étape seulement après le feu vert de Seb :
 1. Migrations sur la prod : v15, v16, v17, v18, v20, v21, v23, v24, v25, v26, v30 (jamais v19, v27, v28 ni les réglages de test) ; données des Sheets et niveaux 1-5 par SQL (hors dépôt).
 2. Edge Functions sur la prod : `equipes`, `actus_image`, `classement`, `notifs` ; renseigner `reglages.notifs_url` de la prod.
