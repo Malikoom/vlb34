@@ -1625,9 +1625,9 @@ async function pageMoi(){
   majAppli(); majNotifs();
   majNiveau().catch(e => { $('#mniv').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   majAffinites().catch(e => { $('#maff').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
-  let sansAvatar = false;
+  $('#apv').innerHTML = avatarSvg(p.avatar, 72, ((p.pseudo || p.prenom)[0] || '?').toUpperCase());   // avatar enregistré seulement : change après « Enregistrer »
+  let sansAvatar = !p.avatar;   // pas encore d'avatar : aucun choix coché, et « Enregistrer » sous le pseudo n'enregistre pas l'avatar par défaut
   const dessinerAv = () => {
-    $('#apv').innerHTML = avatarSvg(sansAvatar ? null : brouillonAv, 72, ini());
     $('#mnom').textContent = $('#ps').value.trim() || p.prenom;
     A.querySelectorAll('.ch button').forEach(b => {
       const k = b.dataset.k, v = +b.dataset.v, on = !sansAvatar && brouillonAv[k] === v;
@@ -1644,9 +1644,12 @@ async function pageMoi(){
     A.querySelectorAll('.msave').forEach(x => x.disabled = true);
     try{
       const r = await rpc('maj_mon_profil', {p_pseudo: $('#ps').value.trim() || null, p_avatar: sansAvatar ? null : brouillonAv});
-      const j = joueurs.find(x => x.id === r.id); if(j){ j.pseudo = r.pseudo; j.avatar = r.avatar; }
+      // le header suit toujours le profil renvoyé par le serveur (même si la liste des joueurs n'a pas cette ligne)
+      let j = joueurs.find(x => x.id === r.id);
+      if(j){ j.pseudo = r.pseudo; j.avatar = r.avatar; } else { j = {id: r.id, prenom: r.prenom, pseudo: r.pseudo, avatar: r.avatar}; joueurs.push(j); }
+      moi = r.id;
       toast('Profil enregistré');
-      if(j && j.id === moi) entete(j);
+      entete(j);
       await pageMoi();
     } finally{ A.querySelectorAll('.msave').forEach(x => x.disabled = false); }
   }));
