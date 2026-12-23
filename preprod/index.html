@@ -1562,9 +1562,10 @@ async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){
 function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $('#moib').classList.toggle('on', t === 'moi'); }
 // Bouton avatar en haut à droite : ouvre « Mon espace »
 function majMoib(){
-  const j = joueurs.find(x => x.id === moi);
-  $('#moib').innerHTML = j ? avatarSvg(j.avatar, 48, (j.pseudo || j.prenom)[0].toUpperCase())
+  const j = joueurs.find(x => x.id === moi), b = $('#moib');
+  b.innerHTML = j ? avatarSvg(j.avatar, 48, (j.pseudo || j.prenom)[0].toUpperCase())
     : `<svg class="av" width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.14)"/><circle cx="32" cy="26" r="9" fill="none" stroke="#edc406" stroke-width="4"/><path d="M16 50 Q32 34 48 50" fill="none" stroke="#edc406" stroke-width="4" stroke-linecap="round"/></svg>`;
+  b.style.display = 'none'; void b.offsetWidth; b.style.display = '';   // Safari (iPhone) ne redessine pas toujours un SVG remplacé dans un bouton
 }
 // Ouvrir un onglet ou Mon espace fait toujours sortir de l'admin
 function aller(t){
@@ -1644,9 +1645,12 @@ async function pageMoi(){
     A.querySelectorAll('.msave').forEach(x => x.disabled = true);
     try{
       const r = await rpc('maj_mon_profil', {p_pseudo: $('#ps').value.trim() || null, p_avatar: sansAvatar ? null : brouillonAv});
-      const j = joueurs.find(x => x.id === r.id); if(j){ j.pseudo = r.pseudo; j.avatar = r.avatar; }
+      // le header suit toujours le profil renvoyé par le serveur (même si la liste des joueurs n'a pas cette ligne)
+      let j = joueurs.find(x => x.id === r.id);
+      if(j){ j.pseudo = r.pseudo; j.avatar = r.avatar; } else { j = {id: r.id, prenom: r.prenom, pseudo: r.pseudo, avatar: r.avatar}; joueurs.push(j); }
+      moi = r.id;
       toast('Profil enregistré');
-      if(j && j.id === moi) entete(j);
+      entete(j);
       await pageMoi();
     } finally{ A.querySelectorAll('.msave').forEach(x => x.disabled = false); }
   }));
