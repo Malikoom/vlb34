@@ -417,7 +417,7 @@ const AV = {
   peau: [['#fbe3cf', '#efc4a6'], ['#f1c8a4', '#dfa47e'], ['#d79f74', '#b87d55'], ['#a46b44', '#82512f'], ['#6e4429', '#55321c']],
   chev: [['#24201f', '#4a4442'], ['#5a3620', '#8a5a3a'], ['#9b6a35', '#c89a5e'], ['#efc75e', '#fff0b0'], ['#c9502a', '#f08a5a'], ['#b9bcc4', '#e6e8ee']],
   iris: ['#5b3a22', '#8a6a2a', '#3f8a4e', '#3a78c8', '#6f7d8c'],
-  max: {t: 4, c: 9, h: 9, b: 4, y: 4, e: 4, a: 4, f: 2, k: 4, s: 1, v: 3},   // h : 5 en classique (voir avMax)
+  max: {t: 4, c: 9, h: 9, b: 4, y: 4, e: 4, a: 4, f: 2, k: 4, s: 1, v: 4},   // h : 5 en classique (voir avMax)
   noms: {t: ['Très clair', 'Clair', 'Mat', 'Foncé', 'Très foncé'],
     c: ['Carré', 'Queue haute', 'Macarons', 'Long', 'Afro', 'Chauve', 'Ébouriffé', 'Dégradé', 'Chignon', 'Brosse'],
     h: ['Noir', 'Brun', 'Châtain', 'Blond', 'Roux', 'Gris'], b: ['Aucune', 'Bouc et moustache', 'Courte', 'Bouc', 'Moustache'],
@@ -545,17 +545,18 @@ function avChapeau(k){
 // ---------- Thème manga (v31) ----------
 // Clé s : 0 classique, 1 manga. Clé v : forme du visage (les deux thèmes). En manga, c et h désignent les coiffures et couleurs de AV_COIF_M et AV.chevM.
 const AV_LM = `stroke="${AV_INK}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"`;
-// [visage, cou] : 0 ovale (visage d'origine), 1 rond, 2 pointu, 3 manga (mâchoire basse)
+// [visage, cou] : 0 ovale (visage d'origine, par défaut), 1 carré doux, 2 pointu, 3 manga (mâchoire basse), 4 rond
 const AV_FORMES = [
   ['M30 44 Q29 64 40 75 Q46 81 50 81 Q54 81 60 75 Q71 64 70 44 Q70 24 50 24 Q30 24 30 44Z', 'M42 76 H58 V90 H42Z'],
-  ['M28.5 45 Q28 64 38 75 Q44 81 50 81 Q56 81 62 75 Q72 64 71.5 45 Q71 23 50 23 Q29 23 28.5 45Z', 'M43 76 H57 V90 H43Z'],
+  ['M29 44 Q28.5 62 31 69 Q33 76 41 79 Q46 80.5 50 80.5 Q54 80.5 59 79 Q67 76 69 69 Q71.5 62 71 44 Q71 23 50 23 Q29 23 29 44Z', 'M43 76 H57 V90 H43Z'],
   ['M30 43 Q30 60 37 69 Q44 77 50 82 Q56 77 63 69 Q70 60 70 43 Q70 23 50 23 Q30 23 30 43Z', 'M44.5 74 H55.5 V90 H44.5Z'],
-  ['M28.5 44 Q28 60 32 66 L42 77 Q50 81 58 77 L68 66 Q72 60 71.5 44 Q71 23 50 23 Q29 23 28.5 44Z', 'M44 75 H56 V90 H44Z']
+  ['M28.5 44 Q28 60 32 66 L42 77 Q50 81 58 77 L68 66 Q72 60 71.5 44 Q71 23 50 23 Q29 23 28.5 44Z', 'M44 75 H56 V90 H44Z'],
+  ['M27.5 46 Q27 66 37 74 Q43 79 50 79 Q57 79 63 74 Q73 66 72.5 46 Q72 23 50 23 Q28 23 27.5 46Z', 'M43 75 H57 V90 H43Z']
 ];
 const AV_COIF_M = ['m_carre', 'm_couettes', 'm_meche', 'm_princesse', 'm_criniere', 'h_chauve', 'm_heros', 'm_degrade', 'm_chignon', 'm_rebelle'];
 AV.chevM = [['#1f2340', '#4a5a96'], ['#5a3620', '#8a5a3a'], ['#f2cf5b', '#fff3b8'], ['#c8283a', '#f06a6e'], ['#f07aa8', '#ffc8de'],
   ['#7a4fc4', '#b99cf2'], ['#2f7fe0', '#94c8ff'], ['#1fa89e', '#8ef0e2'], ['#3c9e4a', '#a2e394'], ['#bfc5d4', '#ffffff']];
-Object.assign(AV.noms, {s: ['Classique', 'Manga'], v: ['Ovale', 'Rond', 'Pointu', 'Manga'],
+Object.assign(AV.noms, {s: ['Classique', 'Manga'], v: ['Ovale', 'Carré', 'Pointu', 'Manga', 'Rond'],
   cm: ['Carré', 'Couettes', 'Mèche sur l’œil', 'Princesse', 'Crinière', 'Chauve', 'Héros', 'Dégradé', 'Chignon', 'Rebelle'],
   hm: ['Noir bleuté', 'Brun', 'Blond', 'Rouge', 'Rose', 'Violet', 'Bleu', 'Turquoise', 'Vert', 'Argent']});
 function avOeilM(x, iris, e, droit, peau){
