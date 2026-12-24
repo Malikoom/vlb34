@@ -548,10 +548,10 @@ const AV_LM = `stroke="${AV_INK}" stroke-width="2.1" stroke-linejoin="round" str
 // [visage, cou] : 0 ovale (visage d'origine, par défaut), 1 allongé, 2 pointu, 3 manga (mâchoire basse), 4 rond
 const AV_FORMES = [
   ['M30 44 Q29 64 40 75 Q46 81 50 81 Q54 81 60 75 Q71 64 70 44 Q70 24 50 24 Q30 24 30 44Z', 'M42 76 H58 V90 H42Z'],
-  ['M31.5 44 Q31 66 41 77 Q46 83 50 83 Q54 83 59 77 Q69 66 68.5 44 Q68.5 22 50 22 Q31.5 22 31.5 44Z', 'M44 78 H56 V90 H44Z'],
-  ['M30 43 Q30 60 37 69 Q44 77 50 82 Q56 77 63 69 Q70 60 70 43 Q70 23 50 23 Q30 23 30 43Z', 'M44.5 74 H55.5 V90 H44.5Z'],
+  ['M32.5 43 Q32 67 42 78 Q46.5 84.5 50 84.5 Q53.5 84.5 58 78 Q68 67 67.5 43 Q67.5 21 50 21 Q32.5 21 32.5 43Z', 'M44.5 79 H55.5 V90 H44.5Z'],
+  ['M30 43 Q30 59 37 69 Q44 78 50 84.5 Q56 78 63 69 Q70 59 70 43 Q70 23 50 23 Q30 23 30 43Z', 'M45 74 H55 V90 H45Z'],
   ['M28.5 44 Q28 60 32 66 L42 77 Q50 81 58 77 L68 66 Q72 60 71.5 44 Q71 23 50 23 Q29 23 28.5 44Z', 'M44 75 H56 V90 H44Z'],
-  ['M27.5 46 Q27 66 37 74 Q43 79 50 79 Q57 79 63 74 Q73 66 72.5 46 Q72 23 50 23 Q28 23 27.5 46Z', 'M43 75 H57 V90 H43Z']
+  ['M27 47 Q26.5 66.5 37 74 Q43 78.5 50 78.5 Q57 78.5 63 74 Q73.5 66.5 73 47 Q72.5 23 50 23 Q27.5 23 27 47Z', 'M42.5 74 H57.5 V90 H42.5Z']
 ];
 const AV_COIF_M = ['m_carre', 'm_couettes', 'm_meche', 'm_princesse', 'm_criniere', 'h_chauve', 'm_heros', 'm_degrade', 'm_chignon', 'm_rebelle'];
 AV.chevM = [['#1f2340', '#4a5a96'], ['#5a3620', '#8a5a3a'], ['#f2cf5b', '#fff3b8'], ['#c8283a', '#f06a6e'], ['#f07aa8', '#ffc8de'],
@@ -648,6 +648,11 @@ function avDevantM(c, h, hl){
   } else return '';
   const id = 'avh' + (++avN);
   return `<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><path d="${d}" fill="${h}"/><g clip-path="url(#${id})">${reflet(t === 'f' || t === 'meche' ? 20 : 22)}${traits(t)}</g><path d="${contour}" fill="none" ${AV_LM}/>` + ahoge;
+}
+// Vignette du choix « Forme du visage » : le contour seul (cou et visage au teint choisi), sans cheveux ni rien par-dessus
+function avFormeSvg(v, px, t){
+  const [visage, cou] = AV_FORMES[v], p = AV.peau[t];
+  return `<svg class="av" width="${px}" height="${px}" viewBox="15 17 70 70" aria-hidden="true"><path d="${cou}" fill="${p[1]}" stroke="${AV_INK}" stroke-width="3" stroke-linejoin="round"/><path d="${visage}" fill="${p[0]}" stroke="${AV_INK}" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
 }
 // Valeur entière dans [0, max] sinon valeur par défaut (données venant du serveur ou anciennes versions) ; couleurs de cheveux selon le thème
 const avMax = (a, k) => k === 'h' && a.s !== 1 ? AV.chev.length - 1 : AV.max[k];
@@ -1754,7 +1759,8 @@ async function pageMoi(){
     A.querySelectorAll('.ch button').forEach(b => {
       const k = b.dataset.k, v = +b.dataset.v, on = (k === 's' || !sansAvatar) && brouillonAv[k] === v;   // l'onglet du style reste toujours marqué
       b.classList.toggle('on', on); b.setAttribute(b.dataset.k === 's' ? 'aria-selected' : 'aria-checked', on);
-      if(!b.dataset.pastille) b.innerHTML = avatarSvg(Object.assign({}, brouillonAv, {[k]: v}, k === 'c' ? {k: 0} : {}), 56);   // coiffures montrées sans chapeau
+      if(k === 'v') b.innerHTML = avFormeSvg(v, 56, brouillonAv.t);
+      else if(!b.dataset.pastille) b.innerHTML = avatarSvg(Object.assign({}, brouillonAv, {[k]: v}, k === 'c' ? {k: 0} : {}), 56);   // coiffures montrées sans chapeau
     });
   };
   const lierChoix = () => A.querySelectorAll('#avopts .ch button').forEach(b => b.onclick = () => {
