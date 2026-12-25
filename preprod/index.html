@@ -492,9 +492,14 @@ function avVisage(e, iris){
   o += '<ellipse cx="35" cy="63" rx="4" ry="2" fill="#ff7b8a" opacity=".35"/><ellipse cx="65" cy="63" rx="4" ry="2" fill="#ff7b8a" opacity=".35"/>';
   return o;
 }
-function avBarbe(b, h){
+function avBarbe(b, h, visage){
   if(b === 1) return avBarbe(4, h) + avBarbe(3, h);   // bouc et moustache
-  if(b === 2) return `<path d="M29 54 Q30 82 50 84 Q70 82 71 54 Q66 66 58 66 Q50 62 42 66 Q34 66 29 54Z" fill="${h}" ${AV_L}/><path d="M44 70 Q50 72 56 70" stroke="${AV_INK}" stroke-width="1.6" fill="none"/>`;
+  if(b === 2){   // barbe courte : le bas du visage choisi (forme du visage), un peu élargi, sous les joues et autour de la bouche
+    const id = 'avb' + (++avN);
+    return `<defs><clipPath id="${id}"><path d="M10 54 Q30 67 42 66 Q50 62 58 66 Q70 67 90 54 V100 H10Z"/></clipPath></defs>`
+      + `<g clip-path="url(#${id})"><path d="${visage}" transform="translate(50 52) scale(1.07) translate(-50 -52)" fill="${h}" ${AV_L}/></g>`
+      + `<path d="M44 70 Q50 72 56 70" stroke="${AV_INK}" stroke-width="1.6" fill="none"/>`;
+  }
   if(b === 3) return `<path d="M44 74 Q50 88 56 74 Q50 77 44 74Z" fill="${h}" ${AV_L}/>`;
   if(b === 4) return `<path d="M40 67 Q45 61 50 65 Q55 61 60 67 Q55 65 50 67 Q45 65 40 67Z" fill="${h}" ${AV_L}/>`;
   return '';
@@ -673,7 +678,7 @@ function avatarSvg(a, px = 24, ini = '?'){
   if(c === 'h_chauve') g += '<path d="M38 30 Q44 26 50 27" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/>';
   const femme = v('c') <= 4;   // coiffures 0-4 : femme (bijoux et maquillage) ; 5-9 : homme (barbe)
   const bas = x => m && x ? `<g transform="translate(0 2)">${x}</g>` : x;   // manga : bouche plus basse (rouge à lèvres, moustache)
-  g += (femme ? bas(avBijoux(v('b'), false)) : bas(avBarbe(v('b'), hc))) + cheveux(m ? avDevantM(c, hc, hl) : avDevant(c, hc, hl)) + (m ? avVisageM(v('e'), AV.iris[v('y')], p[0]) : avVisage(v('e'), AV.iris[v('y')]));
+  g += (femme ? bas(avBijoux(v('b'), false)) : bas(avBarbe(v('b'), hc, visage))) + cheveux(m ? avDevantM(c, hc, hl) : avDevant(c, hc, hl)) + (m ? avVisageM(v('e'), AV.iris[v('y')], p[0]) : avVisage(v('e'), AV.iris[v('y')]));
   if(femme) g += m && v('b') === 4 ? `<g transform="translate(0 5)">${avBijoux(4, true)}</g>` : avBijoux(v('b'), true);   // manga : fard sur les yeux plus bas
   const acc = avAccessoire(v('a'));
   g += (m && (v('a') === 2 || v('a') === 4) ? `<g transform="translate(0 3)">${acc}</g>` : acc) + (c === 'h_chauve' && k ? `<g transform="translate(0 3.5)">${avChapeau(k)}</g>` : avChapeau(k));   // crâne chauve plus bas que les cheveux : chapeau descendu
