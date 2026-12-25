@@ -412,7 +412,7 @@ button.jl{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;pa
 .jl b{flex:1;min-width:0;font-weight:600}.jl svg:last-child{flex:none;color:var(--mut)}.jl[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
 .jf{border-bottom:1px solid var(--bd)}.jf:last-child{border-bottom:0}
 .jd{padding:0 0 12px;font-size:.95rem}.jd .grp{margin:8px 0 10px}.gt{display:block;padding:7px 12px 0;color:var(--mut);font-size:.82rem;font-weight:600}.gt+ul{padding-top:3px}
-.apl{display:flex;align-items:center;gap:10px;margin:14px 0 8px}.apl .sech{margin:0}
+.apl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}.apl .sech{margin:0}
 .apl button{flex:none;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--ink);padding:0}.apl button[disabled]{opacity:.4}
 .fld input{width:100%}.jd p{margin:0 0 4px}.jd .acts{margin-top:8px}
 button.rg{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:6px 0;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--txt);text-align:left}
@@ -1474,7 +1474,7 @@ async function adminEquipes(s, repris = null){
     if(Object.keys(rp).length) h += '<p class="leg mut"><i aria-hidden="true"></i>Passeur<i aria-hidden="true" style="background:#ffd3b0;margin-left:10px"></i>Passeur de même niveau, non tiré au sort</p>';
     const libres = lst.map((x, i) => i).filter(i => !placé(i));
     const hauts = libres.filter(i => lst[i].k === 'present' || lst[i].k === 'pas_sur'), bas = libres.filter(i => !hauts.includes(i));
-    h += `<div class="apl"><button id="vid" aria-label="Tout remettre à placer" title="Tout remettre à placer" ${libres.length === lst.length ? 'disabled' : ''}>${ICO.raz}</button><h3 class="sech">À placer</h3></div><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
+    h += `<div class="apl"><h3 class="sech">À placer</h3><button id="vid" aria-label="Tout remettre à placer" title="Tout remettre à placer" ${libres.length === lst.length ? 'disabled' : ''}>${ICO.raz}</button></div><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
     if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(i => chip(i)).join('')}</div></div></details>`;
     return h;
   }
