@@ -1739,7 +1739,9 @@ async function adminJoueurs(garde = null){
     const vers = p => S.filter(x => x.de === j.prenom && x.poids === p).map(x => x.pour), recus = p => S.filter(x => x.pour === j.prenom && x.poids === p).map(x => x.de);
     const de = p => paires.filter(x => x[0] === p).map(x => x[1]);
     const aff = lg('ok', '👍', 'Bien ensemble (admins)', de(1)) + lg('ps', '⚠️', 'À éviter (admins)', de(-1)) + lg('ko', '⛔', 'Jamais ensemble (admins)', de(-2))
-      + lg('ok', '👍', 'Aime jouer avec', vers(1)) + lg('ko', '🙅', 'Préfère éviter', vers(-1)) + lg('ok', '💚', 'Apprécié(e) par', recus(1)) + lg('ko', '🚫', 'Évité(e) par', recus(-1));
+      + lg('ok', '💚', 'S’apprécient tous les deux', vers(1).filter(n => recus(1).includes(n)))
+      + lg('no', '👍', 'Aime jouer avec (pas réciproque, sans effet)', vers(1).filter(n => !recus(1).includes(n))) + lg('no', '👍', 'Apprécié(e) par (pas réciproque, sans effet)', recus(1).filter(n => !vers(1).includes(n)))
+      + lg('ko', '🙅', 'Préfère éviter', vers(-1)) + lg('ko', '🚫', 'Évité(e) par', recus(-1));
     const al = alertes.filter(a => a.ids.includes(j.id));
     return `<div class="jd">${j.pseudo ? `<p>Pseudo : ${esc(j.pseudo)}</p>` : ''}
       ${a && As.total ? `<p>Présences : ${a.present} sur ${As.total} (${a.absent} absence${a.absent > 1 ? 's' : ''}, ${a.sans_reponse} sans réponse)</p>` : ''}
@@ -1864,7 +1866,9 @@ function alertesAffinites(L, S, nbActifs){
   // 1 bis. boucles : joueurs qui s'apprécient tous entre eux (trios « Bien ensemble » enchaînés par 2 joueurs communs), avis des joueurs compris
   const G = new Map(), paire = (a, b) => a < b ? a + '|' + b : b + '|' + a, poids = new Map(), regle = new Set(L.map(x => paire(x.id_a, x.id_b)));
   for(const x of L) poids.set(paire(x.id_a, x.id_b), x.poids);
-  for(const x of W) if(!regle.has(paire(x.id_a, x.id_b))) plus(poids, paire(x.id_a, x.id_b), x.poids);   // même calcul que le moteur : la paire d'un admin prime, sinon somme des avis
+  // même calcul que le moteur (affinites_moteur) : la paire d'un admin prime, sinon « aime » ne compte que s'il est réciproque
+  const aime = new Set(W.filter(x => x.poids > 0).map(x => x.id_a + '|' + x.id_b));
+  for(const x of W) if(x.poids > 0 && aime.has(x.id_b + '|' + x.id_a) && !regle.has(paire(x.id_a, x.id_b))) poids.set(paire(x.id_a, x.id_b), 1);
   for(const [k, v] of poids) if(v > 0){ const [a, b] = k.split('|'); for(const [i, j] of [[a, b], [b, a]]){ if(!G.has(i)) G.set(i, new Set()); G.get(i).add(j); } }
   let trios = [];
   for(const [a, V] of G) for(const b of V) if(a < b) for(const c of G.get(b)) if(b < c && V.has(c)) trios.push(new Set([a, b, c]));
@@ -1917,10 +1921,10 @@ async function adminAffinites(){
         `<table class="stt">${G.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}</td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>`, false) : '';
     }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}
     <p class="gsub">Souhaits des joueurs (${S.length})</p>
-    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. Ils comptent comme « Bien ensemble » / « À éviter » (les deux avis d’une paire s’additionnent), sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
+    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. « Aime jouer avec » compte comme « Bien ensemble » seulement s’il est réciproque ; « Préfère éviter » compte comme « À éviter » même à sens unique. Sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
     ${S.length ? [1, -1].map(p => { const G = S.filter(x => x.poids === p);
       return G.length ? acc('sh:' + p, p === 1 ? '👍 Aime jouer avec' : '🙅 Préfère éviter', `${G.length}`,
-        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} → ${esc(x.pour)}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait pour l’instant.</p>'}</div>`;
+        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} → ${esc(x.pour)}</td><td class="mut" style="text-align:right">${p === 1 && G.some(y => y.de === x.pour && y.pour === x.de) ? 'réciproque' : ''}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait pour l’instant.</p>'}</div>`;
   $('#ret').onclick = () => { adminJoueurs(); window.scrollTo(0, 0); };
   $('#app').querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   $('#fs').onclick = () => run(async () => {
