@@ -411,7 +411,10 @@ button.srow{display:grid;grid-template-columns:56px 1fr 18px;align-items:center;
 button.jl{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:4px 0;border:0;background:none;color:var(--txt);text-align:left}
 .jl b{flex:1;min-width:0;font-weight:600}.jl svg:last-child{flex:none;color:var(--mut)}.jl[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
 .jf{border-bottom:1px solid var(--bd)}.jf:last-child{border-bottom:0}
-.jd{padding:0 0 12px 44px;font-size:.95rem}.jd p{margin:0 0 4px}.jd .acts{margin-top:8px}
+.jd{padding:0 0 12px;font-size:.95rem}.jd .grp{margin:8px 0 10px}.gt{display:block;padding:7px 12px 0;color:var(--mut);font-size:.82rem;font-weight:600}.gt+ul{padding-top:3px}
+.apl{display:flex;align-items:center;gap:10px;margin:14px 0 8px}.apl .sech{margin:0}
+.apl button{flex:none;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--ink);padding:0}.apl button[disabled]{opacity:.4}
+.fld input{width:100%}.jd p{margin:0 0 4px}.jd .acts{margin-top:8px}
 button.rg{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:6px 0;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--txt);text-align:left}
 .rg:last-child{border-bottom:0}.rg span{flex:1}.rg b{display:block;font-weight:600}.rg small{color:var(--mut);font-size:.88rem}
 .box.nu{padding-top:4px;padding-bottom:4px}
@@ -481,6 +484,7 @@ const ICO = {
   users: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
   link: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
   chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'),
+  raz: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),   // tout remettre à placer
   pen: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>')
 };
 function majLock(){ const b = $('#lock'); b.hidden = !estAdmin; b.innerHTML = ICO.lock; b.setAttribute('aria-label', 'Entrer en mode admin');
@@ -1368,7 +1372,7 @@ async function adminListe(){
   const L = passees ? passe : futur.filter(s => s !== p);
   $('#app').innerHTML = `<div class="at"><h2>${passees ? 'Passées' : 'À venir'}</h2><button class="prim sec" id="vp">${passees ? 'À venir' : 'Passées'}</button>${passees ? '' : `<button class="prim" id="cr" aria-expanded="${creerOuvert}">+ Créer</button>`}</div>
     ${passees ? '' : `<div class="box" id="crf" ${creerOuvert ? '' : 'hidden'}><b>Créer les séances</b>
-      <p class="mut">Mardis 12h à 14h et jeudis 20h à 22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
+      <p class="mut">Mardis 12h à 14h et jeudis 20h à 22h entre deux dates. Horaires, apéro et message se règlent ensuite séance par séance.</p>
       <div class="dates"><input type="date" id="du" aria-label="Du" value="${j0}"><input type="date" id="au" aria-label="Au"></div>
       <button class="prim" id="gen">Créer les séances</button></div>${hero}`}
     ${L.map(ligne).join('') || (passees || !p ? `<div class="box mut">Aucune séance ${passees ? 'passée depuis 3 semaines' : 'à venir'}.</div>` : '')}`;
@@ -1382,9 +1386,9 @@ async function adminListe(){
   });
   $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { adminSeance(l.find(s => s.id === b.dataset.d), 'pres'); window.scrollTo(0, 0); });
 }
-// Une séance = un seul écran, trois parties : Présents, Équipes (séance à venir, non annulée), Infos
+// Une séance = un seul écran, trois parties : Inscrits, Équipes (séance à venir, non annulée), Infos
 const nbPresents = d => d.joueurs.filter(j => j.statut === 'present').length + d.invites.filter(i => i.statut === 'accepte').length;
-const PARTIES = s => [['pres', 'Présents'], ...(s.date >= ajd() && !s.annulee ? [['eq', 'Équipes']] : []), ['inf', 'Infos']];
+const PARTIES = s => [['pres', 'Inscrits'], ...(s.date >= ajd() && !s.annulee ? [['eq', 'Équipes']] : []), ['inf', 'Infos']];
 function seanceTete(s, partie, d){
   const n = nbPresents(d);
   return `<div class="sh"><div class="l"><button class="rtb" id="ret" aria-label="Retour aux séances">${ICO.back}</button><div><b class="d">${fmt(s.date)}</b><span class="mut">${hh(s.debut)} à ${hh(s.fin)}${s.annulee ? ', annulée' : ''}</span></div><span class="pill" id="npr">${n} présent${n > 1 ? 's' : ''}</span></div>
@@ -1470,7 +1474,7 @@ async function adminEquipes(s, repris = null){
     if(Object.keys(rp).length) h += '<p class="leg mut"><i aria-hidden="true"></i>Passeur<i aria-hidden="true" style="background:#ffd3b0;margin-left:10px"></i>Passeur de même niveau, non tiré au sort</p>';
     const libres = lst.map((x, i) => i).filter(i => !placé(i));
     const hauts = libres.filter(i => lst[i].k === 'present' || lst[i].k === 'pas_sur'), bas = libres.filter(i => !hauts.includes(i));
-    h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
+    h += `<div class="apl"><button id="vid" aria-label="Tout remettre à placer" title="Tout remettre à placer" ${libres.length === lst.length ? 'disabled' : ''}>${ICO.raz}</button><h3 class="sech">À placer</h3></div><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
     if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(i => chip(i)).join('')}</div></div></details>`;
     return h;
   }
@@ -1533,6 +1537,8 @@ async function adminEquipes(s, repris = null){
   function rendre(){
     aff.forEach((v, i) => { if(v >= 2 * C) aff[i] = -1; });
     $('#app').innerHTML = seanceTete(s, 'eq', d) + `
+      ${ENV === 'preprod' ? `<div style="margin-bottom:12px">${acc('rm', 'Remplir la séance', 'test', `<p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
+        <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div>`, false)}</div>` : ''}
       <div class="box">
         <div class="cfg">
           <label class="fld">Terrains (max)<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === Cmax ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -1548,9 +1554,7 @@ async function adminEquipes(s, repris = null){
       <div class="stat" id="hint"></div>
       <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
       <div id="plateau"></div>
-      <div class="acts"><button class="prim sec" id="vid">Tout remettre à placer</button><button class="prim sec" id="cl" hidden>Effacer les équipes publiées</button></div>
-      ${ENV === 'preprod' ? acc('rm', 'Remplir la séance', 'test', `<p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
-        <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div>`, false) : ''}
+      <div class="acts"><button class="prim sec" id="cl" hidden>Effacer les équipes publiées</button></div>
       <div class="pubb"><button id="sv"></button></div>`;
     lierTete(s); lierAcc($('#app'));
     if($('#b4')) $('#b4').onclick = () => run(async () => {
@@ -1571,7 +1575,6 @@ async function adminEquipes(s, repris = null){
     $('#rnd').onclick = () => {
       if(mode === 'aleatoire'){ avert = []; if(!garder) aff.fill(-1); aleatoire(); } else run(generer);
     };
-    $('#vid').onclick = () => { aff.fill(-1); selI = -1; majPlat(); };
     const pl = $('#plateau');
     pl.onpointerdown = e => {
       const c = e.target.closest('.chip'); if(!c) return;
@@ -1596,7 +1599,8 @@ async function adminEquipes(s, repris = null){
       majPlat();
     };
     pl.onpointercancel = () => { if(drag){ drag.el.classList.remove('dragging'); finDrag(); } };
-    pl.onclick = e => {   // touche sur une moitié de terrain alors qu'un joueur est sélectionné
+    pl.onclick = e => {
+      if(e.target.closest('#vid')){ aff.fill(-1); selI = -1; majPlat(); return; }   // touche sur une moitié de terrain alors qu'un joueur est sélectionné
       if(e.target.closest('.chip') || selI < 0) return;
       const z = e.target.closest('.zone'); if(!z) return;
       aff[selI] = +z.dataset.t; selI = -1; majPlat();
@@ -1605,7 +1609,7 @@ async function adminEquipes(s, repris = null){
   }
   rendre();
 }
-// Présents : invités à valider, filtres avec les nombres, puis une ligne par joueur (retoucher la réponse l'enlève)
+// Inscrits : invités à valider, filtres avec les nombres, puis une ligne par joueur ou invité (retoucher la réponse l'enlève)
 const FILTRES = [['tous', 'Tous'], ['present', 'Présents'], ['pas_sur', 'Pas sûrs'], ['match', 'Match'], ['absent', 'Absents'], ['', 'Sans réponse']];
 async function adminPresents(s, garde = null){
   const ici = etape();
@@ -1613,29 +1617,30 @@ async function adminPresents(s, garde = null){
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
   catch(e){ toast(e.message); return; }
   if(!ici()) return;
-  let filtre = garde ? garde.filtre : 'tous', q = garde ? garde.q : '', vus = null;
+  let filtre = garde ? garde.filtre : 'present', q = garde ? garde.q : '', vus = null;
   const St = [['present', 'Présent', '✓'], ['pas_sur', 'Pas sûr(e)', '?'], ['absent', 'Absent(e)', '✕']];
   if(s.equipes_match.length || d.joueurs.some(j => j.statut === 'match')) St.push(['match', 'Match', 'M']);
   const att = d.invites.filter(i => i.statut === 'attente').length;
   $('#app').innerHTML = seanceTete(s, 'pres', d) + `
     ${att ? `<div class="box att">${d.invites.filter(i => i.statut === 'attente').map(i => `<div class="itm"><b>${esc(i.prenom)}</b> <span class="mut">invité(e) par ${esc(i.demandeur)}</span>
       <div class="duo"><button class="prim oui" data-i="${i.id}" data-v="accepte">Accepter</button><button class="prim sec" data-i="${i.id}" data-v="refuse">Refuser</button></div></div>`).join('')}</div>` : ''}
-    ${d.invites.length > att ? `<div class="box rep">${d.invites.filter(i => i.statut !== 'attente').map(i => { const o = i.statut === 'accepte';
-      return `<div class="rl"><b>${esc(i.prenom)} <small class="mut">invité(e) par ${esc(i.demandeur)}, ${o ? 'accepté(e)' : 'refusé(e)'}</small></b><button data-i="${i.id}" data-v="${o ? 'refuse' : 'accepte'}">${o ? 'Refuser' : 'Accepter'}</button></div>`; }).join('')}</div>` : ''}
     <div class="sai"><input id="rj" type="search" placeholder="Chercher un joueur" autocomplete="off" aria-label="Chercher un joueur" value="${esc(q)}"><button class="prim sec" id="pi" aria-expanded="false">+ Invité(e)</button></div>
     <div class="sai" id="fi" hidden><input id="ninv" maxlength="40" placeholder="Prénom de l’invité(e)" aria-label="Prénom de l’invité(e)"><button class="prim" id="b3">Ajouter</button></div>
     <div class="fil" id="fil" role="group" aria-label="Filtrer"></div>
     <div class="box rep" id="rep"></div>`;
-  const de = k => d.joueurs.filter(j => k === 'tous' || (j.statut || '') === k);
+  // invités acceptés parmi les présents ; refusés seulement dans « Tous »
+  const lignes = [...d.joueurs, ...d.invites.filter(i => i.statut !== 'attente').map(i => ({id: i.id, prenom: i.prenom, statut: i.statut === 'accepte' ? 'present' : 'refuse', par: i.demandeur}))]
+    .sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
+  const de = k => lignes.filter(j => k === 'tous' || (j.statut || '') === k);
   const choisirVus = () => { vus = new Set(de(filtre).filter(j => { const x = q.trim().toLowerCase(), p = (joueurs.find(y => y.id === j.id) || {}).pseudo || ''; return (j.prenom + ' ' + p).toLowerCase().includes(x); }).map(j => j.id)); };   // figé jusqu'au prochain filtre : une ligne ne disparaît pas sous le doigt
   function draw(){
     const n = nbPresents(d); $('#npr').textContent = `${n} présent${n > 1 ? 's' : ''}`;
     $('#fil').innerHTML = FILTRES.filter(([k]) => k !== 'match' || St.length > 3).map(([k, l]) => `<button data-f="${k}" class="${k === filtre ? 'on' : ''}" aria-pressed="${k === filtre}">${l} ${de(k).length}</button>`).join('');
-    const L = d.joueurs.filter(j => vus.has(j.id));
-    $('#rep').innerHTML = L.map(j => `<div class="rl"><b>${esc(j.prenom)}</b>${St.map(([k, l, c]) => `<button class="${k} ${j.statut === k ? 'on' : ''}" data-j="${j.id}" data-k="${k}" aria-pressed="${j.statut === k}" aria-label="${esc(j.prenom)} : ${l}" title="${l}">${k === 'present' ? '<span class="lg">Présent</span><span class="ct">✓</span>' : c}</button>`).join('')}</div>`).join('') || '<p class="mut">Personne ici.</p>';
+    const L = lignes.filter(j => vus.has(j.id));
+    $('#rep').innerHTML = L.map(j => j.par ? `<div class="rl"><b>${esc(j.prenom)} <small class="mut">invité(e) par ${esc(j.par)}${j.statut === 'present' ? '' : ', refusé(e)'}</small></b>${j.statut === 'present' ? `<button data-i="${j.id}" data-v="refuse">Refuser</button>` : `<button data-i="${j.id}" data-v="accepte">Accepter</button>`}</div>` : `<div class="rl"><b>${esc(j.prenom)}</b>${St.map(([k, l, c]) => `<button class="${k} ${j.statut === k ? 'on' : ''}" data-j="${j.id}" data-k="${k}" aria-pressed="${j.statut === k}" aria-label="${esc(j.prenom)} : ${l}" title="${l}">${k === 'present' ? '<span class="lg">Présent</span><span class="ct">✓</span>' : c}</button>`).join('')}</div>`).join('') || '<p class="mut">Personne ici.</p>';
   }
   choisirVus(); draw(); lierTete(s);
-  $('#rj').oninput = e => { q = e.target.value; choisirVus(); draw(); };
+  $('#rj').oninput = e => { q = e.target.value; if(q.trim()) filtre = 'tous'; choisirVus(); draw(); };   // la recherche porte sur tout le monde
   $('#fil').onclick = e => { const b = e.target.closest('[data-f]'); if(!b) return; const x = $('#fil').scrollLeft; filtre = b.dataset.f; choisirVus(); draw(); $('#fil').scrollLeft = x; };
   $('#rep').onclick = e => {
     const b = e.target.closest('[data-k]'); if(!b) return;
@@ -1649,43 +1654,47 @@ async function adminPresents(s, garde = null){
     });
   };
   const relire = () => adminPresents(s, {filtre, q});
-  $('#app').querySelectorAll('[data-i]').forEach(b => b.onclick = () => run(async () => {
-    const inv = d.invites.find(i => i.id === b.dataset.i);
-    await rpc('admin_decider_invite', {p_code: code, p_invite: b.dataset.i, p_statut: b.dataset.v});
+  $('#app').querySelectorAll('.box.att, #rep').forEach(z => z.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if(b) run(async () => {
+    const inv = d.invites.find(i => i.id === b.dataset.i); b.disabled = true;
+    try{ await rpc('admin_decider_invite', {p_code: code, p_invite: b.dataset.i, p_statut: b.dataset.v}); } finally{ b.disabled = false; }
     if(inv.statut === 'attente' && s.date >= ajd() && !s.annulee){ nbInv = Math.max(0, nbInv - 1); dessinerRub(); }
     toast(b.dataset.v === 'accepte' ? 'Invité(e) accepté(e)' : 'Invité(e) refusé(e)'); if(ici()) await relire();
-  }));
+  }); }));
   $('#pi').onclick = () => { const f = $('#fi'); f.hidden = !f.hidden; $('#pi').setAttribute('aria-expanded', !f.hidden); if(!f.hidden) $('#ninv').focus(); };
   $('#b3').onclick = () => run(async () => {
     const p = $('#ninv').value.trim(); if(!p) throw new Error('Entre le prénom de l’invité(e).');
     const nico = joueurs.find(j => j.prenom === 'Nico');   // Nico est le demandeur de l'invité
     if(!nico) throw new Error('Joueur « Nico » introuvable.');
-    await rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_demandeur: nico.id, p_prenom: p}); toast('Invité(e) ajouté(e)'); if(ici()) await relire();
+    await rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_demandeur: nico.id, p_prenom: p}); toast('Invité(e) ajouté(e) aux présents'); filtre = 'present'; q = ''; if(ici()) await relire();
   });
 }
-// Infos : message, apéro, matchs, annulation ; s.brInfos garde la saisie si on passe à une autre partie avant d'enregistrer
+// Infos : message, horaires, apéro, annulation (les matchs viennent du calendrier, v33) ; s.brInfos garde la saisie si on passe à une autre partie avant d'enregistrer
 async function adminInfos(s){
   const ici = etape();
   let d;
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
   catch(e){ toast(e.message); return; }
   if(!ici()) return;
-  const v = s.brInfos || {note: s.note || '', apero: s.apero, eq: s.equipes_match.slice()};
+  const v = s.brInfos || {note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5)};
   const sw = (id, l, on) => `<label class="sw"><span>${l}</span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
   $('#app').innerHTML = seanceTete(s, 'inf', d) + `
     <div class="box"><label for="note"><b>Message aux joueurs</b></label><input id="note" placeholder="Facultatif" value="${esc(v.note)}" style="width:100%;margin:6px 0 8px">
-      ${sw('apero', 'Apéro après la séance', v.apero)}${EQ.map((e, i) => sw('eq' + i, `Match ${e} ce jour-là`, v.eq.includes(e))).join('')}</div>
+      <div class="cfg"><label class="fld">Début<input type="time" id="hd" value="${v.debut}" required></label><label class="fld">Fin<input type="time" id="hf" value="${v.fin}" required></label></div>
+      ${sw('apero', 'Apéro après la séance', v.apero)}
+      ${s.equipes_match.length ? `<p class="mut sm">Match ce jour-là d’après le calendrier : ${s.equipes_match.join(', ')}. Le bouton « Match » clignote pour ces joueurs.</p>` : ''}</div>
     <button class="prim sec" id="ann" style="width:100%;min-height:48px;${s.annulee ? '' : 'color:var(--ko)'}">${s.annulee ? 'Rétablir la séance' : 'Annuler la séance'}</button>
     <div class="pubb"><button id="sav"></button></div>`;
-  const A = $('#app'), lire = () => ({note: $('#note').value, apero: $('#apero').checked, eq: EQ.filter((e, i) => $('#eq' + i).checked)});
-  const cle = x => JSON.stringify([x.note.trim(), !!x.apero, x.eq.slice().sort()]);
-  const maj = () => { const x = lire(), ch = cle(x) !== cle({note: s.note || '', apero: s.apero, eq: s.equipes_match});
+  const A = $('#app'), lire = () => ({note: $('#note').value, apero: $('#apero').checked, debut: $('#hd').value, fin: $('#hf').value});
+  const cle = x => JSON.stringify([x.note.trim(), !!x.apero, x.debut, x.fin]);
+  const maj = () => { const x = lire(), ch = cle(x) !== cle({note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5)});
     s.brInfos = ch ? x : null; $('#sav').disabled = !ch; $('#sav').textContent = ch ? 'Enregistrer' : 'Tout est enregistré'; };
   const sauver = annulee => run(async () => {
     const x = lire();
-    await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: x.note, p_apero: x.apero, p_equipes: x.eq});
+    if(!x.debut || !x.fin) throw new Error('Indique l’heure de début et de fin.');
+    if(x.fin <= x.debut) throw new Error('L’heure de fin doit être après l’heure de début.');
+    await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: x.note, p_apero: x.apero, p_debut: x.debut, p_fin: x.fin});
     toast(annulee !== s.annulee ? (annulee ? 'Séance annulée' : 'Séance rétablie') : 'Enregistré');
-    Object.assign(s, {annulee, note: x.note.trim(), apero: x.apero, equipes_match: x.eq, brInfos: null}); if(ici()) await adminInfos(s);
+    Object.assign(s, {annulee, note: x.note.trim(), apero: x.apero, debut: x.debut, fin: x.fin, brInfos: null}); if(ici()) await adminInfos(s);
   });
   maj(); lierTete(s);
   A.querySelectorAll('.box input').forEach(i => i.oninput = maj);
@@ -1710,8 +1719,11 @@ async function adminJoueurs(garde = null){
       ${N.map(x => `<div class="itm"><b>${esc(x.prenom)}</b> <span class="mut">déclare ${lib(x.declare)} (actuel : ${lib(x.actuel)})</span>
         <div class="duo"><button class="prim" data-nv="${x.id}" data-ok="1">Valider</button><button class="prim sec" data-nv="${x.id}" data-ok="0">Garder</button></div></div>`).join('')}</div>` : ''}
     <div class="duo" style="margin:0 0 12px"><button class="prim sec" id="af">Affinités</button><button class="prim sec" id="st">Assiduité</button></div>
+    <div id="aal"></div>
     <div class="sai"><input id="rj" type="search" placeholder="Chercher un joueur" autocomplete="off" aria-label="Chercher un joueur" value="${esc(q)}"></div>
     <div class="box nu" id="lj"></div>`;
+  const alertes = alertesAffinites(Af, S, joueurs.length);
+  $('#aal').innerHTML = alertesHtml(alertes);
   $('#af').onclick = () => { adminAffinites(); window.scrollTo(0, 0); };
   $('#st').onclick = () => { adminStats(); window.scrollTo(0, 0); };
   $('#app').querySelectorAll('[data-nv]').forEach(b => b.onclick = () => run(async () => {
@@ -1719,22 +1731,26 @@ async function adminJoueurs(garde = null){
     toast(b.dataset.ok === '1' ? 'Niveau mis à jour' : 'Niveau actuel conservé'); if(ici()) await adminJoueurs({ouvert, q});
   }));
   const pres = new Map(As.joueurs.map(x => [x.prenom, x]));
-  const noms = L => L.length ? L.map(esc).join(', ') : 'personne';
+  // une ligne par type d'affinité, comme « Qui vient ? » : icône et nombre à gauche, noms à droite
+  const lg = (cl, ico, titre, L) => L.length ? `<div class="gr ${cl}"><div class="gi" aria-hidden="true"><b>${ico}</b><small>${L.length}</small></div><div><small class="gt">${titre}</small><ul>${L.map(n => { const x = parPrenom(n); return `<li>${x ? avatarSvg(x.avatar, 26, n[0].toUpperCase()) : ''}${esc(n)}</li>`; }).join('')}</ul></div></div>` : '';
   const fiche = j => {
     const a = pres.get(j.prenom), l = L.find(x => x.id === j.id);
     const paires = Af.filter(x => x.id_a === j.id || x.id_b === j.id).map(x => [x.poids, x.id_a === j.id ? x.b : x.a]);
-    const sou = p => S.filter(x => x.de === j.prenom && x.poids === p).map(x => x.pour);
-    const aime = sou(1), evite = sou(-1);
+    const vers = p => S.filter(x => x.de === j.prenom && x.poids === p).map(x => x.pour), recus = p => S.filter(x => x.pour === j.prenom && x.poids === p).map(x => x.de);
+    const de = p => paires.filter(x => x[0] === p).map(x => x[1]);
+    const aff = lg('ok', '👍', 'Bien ensemble (admins)', de(1)) + lg('ps', '⚠️', 'À éviter (admins)', de(-1)) + lg('ko', '⛔', 'Jamais ensemble (admins)', de(-2))
+      + lg('ok', '👍', 'Aime jouer avec', vers(1)) + lg('ko', '🙅', 'Préfère éviter', vers(-1)) + lg('ok', '💚', 'Apprécié(e) par', recus(1)) + lg('ko', '🚫', 'Évité(e) par', recus(-1));
+    const al = alertes.filter(a => a.ids.includes(j.id));
     return `<div class="jd">${j.pseudo ? `<p>Pseudo : ${esc(j.pseudo)}</p>` : ''}
       ${a && As.total ? `<p>Présences : ${a.present} sur ${As.total} (${a.absent} absence${a.absent > 1 ? 's' : ''}, ${a.sans_reponse} sans réponse)</p>` : ''}
-      ${AFF.map(([p, t]) => { const G = paires.filter(x => x[0] === p).map(x => x[1]); return G.length ? `<p>${t} : ${noms(G)}</p>` : ''; }).join('')}
-      ${aime.length || evite.length ? `<p>Ses souhaits : aime jouer avec ${noms(aime)}, préfère éviter ${noms(evite)}</p>` : ''}
+      ${al.length ? `<div class="afal"><ul style="margin:0">${al.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : ''}
+      ${aff ? `<div class="grp">${aff}</div>` : '<p class="mut">Aucune affinité renseignée.</p>'}
       ${l ? `<p class="mut">Lien personnel : ${l.appareils ? `ouvert sur ${l.appareils} appareil${l.appareils > 1 ? 's' : ''}` : 'pas encore ouvert'}</p><div class="acts"><button class="prim sec" data-m="${j.id}">Copier son message</button><button class="prim sec" data-l="${j.id}">Copier son lien</button></div>` : ''}</div>`;
   };
   function draw(){
     const x = q.trim().toLowerCase();
     $('#lj').innerHTML = joueurs.filter(j => (j.prenom + ' ' + (j.pseudo || '')).toLowerCase().includes(x)).map(j => { const a = pres.get(j.prenom), o = ouvert === j.id;
-      return `<div class="jf"><button class="jl" data-o="${j.id}" aria-expanded="${o}">${avatarSvg(j.avatar, 34, j.prenom[0].toUpperCase())}<b>${esc(j.prenom)}</b>${a && As.total ? `<span class="mut" title="Présences">${a.present}/${As.total}</span>` : ''}${ICO.next}</button>${o ? fiche(j) : ''}</div>`; }).join('') || '<p class="mut">Aucun résultat.</p>';
+      return `<div class="jf"><button class="jl" data-o="${j.id}" aria-expanded="${o}">${avatarSvg(j.avatar, 34, j.prenom[0].toUpperCase())}<b>${esc(j.prenom)}${alertes.some(a => a.ids.includes(j.id)) ? ' <span title="Affinités à surveiller">⚠️</span>' : ''}</b>${a && As.total ? `<span class="mut" title="Présences">${a.present}/${As.total}</span>` : ''}${ICO.next}</button>${o ? fiche(j) : ''}</div>`; }).join('') || '<p class="mut">Aucun résultat.</p>';
   }
   draw();
   $('#rj').oninput = e => { q = e.target.value; draw(); };
@@ -1827,19 +1843,34 @@ async function adminLiens(){
 // Affinités entre joueurs (confidentiel, mode Nico) : pondèrent les modes Équilibré et Compétition
 const AFF = [[1, '👍 Bien ensemble'], [-1, '⚠️ À éviter'], [-2, '⛔ Jamais ensemble']];
 // Alertes de l'écran Affinités : elles préviennent seulement, rien n'est bloqué
-const AF_ECARTE = 3, AF_ECARTE_PART = 0.15;   // joueur mis à l'écart : « Jamais » ou « À éviter » avec ≥ 3 joueurs ou > 15 % des actifs
+const AF_ECARTE = 3, AF_ECARTE_PART = 0.15;   // joueur trop évité : par ≥ 3 joueurs ou > 15 % des actifs
 const AF_TAILLE_EQUIPE = 6;                    // groupe soudé : rouge au-delà d'une équipe complète
 const AF_EQUIPES_TYPE = 6, AF_EQUIPES_MIN = 2; // séance type (jeudi, 3 terrains) : il doit rester ≥ 2 équipes possibles
-function alertesAffinites(L, nbActifs){
-  const A = [], nom = new Map(), neg = new Map(), jamais = new Map(), parent = new Map();
-  const plus1 = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+// L : paires des admins ; S : souhaits des joueurs ({de, pour, poids}, par prénom)
+function alertesAffinites(L, S, nbActifs){
+  const A = [], nom = new Map(), jamais = new Map(), parent = new Map();
+  const plus = (m, k, n) => m.set(k, (m.get(k) || 0) + n), plus1 = (m, k) => plus(m, k, 1);
   for(const x of L){ nom.set(x.id_a, x.a); nom.set(x.id_b, x.b); }
+  const W = S.map(x => ({id_a: (parPrenom(x.de) || {}).id, id_b: (parPrenom(x.pour) || {}).id, poids: x.poids})).filter(x => x.id_a && x.id_b);
+  for(const x of W) for(const id of [x.id_a, x.id_b]) if(!nom.has(id)) nom.set(id, joueurs.find(j => j.id === id).prenom);
   const N = id => esc(nom.get(id));
   const liste = ids => ids.map(N).sort((a, b) => a.localeCompare(b, 'fr')).join(', ');
-  // 1. joueur mis à l'écart
-  for(const x of L) if(x.poids < 0){ plus1(neg, x.id_a); plus1(neg, x.id_b); }
-  for(const [id, n] of neg) if(n >= AF_ECARTE || n > AF_ECARTE_PART * nbActifs)
-    A.push({r: false, t: `<b>${N(id)}</b> est mis(e) à l’écart : « Jamais » ou « À éviter » avec ${n} joueurs.`});
+  // 1. joueur trop évité : affinités négatives des admins et « Préfère éviter » qui le visent (pas ceux qu'il a lui-même déclarés)
+  const eviteurs = new Map(), eviter = (cible, par) => { if(!eviteurs.has(cible)) eviteurs.set(cible, new Set()); eviteurs.get(cible).add(par); };
+  for(const x of L) if(x.poids < 0){ eviter(x.id_a, x.id_b); eviter(x.id_b, x.id_a); }
+  for(const x of W) if(x.poids < 0) eviter(x.id_b, x.id_a);
+  for(const [id, P] of eviteurs) if(P.size >= AF_ECARTE || P.size > AF_ECARTE_PART * nbActifs)
+    A.push({r: P.size >= 2 * AF_ECARTE, ids: [id], t: `<b>${N(id)}</b> est souvent évité(e) : par ${P.size} joueurs (${liste([...P])}).`});
+  // 1 bis. boucles : joueurs qui s'apprécient tous entre eux (trios « Bien ensemble » enchaînés par 2 joueurs communs), avis des joueurs compris
+  const G = new Map(), paire = (a, b) => a < b ? a + '|' + b : b + '|' + a, poids = new Map(), regle = new Set(L.map(x => paire(x.id_a, x.id_b)));
+  for(const x of L) poids.set(paire(x.id_a, x.id_b), x.poids);
+  for(const x of W) if(!regle.has(paire(x.id_a, x.id_b))) plus(poids, paire(x.id_a, x.id_b), x.poids);   // même calcul que le moteur : la paire d'un admin prime, sinon somme des avis
+  for(const [k, v] of poids) if(v > 0){ const [a, b] = k.split('|'); for(const [i, j] of [[a, b], [b, a]]){ if(!G.has(i)) G.set(i, new Set()); G.get(i).add(j); } }
+  let trios = [];
+  for(const [a, V] of G) for(const b of V) if(a < b) for(const c of G.get(b)) if(b < c && V.has(c)) trios.push(new Set([a, b, c]));
+  for(let i = 0; i < trios.length; i++) for(let j = i + 1; j < trios.length; j++)
+    if([...trios[j]].filter(x => trios[i].has(x)).length >= 2){ trios[j].forEach(x => trios[i].add(x)); trios.splice(j, 1); j = i; }
+  for(const B of trios) A.push({r: B.size >= 4, ids: [...B], t: `Boucle de ${B.size} joueurs (${liste([...B])}) : ils s’apprécient entre eux et risquent de toujours jouer ensemble${B.size >= 4 ? ', assez pour remplir une équipe' : ''}.`});
   // 2. groupes soudés : paires « Bien ensemble » enchaînées (composantes connexes)
   const rac = id => { while(parent.get(id) !== id) id = parent.get(id); return id; };
   for(const x of L) if(x.poids === 1){
@@ -1849,18 +1880,19 @@ function alertesAffinites(L, nbActifs){
   const blocs = new Map();
   for(const id of parent.keys()){ const r = rac(id); if(!blocs.has(r)) blocs.set(r, []); blocs.get(r).push(id); }
   for(const B of blocs.values()){
-    if(B.length >= 3) A.push({r: B.length > AF_TAILLE_EQUIPE, t: `Groupe soudé de ${B.length} joueurs (${liste(B)})${B.length > AF_TAILLE_EQUIPE ? ' : plus grand qu’une équipe, il ne peut pas tenir' : ' : ils auront tendance à toujours jouer ensemble'}.`});
+    if(B.length >= 3 && !trios.some(T => B.every(x => T.has(x)))) A.push({r: B.length > AF_TAILLE_EQUIPE, ids: B, t: `Groupe soudé de ${B.length} joueurs (${liste(B)})${B.length > AF_TAILLE_EQUIPE ? ' : plus grand qu’une équipe, il ne peut pas tenir' : ' : ils auront tendance à toujours jouer ensemble'}.`});
     // 3. contradiction : deux joueurs du même bloc en « Jamais ensemble »
     const dans = new Set(B);
     for(const x of L) if(x.poids === -2 && dans.has(x.id_a) && dans.has(x.id_b))
-      A.push({r: true, t: `Contradiction : <b>${N(x.id_a)}</b> et <b>${N(x.id_b)}</b> sont « Jamais ensemble » mais reliés par des « Bien ensemble » (${liste(B)}). Une règle sera forcément ignorée.`});
+      A.push({r: true, ids: [x.id_a, x.id_b], t: `Contradiction : <b>${N(x.id_a)}</b> et <b>${N(x.id_b)}</b> sont « Jamais ensemble » mais reliés par des « Bien ensemble » (${liste(B)}). Une règle sera forcément ignorée.`});
   }
   // 4. trop de contraintes : au pire, chaque « Jamais » bloque une équipe différente
   for(const x of L) if(x.poids === -2){ plus1(jamais, x.id_a); plus1(jamais, x.id_b); }
   for(const [id, n] of jamais) if(AF_EQUIPES_TYPE - n < AF_EQUIPES_MIN)
-    A.push({r: true, t: `Trop de contraintes pour <b>${N(id)}</b> : « Jamais ensemble » avec ${n} joueurs, il peut rester moins de ${AF_EQUIPES_MIN} équipes possibles sur une séance à ${AF_EQUIPES_TYPE} équipes.`});
+    A.push({r: true, ids: [id], t: `Trop de contraintes pour <b>${N(id)}</b> : « Jamais ensemble » avec ${n} joueurs, il peut rester moins de ${AF_EQUIPES_MIN} équipes possibles sur une séance à ${AF_EQUIPES_TYPE} équipes.`});
   return A.sort((a, b) => b.r - a.r);
 }
+const alertesHtml = A => A.length ? `<div class="afal" role="status"><b>⚠️ Affinités : ${A.length} point${A.length > 1 ? 's' : ''} à surveiller</b><ul>${A.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '';
 async function adminAffinites(){
   const ici = etape();
   let L, S;
@@ -1870,9 +1902,9 @@ async function adminAffinites(){
   const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
   const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
   const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
-  const alertes = alertesAffinites(L, joueurs.length);
+  const alertes = alertesAffinites(L, S, joueurs.length);
   $('#app').innerHTML = bar('Affinités')
-    + (alertes.length ? `<div class="afal" role="status"><b>⚠️ ${alertes.length} point${alertes.length > 1 ? 's' : ''} à vérifier</b><ul>${alertes.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '')
+    + alertesHtml(alertes)
     + `<div class="box">
     <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode admin. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
     <p class="gsub">Ajouter ou modifier une paire</p>
