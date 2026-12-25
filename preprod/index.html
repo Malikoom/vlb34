@@ -104,6 +104,14 @@ textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd)
 .reb b{font-size:.85rem}
 .reb.on{background:var(--yel);border-color:var(--yel);color:#173889}
 .actu.edit{outline:2px dashed var(--yel);outline-offset:2px}
+.sdg{margin-top:12px}
+.sdg .q{font-weight:600;margin:0 0 6px}
+.sdc{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:6px;padding:9px 12px;border:1.5px solid var(--bd);border-radius:10px;background:transparent;color:var(--txt);text-align:left;overflow:hidden}
+.sdc i{position:absolute;inset:0 auto 0 0;background:var(--bd);opacity:.6}
+.sdc span,.sdc b{position:relative}.sdc span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sdc.on{border-color:var(--yel);box-shadow:inset 0 0 0 1px var(--yel);font-weight:600}.sdc.on i{background:var(--yel);opacity:.35}
+.sdv{margin:3px 2px 0;font-size:.85rem;line-height:1.4;color:var(--mut)}
+#sdf input{display:block;width:100%;margin-top:8px}
 .thumb{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px;background:var(--bd)}
 #pv img{display:block;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:8px}
 a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-width:100%;overflow-wrap:anywhere}
@@ -1927,6 +1935,16 @@ function reacts(a){
   const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(aff(x.prenom)) + '</b>' : esc(aff(x.prenom))).join(', ')}`).join(' · ');
   return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
 }
+// Sondage d’une actu : un vote par joueur, modifiable ; retaper son choix retire le vote. Résultats et prénoms visibles de tous.
+function sondage(a){
+  if(!a.sondage) return '';
+  const V = a.votes || [], mien = (V.find(x => x.id && x.id === moi) || {}).choix;
+  return `<div class="sdg" role="group" aria-label="Sondage">${a.sondage.question ? `<div class="q">${esc(a.sondage.question)}</div>` : ''}${a.sondage.choix.map((c, i) => {
+    const L = V.filter(x => x.choix === i), pc = V.length ? Math.round(100 * L.length / V.length) : 0;
+    const qui = L.filter(x => x.prenom).map(x => x.id === moi ? `<b>${esc(aff(x.prenom))}</b>` : esc(aff(x.prenom))).join(', ');
+    return `<button class="sdc ${mien === i ? 'on' : ''}" data-vo="${a.id}" data-c="${i}" aria-pressed="${mien === i}"><i style="width:${pc}%"></i><span>${mien === i ? '✓ ' : ''}${esc(c)}</span><b>${L.length}</b></button>${qui ? `<div class="sdv">${qui}</div>` : ''}`; }).join('')}
+    <div class="sdv" style="margin-top:6px">${V.length ? `${V.length} vote${V.length > 1 ? 's' : ''}` : 'Aucun vote pour l’instant'} · les prénoms sont visibles${mien === undefined ? '' : ' · retape ton choix pour l’annuler'}</div></div>`;
+}
 async function pageActus(){
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
   await chargerActus();
@@ -1939,6 +1957,7 @@ async function pageActus(){
   urlApercu = ed ? (ed.url || '') : ''; apercuP = ed ? Promise.resolve() : null;
   const dom = u => { try{ return new URL(u).hostname.replace(/^www\./, '') }catch(e){ return u } };
   const v = k => ed ? esc(ed[k] || '') : '';
+  const aVote = !!(ed && ed.sondage && (ed.votes || []).length);   // choix figés dès le premier vote
   A.innerHTML = (adm ? `<div class="box" id="fa"><b>${ed ? 'Modifier l’actu' : 'Publier une actu'}</b>
       <input id="at" placeholder="Titre (ex. Tournoi mixte de Lunel)" maxlength="120" style="width:100%;margin-top:8px" value="${v('titre')}">
       <input id="au" type="url" inputmode="url" placeholder="Lien https://… (facultatif)" maxlength="500" style="width:100%;margin-top:8px" value="${v('url')}">
@@ -1949,6 +1968,12 @@ async function pageActus(){
       <label class="mut" for="ad" style="display:block;margin-top:8px">Date de l’événement (facultatif)</label>
       <input id="ad" type="date" value="${v('date_evenement')}">
       <textarea id="ax" rows="3" maxlength="4000" placeholder="Texte (facultatif)">${v('texte')}</textarea>
+      <label class="ck"><input type="checkbox" id="sdo" ${ed && ed.sondage ? 'checked' : ''}>Ajouter un sondage</label>
+      <div id="sdf" ${ed && ed.sondage ? '' : 'hidden'}>
+        <input id="sdq" maxlength="200" placeholder="Question (facultatif si le titre suffit)" aria-label="Question du sondage" value="${ed && ed.sondage ? esc(ed.sondage.question) : ''}">
+        ${[0, 1, 2, 3].map(i => `<input data-sdc maxlength="60" placeholder="Choix ${i + 1}${i > 1 ? ' (facultatif)' : ''}" aria-label="Choix ${i + 1}" value="${ed && ed.sondage ? esc(ed.sondage.choix[i] || '') : ''}" ${aVote ? 'disabled' : ''}>`).join('')}
+        ${aVote ? '<p class="mut" style="margin:6px 0 0;font-size:.85rem">Des joueurs ont déjà voté : les choix ne peuvent plus changer. Décocher « Ajouter un sondage » efface le sondage et ses votes.</p>' : ''}
+      </div>
       <label class="ck"><input type="checkbox" id="ap" ${ed && ed.epingle ? 'checked' : ''}>Épingler en haut</label>
       <button class="prim" id="pub">${ed ? 'Enregistrer' : 'Publier'}</button>
       ${ed ? '<button class="lnk" id="ann" style="margin-left:12px">Annuler</button>' : ''}</div>` : '')
@@ -1962,7 +1987,7 @@ async function pageActus(){
         ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
         ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
         ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
-        ${reacts(a)}
+        ${sondage(a)}${reacts(a)}
         ${adm ? `<div class="aa"><button class="lnk" data-mod="${a.id}">Modifier</button>
           <button class="lnk" data-pin="${a.id}" data-v="${a.epingle ? 0 : 1}">${a.epingle ? 'Désépingler' : '📌 Épingler'}</button>
           <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`;
@@ -1976,7 +2001,17 @@ async function pageActus(){
       const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
     }finally{ A.querySelectorAll(`[data-re="${b.dataset.re}"]`).forEach(x => x.disabled = false); }
   }));
+  A.querySelectorAll('[data-vo]').forEach(b => b.onclick = () => run(async () => {
+    if(!moi) throw new Error('Ouvre d’abord ton lien personnel (ou saisis ton code dans l’onglet Agenda).');
+    const tous = A.querySelectorAll(`[data-vo="${b.dataset.vo}"]`);
+    tous.forEach(x => x.disabled = true);
+    try{
+      await rpc('actu_voter', {p_actu: b.dataset.vo, p_joueur: moi, p_choix: b.classList.contains('on') ? null : +b.dataset.c});
+      const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
+    }finally{ tous.forEach(x => x.disabled = false); }
+  }));
   if(adm){
+    $('#sdo').onchange = e => { $('#sdf').hidden = !e.target.checked; };
     majPv();
     $('#au').onchange = apercuLien;
     $('#afb').onclick = () => $('#af').click();
@@ -1985,7 +2020,13 @@ async function pageActus(){
     $('#pub').onclick = () => run(async () => {
       if($('#au').value.trim()) await apercuLien();   // attend l’aperçu s’il est encore en cours
       const titre = $('#at').value.trim(); if(!titre) throw new Error('Il faut un titre.');
-      const p = {p_code: code, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
+      let sd = {};   // {} = pas de sondage
+      if($('#sdo').checked){
+        const choix = [...A.querySelectorAll('[data-sdc]')].map(i => i.value.trim()).filter(Boolean);
+        if(choix.length < 2) throw new Error('Il faut au moins 2 choix pour le sondage.');
+        sd = {question: $('#sdq').value.trim(), choix};
+      } else if(aVote && !confirm('Retirer le sondage et effacer ses votes ?')) return;
+      const p = {p_code: code, p_sondage: sd, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
       if(ed) await rpc('admin_modifier_actu', {...p, p_id: ed.id}); else await rpc('admin_publier_actu', p);
       toast(ed ? 'Actu modifiée' : 'Actu publiée'); enEdition = null; pageActus();
     });
@@ -2015,6 +2056,7 @@ const NOTIF_TYPES = [
   ['actu', 'Nouvelle actu'],
   ['equipes', 'Équipes du jour composées (si tu es présent)'],
   ['seance', 'Séance annulée ou modifiée (si tu es inscrit)'],
+  ['invite_rep', 'Réponse à ta demande d’invité(e)'],
   ['invites', 'Invité(e) à valider (admins)', true]
 ];
 const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
