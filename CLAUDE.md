@@ -18,7 +18,7 @@ Séances : mardi 12h-14h et jeudi 20h-22h, toujours au même lieu. Coach : Nico.
 | Supabase | `qbrbqvaebopuqspidzyn` (VLB34 - Entrainements) | `hnbkwejtrxfraumaktns` (VLB34 - Preprod) |
 
 - `index.html` ne contient plus l'URL ni la clé : il lit `config.js` dans son dossier (`window.VLB_CONFIG`). Hors prod, un bandeau jaune s'affiche et le `localStorage` est préfixé (`preprod:`) pour ne pas mélanger les deux sites (même domaine).
-- **Méthode** : on modifie `preprod/index.html` et on lance le SQL sur la base preprod ; on teste ; après validation de Seb, on lance le même SQL sur la prod PUIS on copie `preprod/index.html` sur `index.html` (`cp preprod/index.html index.html`) et on pousse. Les deux `index.html` doivent rester identiques en dehors d'un chantier en cours.
+- **Méthode** : on modifie `preprod/index.html` et on lance le SQL sur la base preprod ; on teste ; après validation de Seb, on lance le même SQL sur la prod PUIS on copie `preprod/index.html` sur `index.html` (`cp preprod/index.html index.html`) et on pousse. Les deux `index.html` doivent rester identiques en dehors d'un chantier en cours (en ce moment : les avatars v31, voir « Passage du 26/12/2026 »).
 - **Edge Function** : déployer d'abord sur la preprod, puis sur la prod.
 - **Données preprod** : copie des vraies données prod (niveaux compris, code admin identique), faite par SQL, jamais via un fichier du dépôt. Rafraîchir la copie si besoin en la refaisant.
 - `keepalive.yml` pingue les deux bases chaque jour (URL et clé lues dans les deux `config.js`) : un projet gratuit se met en pause après 7 jours sans activité.
@@ -48,6 +48,8 @@ Quand une migration remplace une fonction RPC, pousser `index.html` seulement ap
 Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des profils (niveaux réels) n'est JAMAIS dans le dépôt, les affinités réelles non plus.
 
 ## Lancement en prod (liens personnels, espace perso, matchs, appli, notifications)
+**Passage du 26/12/2026** : v32, v33 et v34 lancées sur la prod (une seule migration), puis site : sondages, notif de réponse aux invités, admin à onglets, horaires modifiables, « aime » réciproque. **Restent en preprod seulement : les avatars manga et les formes de visage (v31)**, à la demande de Seb. `index.html` = `preprod/index.html` moins ces avatars (commits `390f359` à `86b6bfc`) : tant que la v31 n'est pas en prod, ne pas faire `cp preprod/index.html index.html` ; reporter sur `index.html` le diff du chantier (`git diff <avant> <après> -- preprod/index.html | patch index.html`), et vérifier que l'écart entre les deux fichiers se limite aux avatars.
+
 **Fait le 23/12/2026** : v15 (sans la partie `actu_interet`, absente de la prod), v16 (sans `basculer_genre_test`), v17, v18, v20, v21, v23 à v26, v30, puis v29 ; niveaux 1-5, matchs et dispos copiés de la preprod par SQL ; Edge Functions `equipes`, `actus_image`, `classement`, `notifs` déployées, `reglages.notifs_url` renseigné ; PWA racine (`manifest.webmanifest`, `sw.js`, `icons/`). Les deux `index.html` sont de nouveau identiques. Procédure d'origine, pour mémoire :
 Dans l'ordre, chaque étape seulement après le feu vert de Seb :
 1. Migrations sur la prod : v15, v16, v17, v18, v20, v21, v23, v24, v25, v26, v30 (jamais v19, v27, v28 ni les réglages de test) ; données des Sheets et niveaux 1-5 par SQL (hors dépôt).

@@ -104,6 +104,14 @@ textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd)
 .reb b{font-size:.85rem}
 .reb.on{background:var(--yel);border-color:var(--yel);color:#173889}
 .actu.edit{outline:2px dashed var(--yel);outline-offset:2px}
+.sdg{margin-top:12px}
+.sdg .q{font-weight:600;margin:0 0 6px}
+.sdc{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:6px;padding:9px 12px;border:1.5px solid var(--bd);border-radius:10px;background:transparent;color:var(--txt);text-align:left;overflow:hidden}
+.sdc i{position:absolute;inset:0 auto 0 0;background:var(--bd);opacity:.6}
+.sdc span,.sdc b{position:relative}.sdc span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sdc.on{border-color:var(--yel);box-shadow:inset 0 0 0 1px var(--yel);font-weight:600}.sdc.on i{background:var(--yel);opacity:.35}
+.sdv{margin:3px 2px 0;font-size:.85rem;line-height:1.4;color:var(--mut)}
+#sdf input{display:block;width:100%;margin-top:8px}
 .thumb{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:10px;background:var(--bd)}
 #pv img{display:block;width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:8px}
 a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-width:100%;overflow-wrap:anywhere}
@@ -327,6 +335,88 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .jck label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--bd);border-radius:999px;padding:5px 10px;font-weight:600;font-size:.9rem}
 .jck label:has(input:checked){border-color:var(--yel);background:rgba(237,196,6,.18)}
 .jck input{width:16px;height:16px;margin:0}
+/* Admin : en-tête jaune et rubriques à la place de l'en-tête et des onglets joueur (body.adm) */
+.admh,.atabs{display:none}
+.adm header,.adm .tabs{display:none}
+.adm::before{background:var(--yel)}
+.adm .envban{background:#14203d;color:var(--yel)}
+.adm .incb{background:rgba(255,255,255,.16)}
+.adm .admh{display:flex;align-items:center;gap:10px;background:var(--yel);color:#14203d;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
+.adm .envban~.admh{padding-top:12px}
+.admh div{flex:1;min-width:0}
+.admh b{display:block;font:700 1.55rem/1 var(--fd)}
+.admh small{font-size:.88rem}
+.admh button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#173889;color:#fff;font-weight:600}
+.adm .atabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;background:var(--yel);border-bottom:4px solid #173889;padding:0 6px}
+.atabs button{flex:1 1 auto;min-height:46px;border:0;border-radius:10px 10px 0 0;background:none;color:#14203d;padding:0 4px;font:700 clamp(1rem,4.7vw,1.15rem)/1 var(--fd)}
+.atabs button.on{background:#173889;color:#fff}
+.atabs i{display:inline-block;min-width:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#b93434;color:#fff;font:700 .8rem/20px var(--f)}
+.adm :focus-visible{outline-color:#6f8fe8}
+.at{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.at h2{flex:1;margin:0}
+.at .prim{min-height:44px;padding:0 13px}
+.hero{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;background:#173889;color:#fff;text-align:left;margin-bottom:12px}
+.hero>span{display:block;padding:14px 14px 12px}
+.hero .hd{display:block;font:700 1.7rem/1.1 var(--fd);color:var(--yel);margin:2px 0 8px}
+.hero .hn{display:flex;flex-wrap:wrap;gap:2px 16px}
+.hero .hn b{font:700 2rem/1 var(--fd)}
+.hero .hb{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;background:rgba(255,255,255,.12)}
+.hero .bd{background:#fff;border-color:#fff;color:#14203d}.hero .bd.inv{background:var(--yel);border-color:var(--yel)}
+button.srow{display:grid;grid-template-columns:56px 1fr 18px;align-items:center;gap:12px;width:100%;text-align:left;color:var(--txt);padding:10px;margin-bottom:10px;background:var(--card);border:1px solid var(--bd);border-radius:14px}
+.badges .bd.inv,.hb .bd.inv{margin-top:0}
+.rl small{display:block;font-weight:400}
+.srow .cnt{margin:2px 0 0}.srow .badges{margin-top:6px}.srow .msg{margin-left:6px}
+.srow.off{opacity:.6}
+.sh{background:var(--card);border-bottom:1px solid var(--bd);margin:-14px -14px 14px;padding:8px 14px 10px}
+@media(min-width:669px){.sh{border:1px solid var(--bd);border-top:0;border-radius:0 0 14px 14px}}
+.sh .l{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.rtb{flex:none;width:44px;height:44px;margin-left:-10px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0}
+.rtb svg{width:24px;height:24px}
+.sh .l>div{flex:1;min-width:0}
+.sh b.d{display:block;font:700 1.4rem/1.1 var(--fd)}
+.stabs{display:flex;gap:6px}
+.stabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--bg);color:var(--txt);font-weight:600}
+.stabs button.on{background:#173889;color:#fff}
+.fil{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 10px;padding:2px 14px}.fil::-webkit-scrollbar{display:none}
+.fil button{flex:none;min-height:40px;padding:0 12px;border:1.5px solid var(--bd);border-radius:999px;background:var(--card);color:var(--txt);font-weight:600;font-size:.92rem}
+.fil button.on{background:#173889;border-color:#173889;color:#fff}
+.sai{display:flex;gap:8px;margin-bottom:10px}.sai input{flex:1;min-width:0}.sai .prim{min-height:44px;white-space:nowrap;padding:0 12px}
+.sai[hidden]{display:none}
+.rep{padding:2px 12px}
+.rl{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--bd)}.rl:last-child{border-bottom:0}
+.rl>b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere;line-height:1.2}
+.rl button{flex:none;min-width:44px;height:44px;padding:0 8px;border:1.5px solid var(--bd);border-radius:9px;background:transparent;color:var(--mut);font-weight:700;font-size:.92rem}
+.rl button.present.on{background:#1a7f46;border-color:#1a7f46;color:#fff}
+.rl button.pas_sur.on{background:var(--yel);border-color:var(--yel);color:#14203d}
+.rl button.absent.on{background:#b93434;border-color:#b93434;color:#fff}
+.rl button.match.on{background:#173889;border-color:var(--yel);color:var(--yel)}
+.rl .ct{display:none}
+@media(max-width:374px){.rl .lg{display:none}.rl .ct{display:inline}}
+.box.att{border:2px solid var(--yel)}
+.duo{display:flex;gap:8px;margin-top:8px}.duo button{flex:1;min-height:44px}
+.duo .oui{background:#1a7f46}
+.itm{padding:10px 0;border-bottom:1px solid var(--bd)}.itm:last-child{border-bottom:0;padding-bottom:0}.itm:first-of-type{padding-top:0}
+.sw{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd);font-weight:600;cursor:pointer}
+.sw span{flex:1}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:48px;height:28px;margin:0;padding:0;border:0;border-radius:999px;background:#8792ad;position:relative;cursor:pointer}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .12s}
+.sw input:checked{background:#1a7f46}.sw input:checked::after{left:23px}
+.pubb{position:sticky;bottom:0;z-index:4;margin:14px -14px -40px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd)}
+.pubb button{width:100%;min-height:50px;border:0;border-radius:10px;background:var(--yel);color:#14203d;font-weight:700}
+.pubb button[disabled]{background:var(--bd);color:var(--txt)}
+.adm #toast{bottom:calc(90px + env(safe-area-inset-bottom,0px));width:max-content}
+button.jl{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:4px 0;border:0;background:none;color:var(--txt);text-align:left}
+.jl b{flex:1;min-width:0;font-weight:600}.jl svg:last-child{flex:none;color:var(--mut)}.jl[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+.jf{border-bottom:1px solid var(--bd)}.jf:last-child{border-bottom:0}
+.jd{padding:0 0 12px;font-size:.95rem}.jd .grp{margin:8px 0 10px}.gt{display:block;padding:7px 12px 0;color:var(--mut);font-size:.82rem;font-weight:600}.gt+ul{padding-top:3px}
+.apl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}.apl .sech{margin:0}
+.apl button{flex:none;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--ink);padding:0}.apl button[disabled]{opacity:.4}
+.fld input{width:100%}.jd p{margin:0 0 4px}.jd .acts{margin-top:8px}
+button.rg{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:6px 0;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--txt);text-align:left}
+.rg:last-child{border-bottom:0}.rg span{flex:1}.rg b{display:block;font-weight:600}.rg small{color:var(--mut);font-size:.88rem}
+.box.nu{padding-top:4px;padding-bottom:4px}
+.adm{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}.adm main{flex:1;width:100%}
+.adm main:has(.pubb){display:flex;flex-direction:column}.adm main:has(.pubb)>*{flex:none}.adm main .pubb{margin-top:auto}
 .mf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mf .full{grid-column:1/-1}.mf input,.mf select{width:100%}
 </style>
 </head>
@@ -341,6 +431,8 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
   <button role="tab" data-t="entr" class="on" aria-selected="true">Agenda</button>
   <button role="tab" data-t="actus" aria-selected="false">Actus</button>
 </nav>
+<div class="admh"><div><b>Administration</b><small>Volley Loisir Beaulieu</small></div><button id="admq"></button></div>
+<nav class="atabs" role="tablist" aria-label="Rubriques admin"></nav>
 <main id="app"><p class="mut">Chargement…</p></main>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
@@ -389,9 +481,12 @@ const ICO = {
   users: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
   link: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
   chart: svg('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'),
+  raz: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),   // tout remettre à placer
   pen: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>')
 };
-function majLock(){ const b = $('#lock'); b.hidden = !estAdmin; b.innerHTML = modeNico ? ICO.unlock : ICO.lock; b.setAttribute('aria-label', modeNico ? 'Quitter le mode admin' : 'Entrer en mode admin'); }
+function majLock(){ const b = $('#lock'); b.hidden = !estAdmin; b.innerHTML = ICO.lock; b.setAttribute('aria-label', 'Entrer en mode admin');
+  document.body.classList.toggle('adm', modeNico);   // en-tête jaune et rubriques admin
+  document.querySelector('meta[name=theme-color]').content = modeNico ? '#edc406' : '#173889'; }
 
 let joueurs = [], moi = null, seances = [], code = null, modeNico = false, estAdmin = false;   // code : plus utilisé (v18, droits portés par le profil)
 
@@ -1097,55 +1192,85 @@ async function basculerNico(){
   if(modeNico) return aller(avantAdmin);
   await majAdmin(); if(!estAdmin) return toast('Mode admin réservé aux administrateurs.');
   avantAdmin = ongletActif();
-  modeNico = true; majLock();
-  // Depuis Actus, le cadenas ouvre la gestion des actus ; de partout ailleurs, l'accueil admin
-  if(avantAdmin === 'actus') pageActus(); else { marquerTab('admin'); adminListe(); }
+  modeNico = true; majLock(); marquerTab('admin');
+  allerAdmin(avantAdmin === 'actus' ? 'actus' : 'seances');   // depuis Actus, le cadenas ouvre la gestion des actus
+  majNiveauxAttente();
+}
+// Rubriques de l'admin : elles remplacent les onglets du site ; « Quitter » ramène à l'onglet de départ
+let rubrique = 'seances', nbInv = 0, nbNiv = 0, etapeN = 0;
+const RUB = [['seances', 'Séances', () => nbInv, 'invité(s) à valider'], ['actus', 'Actus', () => 0, ''], ['joueurs', 'Joueurs', () => nbNiv, 'niveau(x) à valider'], ['reglages', 'Réglages', () => 0, '']];
+// Chaque écran admin prend un numéro : une réponse arrivée après un changement d'écran est ignorée
+function etape(){ const n = ++etapeN; return () => modeNico && n === etapeN; }
+function dessinerRub(){
+  const nav = $('.atabs');
+  nav.innerHTML = RUB.map(([k, l, n, lab]) => `<button role="tab" data-r="${k}" class="${k === rubrique ? 'on' : ''}" aria-selected="${k === rubrique}">${l}${n() ? `<i title="${n()} ${lab}">${n()}</i>` : ''}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => allerAdmin(b.dataset.r));
+}
+function allerAdmin(k){
+  rubrique = k; passees = false; dessinerRub();
+  ({seances: adminListe, actus: pageActus, joueurs: adminJoueurs, reglages: adminReglages})[k]();
   window.scrollTo(0, 0);
 }
-const bar = (t, racine) => racine ? `<h2>${t}</h2>` : `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
+async function majNiveauxAttente(){
+  try{ nbNiv = (await rpc('admin_niveaux_declares', {p_code: code})).length; }catch(e){ return; }
+  if(modeNico) dessinerRub();
+}
+$('#admq').innerHTML = ICO.unlock + 'Quitter'; $('#admq').onclick = () => aller(avantAdmin);
+const bar = t => `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
+let passees = false, creerOuvert = false;   // liste des séances : à venir ou passées, formulaire de création ouvert ou non
 async function adminListe(){
+  const ici = etape();
   let l, cm;
   try{ [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
-  if(!modeNico) return;   // sorti de l'admin pendant le chargement
+  if(!ici()) return;   // sorti de l'écran pendant le chargement
   const j0 = ajd();
   const futur = l.filter(s => s.date >= j0), passe = l.filter(s => s.date < j0).reverse();
-  const carteA = s => {
-    const n = s.nb || {present:0, pas_sur:0, absent:0, match:0}, jour = s.date === j0, bd = [];
-    if(s.nb_attente) bd.push(`<span class="bd inv">${ICO.userplus}${s.nb_attente} invité${s.nb_attente > 1 ? 's' : ''} à valider</span>`);
+  nbInv = futur.reduce((n, s) => n + (s.annulee ? 0 : s.nb_attente || 0), 0); dessinerRub();
+  const cpt = s => { const n = s.nb || {present:0, pas_sur:0, absent:0, match:0};
+    return pl(n.present + (s.nb_invites || 0),'présent','présents') + pl(n.pas_sur,'pas sûr','pas sûrs') + pl(n.absent,'absent','absents') + (n.match ? pl(n.match,'match','matchs') : ''); };
+  const badges = (s, h) => { const bd = [];
+    if(s.nb_attente) bd.push(`<span class="bd inv">${s.nb_attente} invité${s.nb_attente > 1 ? 's' : ''} à valider</span>`);
     if(s.annulee) bd.push('<span class="bd">Annulée</span>');
-    if(s.apero) bd.push('<span class="bd">🍻 Apéro</span>');
+    if(cm[s.id]) bd.push('<span class="bd">Équipes publiées</span>'); else if(h) bd.push('<span class="bd">Équipes à faire</span>');
     if(s.equipes_match.length) bd.push(`<span class="bd">Match : ${s.equipes_match.join(', ')}</span>`);
-    if(cm[s.id]) bd.push('<span class="bd">Équipes faites</span>');
-    return `<article class="card ${s.annulee ? 'off' : ''} ${jour ? 'today' : ''} ${s.nb_attente ? 'alerte' : ''}">${bloc(s.date)}<div>
-      <div class="hrs">${hh(s.debut)}–${hh(s.fin)}${jour ? '<span class="tag">Aujourd’hui</span>' : ''}${s.note ? `<span class="msg">${esc(s.note)}</span>` : ''}</div>
-      <div class="cnt">${pl(n.present,'présent','présents')}${pl(n.pas_sur,'pas sûr','pas sûrs')}${pl(n.absent,'absent','absents')}${pl(n.match,'match','matchs')}</div>
-      ${bd.length ? `<div class="badges">${bd.join('')}</div>` : ''}
-      <div class="acts"><button class="prim sec ic" data-d="${s.id}">${ICO.next}Détails</button>${s.date >= j0 && !s.annulee ? `<button class="prim ic" data-e="${s.id}">${ICO.users}Équipes</button>` : ''}</div></div></article>`;
-  };
-  $('#app').innerHTML = bar('Mode admin', true)
-    + '<h3 class="sech">À venir</h3>' + (futur.length ? futur.map(carteA).join('') : '<div class="box mut">Aucune séance à venir.</div>')
-    + (passe.length ? `<details class="past"><summary>Séances passées (${passe.length})</summary>${passe.map(carteA).join('')}</details>` : '')
-    + `<h3 class="sech">Outils</h3>
-    <div class="box"><b>Créer les séances</b>
-      <p class="mut">Mardis 12h–14h et jeudis 20h–22h entre deux dates. Apéro, matchs et message se règlent ensuite séance par séance.</p>
-      <div class="dates"><input type="date" id="du" value="${j0}"><input type="date" id="au"></div>
-      <button class="prim" id="gen">Créer les séances</button></div>
-    <div class="acts"><button class="prim sec ic" id="st">${ICO.chart}Voir l’assiduité</button><button class="prim sec ic" id="af">${ICO.users}Affinités</button><button class="prim sec ic" id="lp">${ICO.link}Liens personnels</button><button class="prim sec ic" id="nv">${ICO.chart}Niveaux déclarés</button><button class="prim sec ic" id="ga">${ICO.pen}Gérer les actus</button></div>`;
-  $('#st').onclick = adminStats;
-  $('#nv').onclick = adminNiveaux;
-  $('#ga').onclick = () => { avantAdmin = 'actus'; marquerTab('actus'); pageActus(); window.scrollTo(0, 0); };
-  $('#lp').onclick = adminLiens;
-  $('#af').onclick = adminAffinites;
-  $('#gen').onclick = () => run(async () => {
+    if(s.apero) bd.push('<span class="bd">Apéro</span>');
+    return bd.join(''); };
+  const ligne = s => { const b = badges(s);
+    return `<button class="srow ${s.annulee ? 'off' : ''}" data-d="${s.id}">${bloc(s.date)}<span><span class="hrs">${hh(s.debut)} à ${hh(s.fin)}</span>${s.note ? `<span class="msg">${esc(s.note)}</span>` : ''}
+      <span class="cnt">${cpt(s)}</span>${b ? `<span class="badges">${b}</span>` : ''}</span>${ICO.next}</button>`; };
+  const p = futur.find(s => !s.annulee);   // prochaine séance, mise en avant
+  const hero = p ? `<button class="hero" data-d="${p.id}"><span>${p.date === j0 ? 'Séance d’aujourd’hui' : 'Prochaine séance'}<span class="hd">${fmt(p.date)}, ${hh(p.debut)}</span><span class="hn">${cpt(p)}</span></span><span class="hb">${badges(p, true)}</span></button>` : '';
+  const L = passees ? passe : futur.filter(s => s !== p);
+  $('#app').innerHTML = `<div class="at"><h2>${passees ? 'Passées' : 'À venir'}</h2><button class="prim sec" id="vp">${passees ? 'À venir' : 'Passées'}</button>${passees ? '' : `<button class="prim" id="cr" aria-expanded="${creerOuvert}">+ Créer</button>`}</div>
+    ${passees ? '' : `<div class="box" id="crf" ${creerOuvert ? '' : 'hidden'}><b>Créer les séances</b>
+      <p class="mut">Mardis 12h à 14h et jeudis 20h à 22h entre deux dates. Horaires, apéro et message se règlent ensuite séance par séance.</p>
+      <div class="dates"><input type="date" id="du" aria-label="Du" value="${j0}"><input type="date" id="au" aria-label="Au"></div>
+      <button class="prim" id="gen">Créer les séances</button></div>${hero}`}
+    ${L.map(ligne).join('') || (passees || !p ? `<div class="box mut">Aucune séance ${passees ? 'passée depuis 3 semaines' : 'à venir'}.</div>` : '')}`;
+  $('#vp').onclick = () => { passees = !passees; adminListe(); window.scrollTo(0, 0); };
+  if($('#cr')) $('#cr').onclick = () => { creerOuvert = !creerOuvert; $('#crf').hidden = !creerOuvert; $('#cr').setAttribute('aria-expanded', creerOuvert); };
+  if($('#gen')) $('#gen').onclick = () => run(async () => {
     const du = $('#du').value, au = $('#au').value;
     if(!du || !au) throw new Error('Choisis deux dates.');
     const n = await rpc('admin_creer_seances', {p_code: code, p_du: du, p_au: au});
-    toast(`${n} séance(s) créée(s)`); adminListe();
+    creerOuvert = false; toast(`${n} séance(s) créée(s)`); adminListe();
   });
-  $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => adminDetail(l.find(s => s.id === b.dataset.d)));
-  $('#app').querySelectorAll('[data-e]').forEach(b => b.onclick = () => adminEquipes(l.find(s => s.id === b.dataset.e)));
+  $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { adminSeance(l.find(s => s.id === b.dataset.d), 'pres'); window.scrollTo(0, 0); });
 }
+// Une séance = un seul écran, trois parties : Inscrits, Équipes (séance à venir, non annulée), Infos
+const nbPresents = d => d.joueurs.filter(j => j.statut === 'present').length + d.invites.filter(i => i.statut === 'accepte').length;
+const PARTIES = s => [['pres', 'Inscrits'], ...(s.date >= ajd() && !s.annulee ? [['eq', 'Équipes']] : []), ['inf', 'Infos']];
+function seanceTete(s, partie, d){
+  const n = nbPresents(d);
+  return `<div class="sh"><div class="l"><button class="rtb" id="ret" aria-label="Retour aux séances">${ICO.back}</button><div><b class="d">${fmt(s.date)}</b><span class="mut">${hh(s.debut)} à ${hh(s.fin)}${s.annulee ? ', annulée' : ''}</span></div><span class="pill" id="npr">${n} présent${n > 1 ? 's' : ''}</span></div>
+    <div class="stabs" role="tablist" aria-label="Parties de la séance">${PARTIES(s).map(([k, l]) => `<button role="tab" data-pa="${k}" class="${k === partie ? 'on' : ''}" aria-selected="${k === partie}">${l}</button>`).join('')}</div></div>`;
+}
+function lierTete(s){
+  $('#ret').onclick = () => { adminListe(); window.scrollTo(0, 0); };
+  $('#app').querySelectorAll('[data-pa]').forEach(b => b.onclick = () => { adminSeance(s, b.dataset.pa); window.scrollTo(0, 0); });
+}
+const adminSeance = (s, partie) => partie === 'eq' ? adminEquipes(s) : partie === 'inf' ? adminInfos(s) : adminPresents(s);
 // Nombre de terrains qui donne les meilleures tailles d'équipes (4, puis 3, 5, 6) :
 // même calcul que choisirTerrains() dans supabase/functions/equipes/moteur.ts, à garder identiques.
 function choisirTerrains(n, max, min = 1){
@@ -1163,11 +1288,13 @@ function choisirTerrains(n, max, min = 1){
 }
 let nbRemplir = 12;   // dernier nombre choisi dans « Remplir la séance » (outil de test, preprod seulement, v27)
 // repris : réglages gardés après « Remplir la séance » ; tout le monde repart alors « à placer »
+const brouillonsEq = new Map();   // équipes pas encore publiées, gardées si on change d'écran (id de séance -> brouillon)
 async function adminEquipes(s, repris = null){
+  const ici = etape();
   let d, cm, rp;
   try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
-  if(!modeNico) return;
+  if(!ici()) return;
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
   // Cmax : terrains disponibles (choix de Nico ; mardi 1 ; jeudi 3, ou 2 s'il y a match).
   // C : terrains affichés ; la génération choisit combien en utiliser (équipes de 4, sinon 3, 5 puis 6).
@@ -1181,8 +1308,22 @@ async function adminEquipes(s, repris = null){
   d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
   const aff = lst.map(x => compo && !repris ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
   let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [];
+  const br = repris ? null : brouillonsEq.get(s.id);
+  if(br){   // reprend le brouillon ; un joueur qui n'est plus disponible repart « à placer »
+    C = br.C; Cmax = br.Cmax; mode = br.mode; inclSurs = br.inclSurs; garder = br.garder; avert = br.avert;
+    lst.forEach((x, i) => { const v = br.aff[x.n]; aff[i] = v && (x.k === v.k || x.k === 'present') ? v.t : -1; });
+  }
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
+  let publie = compo && !repris ? JSON.stringify([compo.terrains, Array.from({length: 2 * compo.terrains}, (_, t) => (compo.equipes[t] || []).slice().sort())]) : null;   // dernière version vue des joueurs
+  const signature = () => JSON.stringify([C, calc().map(L => L.slice().sort())]);
+  function majPub(){   // barre du bas, et brouillon gardé en mémoire tant qu'il n'est pas publié
+    const b = $('#sv'), qq = lst.some((x, i) => placé(i)), change = publie !== signature();
+    b.disabled = !qq || !change; b.textContent = !qq ? 'Aucune équipe à publier' : !change ? 'Équipes publiées' : publie ? 'Publier les changements' : 'Publier les équipes';
+    $('#cl').hidden = !publie;
+    if(change && (qq || publie)) brouillonsEq.set(s.id, {C, Cmax, mode, inclSurs, garder, avert, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]))});
+    else brouillonsEq.delete(s.id);
+  }
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
   // Un seul passeur surligné par équipe : rôle le plus haut (2 puis 1), égalité départagée par
   // cleTirage(id séance:prénom), le même calcul que passeurs_du_jour() côté serveur (migration v12).
@@ -1205,7 +1346,7 @@ async function adminEquipes(s, repris = null){
     if(Object.keys(rp).length) h += '<p class="leg mut"><i aria-hidden="true"></i>Passeur<i aria-hidden="true" style="background:#ffd3b0;margin-left:10px"></i>Passeur de même niveau, non tiré au sort</p>';
     const libres = lst.map((x, i) => i).filter(i => !placé(i));
     const hauts = libres.filter(i => lst[i].k === 'present' || lst[i].k === 'pas_sur'), bas = libres.filter(i => !hauts.includes(i));
-    h += `<h3 class="sech">À placer</h3><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
+    h += `<div class="apl"><h3 class="sech">À placer</h3><button id="vid" aria-label="Tout remettre à placer" title="Tout remettre à placer" ${libres.length === lst.length ? 'disabled' : ''}>${ICO.raz}</button></div><div class="zone pool" data-t="-1"><div class="zc row">${hauts.map(i => chip(i)).join('') || '<span class="mut">Tout le monde est placé.</span>'}</div></div>`;
     if(bas.length) h += `<details class="autres"><summary>Autres joueurs (${bas.length})</summary><div class="zone pool" data-t="-1"><div class="zc row">${bas.map(i => chip(i)).join('')}</div></div></details>`;
     return h;
   }
@@ -1216,6 +1357,7 @@ async function adminEquipes(s, repris = null){
     $('#inf').hidden = !avert.length; $('#infn').textContent = avert.length;
     $('#pop').innerHTML = avert.map(a => `<p>${esc(a)}</p>`).join(''); if(!avert.length) $('#pop').hidden = true;
     $('#plateau').innerHTML = plateau();
+    majPub();
     if(ENV === 'preprod') majScores();
   }
   // Score des équipes (outil de test, preprod seulement, v28) : le serveur ne renvoie que la somme des niveaux par équipe.
@@ -1254,10 +1396,11 @@ async function adminEquipes(s, repris = null){
     const b = $('#rnd'); b.disabled = true;
     try{
       const r = await edge({action: 'brouillon', code, seance: s.id, mode, terrains: Cmax, fixes, inclurePasSur: inclSurs});
+      if(!b.isConnected) return;   // écran quitté entre-temps
       if(r.terrains) C = r.terrains;   // le moteur choisit le nombre de terrains
       lst.forEach((x, i) => { if(!(x.n in fixes)){ const t = r.equipes.findIndex(L => L.includes(x.n)); aff[i] = t; } });
       avert = r.avertissements || []; selI = -1; majPlat(); $('#pop').hidden = !avert.length;
-      toast('Proposition générée : à toi d’ajuster puis d’enregistrer');
+      toast('Proposition générée : ajuste, puis publie');
     } finally { b.disabled = false; }
   }
   const zoneSous = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.zone:not(.st)'); };
@@ -1265,33 +1408,27 @@ async function adminEquipes(s, repris = null){
   const finDrag = () => { if(drag && drag.ghost) drag.ghost.remove(); surligner(null); drag = null; };
   function rendre(){
     aff.forEach((v, i) => { if(v >= 2 * C) aff[i] = -1; });
-    $('#app').innerHTML = bar(`Équipes · ${fmt(s.date)}`) + `
-      ${ENV === 'preprod' ? `<div class="box"><h3 class="bt">Remplir la séance</h3>
-        <p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
-        <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div></div>` : ''}
+    $('#app').innerHTML = seanceTete(s, 'eq', d) + `
+      ${ENV === 'preprod' ? `<div style="margin-bottom:12px">${acc('rm', 'Remplir la séance', 'test', `<p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
+        <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div>`, false)}</div>` : ''}
       <div class="box">
-        <h3 class="bt">Générer une proposition</h3>
         <div class="cfg">
           <label class="fld">Terrains (max)<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === Cmax ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="fld">Mode<select id="md">${[['equilibre','Équilibré'], ['competition','Compétition'], ['aleatoire','Aléatoire']].map(([k, l]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         </div>
         <label class="ck" style="margin-top:12px"><input type="checkbox" id="ps" ${inclSurs ? 'checked' : ''}>Inclure les pas sûr(e)</label>
         <label class="ck"><input type="checkbox" id="kp" ${garder ? 'checked' : ''}>Garder les joueurs déjà placés</label>
-        <div class="acts"><button class="prim ic grow" id="rnd">${ICO.dice}Générer</button>
+        <div class="acts"><button class="prim ic grow" style="justify-content:center;min-height:44px" id="rnd">${ICO.dice}Générer les équipes</button>
           <button class="prim sec" id="inf" hidden aria-label="Messages du générateur">⚠ <span id="infn"></span></button></div>
         <div class="pop" id="pop" hidden></div>
-        <p class="mut sm">Générer choisit le nombre de terrains (au plus le nombre choisi) pour faire des équipes de 4 en priorité, sinon de 3, puis 5, puis 6. Coche « Garder les joueurs déjà placés » pour ne répartir que ceux « à placer ».</p>
+        <p class="mut sm">Équipes de 4 en priorité, sinon 3, 5 puis 6, sans dépasser le nombre de terrains choisi.</p>
       </div>
       <div class="stat" id="hint"></div>
-      <h3 class="sech" style="margin-top:4px">Terrains</h3>
       <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
       <div id="plateau"></div>
-      <div class="box" style="margin-top:14px">
-        <h3 class="bt">Publication</h3>
-        <div class="acts" style="margin-top:0"><button class="prim ic grow" id="sv">Enregistrer</button><button class="prim sec" id="vid">Tout remettre à placer</button><button class="prim sec" id="cl">Effacer</button></div>
-        <p class="mut sm">Une fois enregistrées, les équipes sont visibles par les joueurs sur la séance.</p>
-      </div>`;
-    $('#ret').onclick = adminListe;
+      <div class="acts"><button class="prim sec" id="cl" hidden>Effacer les équipes publiées</button></div>
+      <div class="pubb"><button id="sv"></button></div>`;
+    lierTete(s); lierAcc($('#app'));
     if($('#b4')) $('#b4').onclick = () => run(async () => {
       const b = $('#b4'); nbRemplir = +$('#rnb').value; b.disabled = true;
       try{ await rpc('admin_remplir_seance', {p_code: code, p_seance: s.id, p_nb: nbRemplir}); } finally { b.disabled = false; }
@@ -1299,8 +1436,10 @@ async function adminEquipes(s, repris = null){
       toast(`Séance remplie : ${nbRemplir} joueur${nbRemplir > 1 ? 's' : ''} au hasard`); await adminEquipes(s, {Cmax, mode, inclSurs});
     });
     $('#nt').onchange = e => { C = Cmax = +e.target.value; rendre(); };
-    $('#sv').onclick = () => run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); toast('Équipes enregistrées'); adminListe(); });
-    $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ?')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); adminListe(); }); };
+    $('#sv').onclick = () => run(async () => { const sig = signature(), b = $('#sv'); b.disabled = true;
+      try{ await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); publie = sig; toast('Équipes publiées : les joueurs les voient sur la séance'); }
+      finally{ if(b.isConnected) majPub(); else if(publie === sig) brouillonsEq.delete(s.id); } });
+    $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ? Les joueurs ne les verront plus.')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); brouillonsEq.delete(s.id); toast('Équipes effacées'); await adminEquipes(s); }); };
     $('#ps').onchange = e => { inclSurs = e.target.checked; };
     $('#md').onchange = e => { mode = e.target.value; };
     $('#inf').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
@@ -1308,7 +1447,6 @@ async function adminEquipes(s, repris = null){
     $('#rnd').onclick = () => {
       if(mode === 'aleatoire'){ avert = []; if(!garder) aff.fill(-1); aleatoire(); } else run(generer);
     };
-    $('#vid').onclick = () => { aff.fill(-1); selI = -1; majPlat(); };
     const pl = $('#plateau');
     pl.onpointerdown = e => {
       const c = e.target.closest('.chip'); if(!c) return;
@@ -1333,7 +1471,8 @@ async function adminEquipes(s, repris = null){
       majPlat();
     };
     pl.onpointercancel = () => { if(drag){ drag.el.classList.remove('dragging'); finDrag(); } };
-    pl.onclick = e => {   // touche sur une moitié de terrain alors qu'un joueur est sélectionné
+    pl.onclick = e => {
+      if(e.target.closest('#vid')){ aff.fill(-1); selI = -1; majPlat(); return; }   // touche sur une moitié de terrain alors qu'un joueur est sélectionné
       if(e.target.closest('.chip') || selI < 0) return;
       const z = e.target.closest('.zone'); if(!z) return;
       aff[selI] = +z.dataset.t; selI = -1; majPlat();
@@ -1342,73 +1481,177 @@ async function adminEquipes(s, repris = null){
   }
   rendre();
 }
-function gererBloc(s, d){
-  const parts = d.joueurs.filter(j => j.statut).map(j => ({prenom: j.prenom, statut: j.statut}))
-    .concat(d.invites.filter(i => i.statut === 'accepte').map(i => ({prenom: i.prenom + ' (invité)', statut: 'present'})));
-  const pres = d.joueurs.filter(j => j.statut === 'present' || j.statut === 'pas_sur');
-  const autres = d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'match');
-  const LIB2 = {pas_sur: 'pas sûr(e)', absent: 'absent(e)'};
-  const sel = (id, L, lab) => L.length ? `<select id="${id}">${L.map(j => `<option value="${j.id}">${esc(j.prenom)}${lab(j)}</option>`).join('')}</select>` : `<select id="${id}" disabled><option>Personne</option></select>`;
-  const nb = d.joueurs.filter(j => j.statut === 'present').length + parts.filter(p => p.prenom.endsWith('(invité)')).length;
-  return acc('g:' + s.id, 'Gérer les présents', `${nb} présent${nb > 1 ? 's' : ''}`, `
-    ${groupesDe(parts)}
-    <p class="gsub">Annuler une présence</p>
-    <div class="sel">${sel('s1', pres, j => j.statut === 'pas_sur' ? ' (pas sûr(e))' : '')}<button class="prim sec" id="b1" ${pres.length ? '' : 'disabled'}>Annuler</button></div>
-    <p class="gsub">Rendre présent(e)</p>
-    <div class="sel">${sel('s2', autres, j => ` (${LIB2[j.statut] || 'pas répondu'})`)}<button class="prim" id="b2" ${autres.length ? '' : 'disabled'}>Présent</button></div>
-    <p class="gsub">Ajouter un(e) invité(e)</p>
-    <div class="sel"><input id="ninv" maxlength="40" placeholder="Prénom de l’invité(e)" style="flex:1;min-width:0"><button class="prim" id="b3">Ajouter</button></div>`, false);
-}
-async function adminDetail(s){
+// Inscrits : invités à valider, filtres avec les nombres, puis une ligne par joueur ou invité (retoucher la réponse l'enlève)
+const FILTRES = [['tous', 'Tous'], ['present', 'Présents'], ['pas_sur', 'Pas sûrs'], ['match', 'Match'], ['absent', 'Absents'], ['', 'Sans réponse']];
+async function adminPresents(s, garde = null){
+  const ici = etape();
   let d;
   try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
   catch(e){ toast(e.message); return; }
-  if(!modeNico) return;
-  const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
-  $('#app').innerHTML = bar(`${fmt(s.date)} · ${hh(s.debut)}`) + `
-    <div class="box"><input id="note" placeholder="Message (facultatif)" aria-label="Message (facultatif)" value="${esc(s.note || '')}" style="width:100%">
-      <label class="ck"><input type="checkbox" id="apero" ${s.apero ? 'checked' : ''}>Apéro après la séance</label>
-      ${EQ.map(e => `<label class="ck"><input type="checkbox" data-eq="${e}" ${s.equipes_match.includes(e) ? 'checked' : ''}>Match ${e} ce jour-là</label>`).join('')}
-      <div class="dates"><button class="prim" id="sav">Enregistrer</button>
-      <button class="prim sec" id="ann">${s.annulee ? 'Rétablir la séance' : 'Annuler la séance'}</button>
-      ${s.date >= ajd() && !s.annulee ? `<button class="prim sec ic" id="eqp">${ICO.users}Équipes</button>` : ''}</div></div>
-    ${d.invites.length ? `<div class="box"><b>Invités</b>${d.invites.map(i => `<div class="row"><b>${esc(i.prenom)} <small class="mut">via ${esc(i.demandeur)}</small></b>
-      <select data-i="${i.id}" aria-label="Décision pour ${esc(i.prenom)}">${opt('attente','En attente',i.statut)}${opt('accepte','Accepté',i.statut)}${opt('refuse','Refusé',i.statut)}</select></div>`).join('')}</div>` : ''}
-    ${gererBloc(s, d)}`;
-  const A = $('#app');
-  const sauver = annulee => run(async () => {
-    await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: $('#note').value,
-      p_apero: $('#apero').checked, p_equipes: [...A.querySelectorAll('[data-eq]')].filter(c => c.checked).map(c => c.dataset.eq)});
-    adminListe();
-  });
-  $('#ret').onclick = adminListe;
-  $('#sav').onclick = () => sauver(s.annulee);
-  $('#ann').onclick = () => sauver(!s.annulee);
-  if($('#eqp')) $('#eqp').onclick = () => adminEquipes(s);
-  A.querySelectorAll('select[data-i]').forEach(e => e.onchange = () => run(async () => {
-    await rpc('admin_decider_invite', {p_code: code, p_invite: e.dataset.i, p_statut: e.value}); toast('Enregistré');
-  }));
-  A.querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
-  const garder = () => {   // conserve les modifications non enregistrées du haut de l'écran
-    s.note = $('#note').value; s.apero = $('#apero').checked;
-    s.equipes_match = [...A.querySelectorAll('[data-eq]')].filter(c => c.checked).map(c => c.dataset.eq);
+  if(!ici()) return;
+  let filtre = garde ? garde.filtre : 'present', q = garde ? garde.q : '', vus = null;
+  const St = [['present', 'Présent', '✓'], ['pas_sur', 'Pas sûr(e)', '?'], ['absent', 'Absent(e)', '✕']];
+  if(s.equipes_match.length || d.joueurs.some(j => j.statut === 'match')) St.push(['match', 'Match', 'M']);
+  const att = d.invites.filter(i => i.statut === 'attente').length;
+  $('#app').innerHTML = seanceTete(s, 'pres', d) + `
+    ${att ? `<div class="box att">${d.invites.filter(i => i.statut === 'attente').map(i => `<div class="itm"><b>${esc(i.prenom)}</b> <span class="mut">invité(e) par ${esc(i.demandeur)}</span>
+      <div class="duo"><button class="prim oui" data-i="${i.id}" data-v="accepte">Accepter</button><button class="prim sec" data-i="${i.id}" data-v="refuse">Refuser</button></div></div>`).join('')}</div>` : ''}
+    <div class="sai"><input id="rj" type="search" placeholder="Chercher un joueur" autocomplete="off" aria-label="Chercher un joueur" value="${esc(q)}"><button class="prim sec" id="pi" aria-expanded="false">+ Invité(e)</button></div>
+    <div class="sai" id="fi" hidden><input id="ninv" maxlength="40" placeholder="Prénom de l’invité(e)" aria-label="Prénom de l’invité(e)"><button class="prim" id="b3">Ajouter</button></div>
+    <div class="fil" id="fil" role="group" aria-label="Filtrer"></div>
+    <div class="box rep" id="rep"></div>`;
+  // invités acceptés parmi les présents ; refusés seulement dans « Tous »
+  const lignes = [...d.joueurs, ...d.invites.filter(i => i.statut !== 'attente').map(i => ({id: i.id, prenom: i.prenom, statut: i.statut === 'accepte' ? 'present' : 'refuse', par: i.demandeur}))]
+    .sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
+  const de = k => lignes.filter(j => k === 'tous' || (j.statut || '') === k);
+  const choisirVus = () => { vus = new Set(de(filtre).filter(j => { const x = q.trim().toLowerCase(), p = (joueurs.find(y => y.id === j.id) || {}).pseudo || ''; return (j.prenom + ' ' + p).toLowerCase().includes(x); }).map(j => j.id)); };   // figé jusqu'au prochain filtre : une ligne ne disparaît pas sous le doigt
+  function draw(){
+    const n = nbPresents(d); $('#npr').textContent = `${n} présent${n > 1 ? 's' : ''}`;
+    $('#fil').innerHTML = FILTRES.filter(([k]) => k !== 'match' || St.length > 3).map(([k, l]) => `<button data-f="${k}" class="${k === filtre ? 'on' : ''}" aria-pressed="${k === filtre}">${l} ${de(k).length}</button>`).join('');
+    const L = lignes.filter(j => vus.has(j.id));
+    $('#rep').innerHTML = L.map(j => j.par ? `<div class="rl"><b>${esc(j.prenom)} <small class="mut">invité(e) par ${esc(j.par)}${j.statut === 'present' ? '' : ', refusé(e)'}</small></b>${j.statut === 'present' ? `<button data-i="${j.id}" data-v="refuse">Refuser</button>` : `<button data-i="${j.id}" data-v="accepte">Accepter</button>`}</div>` : `<div class="rl"><b>${esc(j.prenom)}</b>${St.map(([k, l, c]) => `<button class="${k} ${j.statut === k ? 'on' : ''}" data-j="${j.id}" data-k="${k}" aria-pressed="${j.statut === k}" aria-label="${esc(j.prenom)} : ${l}" title="${l}">${k === 'present' ? '<span class="lg">Présent</span><span class="ct">✓</span>' : c}</button>`).join('')}</div>`).join('') || '<p class="mut">Personne ici.</p>';
+  }
+  choisirVus(); draw(); lierTete(s);
+  $('#rj').oninput = e => { q = e.target.value; if(q.trim()) filtre = 'tous'; choisirVus(); draw(); };   // la recherche porte sur tout le monde
+  $('#fil').onclick = e => { const b = e.target.closest('[data-f]'); if(!b) return; const x = $('#fil').scrollLeft; filtre = b.dataset.f; choisirVus(); draw(); $('#fil').scrollLeft = x; };
+  $('#rep').onclick = e => {
+    const b = e.target.closest('[data-k]'); if(!b) return;
+    const j = d.joueurs.find(x => x.id === b.dataset.j), avant = j.statut, st = avant === b.dataset.k ? '' : b.dataset.k;
+    if(j.envoi) return;   // réponse précédente encore en route
+    j.envoi = true; j.statut = st || null; const x = $('#fil').scrollLeft; draw(); $('#fil').scrollLeft = x;
+    run(async () => {
+      try{ await rpc('admin_set_reponse', {p_code: code, p_seance: s.id, p_joueur: j.id, p_statut: st}); }
+      catch(err){ j.statut = avant; if(ici()) draw(); throw err; }
+      finally{ j.envoi = false; }
+    });
   };
-  const changer = (fn, msg) => run(async () => { garder(); etat.set('g:' + s.id, true); await fn(); toast(msg); await adminDetail(s); });
-  const statut = (id, st) => rpc('admin_set_reponse', {p_code: code, p_seance: s.id, p_joueur: id, p_statut: st});
-  $('#b1').onclick = () => changer(() => statut($('#s1').value, ''), 'Présence annulée');
-  $('#b2').onclick = () => changer(() => statut($('#s2').value, 'present'), 'Marqué(e) présent(e)');
-  $('#b3').onclick = () => {
-    const p = $('#ninv').value.trim(); if(!p) return toast('Entre le prénom de l’invité(e).');
+  const relire = () => adminPresents(s, {filtre, q});
+  $('#app').querySelectorAll('.box.att, #rep').forEach(z => z.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if(b) run(async () => {
+    const inv = d.invites.find(i => i.id === b.dataset.i); b.disabled = true;
+    try{ await rpc('admin_decider_invite', {p_code: code, p_invite: b.dataset.i, p_statut: b.dataset.v}); } finally{ b.disabled = false; }
+    if(inv.statut === 'attente' && s.date >= ajd() && !s.annulee){ nbInv = Math.max(0, nbInv - 1); dessinerRub(); }
+    toast(b.dataset.v === 'accepte' ? 'Invité(e) accepté(e)' : 'Invité(e) refusé(e)'); if(ici()) await relire();
+  }); }));
+  $('#pi').onclick = () => { const f = $('#fi'); f.hidden = !f.hidden; $('#pi').setAttribute('aria-expanded', !f.hidden); if(!f.hidden) $('#ninv').focus(); };
+  $('#b3').onclick = () => run(async () => {
+    const p = $('#ninv').value.trim(); if(!p) throw new Error('Entre le prénom de l’invité(e).');
     const nico = joueurs.find(j => j.prenom === 'Nico');   // Nico est le demandeur de l'invité
-    if(!nico) return toast('Joueur « Nico » introuvable.');
-    changer(() => rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_demandeur: nico.id, p_prenom: p}), 'Invité(e) ajouté(e)');
+    if(!nico) throw new Error('Joueur « Nico » introuvable.');
+    await rpc('admin_ajouter_invite', {p_code: code, p_seance: s.id, p_demandeur: nico.id, p_prenom: p}); toast('Invité(e) ajouté(e) aux présents'); filtre = 'present'; q = ''; if(ici()) await relire();
+  });
+}
+// Infos : message, horaires, apéro, annulation (les matchs viennent du calendrier, v33) ; s.brInfos garde la saisie si on passe à une autre partie avant d'enregistrer
+async function adminInfos(s){
+  const ici = etape();
+  let d;
+  try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
+  catch(e){ toast(e.message); return; }
+  if(!ici()) return;
+  const v = s.brInfos || {note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5)};
+  const sw = (id, l, on) => `<label class="sw"><span>${l}</span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
+  $('#app').innerHTML = seanceTete(s, 'inf', d) + `
+    <div class="box"><label for="note"><b>Message aux joueurs</b></label><input id="note" placeholder="Facultatif" value="${esc(v.note)}" style="width:100%;margin:6px 0 8px">
+      <div class="cfg"><label class="fld">Début<input type="time" id="hd" value="${v.debut}" required></label><label class="fld">Fin<input type="time" id="hf" value="${v.fin}" required></label></div>
+      ${sw('apero', 'Apéro après la séance', v.apero)}
+      ${s.equipes_match.length ? `<p class="mut sm">Match ce jour-là d’après le calendrier : ${s.equipes_match.join(', ')}. Le bouton « Match » clignote pour ces joueurs.</p>` : ''}</div>
+    <button class="prim sec" id="ann" style="width:100%;min-height:48px;${s.annulee ? '' : 'color:var(--ko)'}">${s.annulee ? 'Rétablir la séance' : 'Annuler la séance'}</button>
+    <div class="pubb"><button id="sav"></button></div>`;
+  const A = $('#app'), lire = () => ({note: $('#note').value, apero: $('#apero').checked, debut: $('#hd').value, fin: $('#hf').value});
+  const cle = x => JSON.stringify([x.note.trim(), !!x.apero, x.debut, x.fin]);
+  const maj = () => { const x = lire(), ch = cle(x) !== cle({note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5)});
+    s.brInfos = ch ? x : null; $('#sav').disabled = !ch; $('#sav').textContent = ch ? 'Enregistrer' : 'Tout est enregistré'; };
+  const sauver = annulee => run(async () => {
+    const x = lire();
+    if(!x.debut || !x.fin) throw new Error('Indique l’heure de début et de fin.');
+    if(x.fin <= x.debut) throw new Error('L’heure de fin doit être après l’heure de début.');
+    await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: x.note, p_apero: x.apero, p_debut: x.debut, p_fin: x.fin});
+    toast(annulee !== s.annulee ? (annulee ? 'Séance annulée' : 'Séance rétablie') : 'Enregistré');
+    Object.assign(s, {annulee, note: x.note.trim(), apero: x.apero, debut: x.debut, fin: x.fin, brInfos: null}); if(ici()) await adminInfos(s);
+  });
+  maj(); lierTete(s);
+  A.querySelectorAll('.box input').forEach(i => i.oninput = maj);
+  $('#sav').onclick = () => sauver(s.annulee);
+  $('#ann').onclick = () => { if(s.annulee || confirm('Annuler cette séance ? Les joueurs la verront annulée.')) sauver(!s.annulee); };
+}
+
+// ---------- Rubrique Joueurs : niveaux à valider, affinités, assiduité, une fiche par joueur ----------
+async function adminJoueurs(garde = null){
+  const ici = etape();
+  let N, As, L, Af, S;
+  try{ [N, As, L, Af, S] = await Promise.all([rpc('admin_niveaux_declares', {p_code: code}), rpc('admin_assiduite', {p_code: code}), rpc('admin_liens', {p_code: code}),
+    rpc('admin_affinites', {p_code: code}), rpc('admin_souhaits', {p_code: code}).catch(() => [])]); }
+  catch(e){ toast(e.message); return; }
+  if(!ici()) return;
+  nbNiv = N.length; dessinerRub();
+  const lib = v => v ? `${v}, ${NIVEAUX[v - 1][1]}` : 'aucun';
+  let ouvert = garde && garde.ouvert || null, q = garde && garde.q || '';
+  $('#app').innerHTML = `<div class="at"><h2>Joueurs</h2></div>
+    ${N.length ? `<div class="box att"><b>Niveau${N.length > 1 ? 'x' : ''} à valider</b>
+      <p class="mut sm" style="margin:2px 0 8px">« Garder » laisse le niveau actuel. Dans les deux cas, le joueur verra le niveau retenu.</p>
+      ${N.map(x => `<div class="itm"><b>${esc(x.prenom)}</b> <span class="mut">déclare ${lib(x.declare)} (actuel : ${lib(x.actuel)})</span>
+        <div class="duo"><button class="prim" data-nv="${x.id}" data-ok="1">Valider</button><button class="prim sec" data-nv="${x.id}" data-ok="0">Garder</button></div></div>`).join('')}</div>` : ''}
+    <div class="duo" style="margin:0 0 12px"><button class="prim sec" id="af">Affinités</button><button class="prim sec" id="st">Assiduité</button></div>
+    <div id="aal"></div>
+    <div class="sai"><input id="rj" type="search" placeholder="Chercher un joueur" autocomplete="off" aria-label="Chercher un joueur" value="${esc(q)}"></div>
+    <div class="box nu" id="lj"></div>`;
+  const alertes = alertesAffinites(Af, S, joueurs.length);
+  $('#aal').innerHTML = alertesHtml(alertes);
+  $('#af').onclick = () => { adminAffinites(); window.scrollTo(0, 0); };
+  $('#st').onclick = () => { adminStats(); window.scrollTo(0, 0); };
+  $('#app').querySelectorAll('[data-nv]').forEach(b => b.onclick = () => run(async () => {
+    await rpc('admin_decider_niveau', {p_code: code, p_joueur: b.dataset.nv, p_valider: b.dataset.ok === '1'});
+    toast(b.dataset.ok === '1' ? 'Niveau mis à jour' : 'Niveau actuel conservé'); if(ici()) await adminJoueurs({ouvert, q});
+  }));
+  const pres = new Map(As.joueurs.map(x => [x.prenom, x]));
+  // une ligne par type d'affinité, comme « Qui vient ? » : icône et nombre à gauche, noms à droite
+  const lg = (cl, ico, titre, L) => L.length ? `<div class="gr ${cl}"><div class="gi" aria-hidden="true"><b>${ico}</b><small>${L.length}</small></div><div><small class="gt">${titre}</small><ul>${L.map(n => { const x = parPrenom(n); return `<li>${x ? avatarSvg(x.avatar, 26, n[0].toUpperCase()) : ''}${esc(n)}</li>`; }).join('')}</ul></div></div>` : '';
+  const fiche = j => {
+    const a = pres.get(j.prenom), l = L.find(x => x.id === j.id);
+    const paires = Af.filter(x => x.id_a === j.id || x.id_b === j.id).map(x => [x.poids, x.id_a === j.id ? x.b : x.a]);
+    const vers = p => S.filter(x => x.de === j.prenom && x.poids === p).map(x => x.pour), recus = p => S.filter(x => x.pour === j.prenom && x.poids === p).map(x => x.de);
+    const de = p => paires.filter(x => x[0] === p).map(x => x[1]);
+    const aff = lg('ok', '👍', 'Bien ensemble (admins)', de(1)) + lg('ps', '⚠️', 'À éviter (admins)', de(-1)) + lg('ko', '⛔', 'Jamais ensemble (admins)', de(-2))
+      + lg('ok', '💚', 'S’apprécient tous les deux', vers(1).filter(n => recus(1).includes(n)))
+      + lg('no', '👍', 'Aime jouer avec (pas réciproque, sans effet)', vers(1).filter(n => !recus(1).includes(n))) + lg('no', '👍', 'Apprécié(e) par (pas réciproque, sans effet)', recus(1).filter(n => !vers(1).includes(n)))
+      + lg('ko', '🙅', 'Préfère éviter', vers(-1)) + lg('ko', '🚫', 'Évité(e) par', recus(-1));
+    const al = alertes.filter(a => a.ids.includes(j.id));
+    return `<div class="jd">${j.pseudo ? `<p>Pseudo : ${esc(j.pseudo)}</p>` : ''}
+      ${a && As.total ? `<p>Présences : ${a.present} sur ${As.total} (${a.absent} absence${a.absent > 1 ? 's' : ''}, ${a.sans_reponse} sans réponse)</p>` : ''}
+      ${al.length ? `<div class="afal"><ul style="margin:0">${al.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : ''}
+      ${aff ? `<div class="grp">${aff}</div>` : '<p class="mut">Aucune affinité renseignée.</p>'}
+      ${l ? `<p class="mut">Lien personnel : ${l.appareils ? `ouvert sur ${l.appareils} appareil${l.appareils > 1 ? 's' : ''}` : 'pas encore ouvert'}</p><div class="acts"><button class="prim sec" data-m="${j.id}">Copier son message</button><button class="prim sec" data-l="${j.id}">Copier son lien</button></div>` : ''}</div>`;
+  };
+  function draw(){
+    const x = q.trim().toLowerCase();
+    $('#lj').innerHTML = joueurs.filter(j => (j.prenom + ' ' + (j.pseudo || '')).toLowerCase().includes(x)).map(j => { const a = pres.get(j.prenom), o = ouvert === j.id;
+      return `<div class="jf"><button class="jl" data-o="${j.id}" aria-expanded="${o}">${avatarSvg(j.avatar, 34, j.prenom[0].toUpperCase())}<b>${esc(j.prenom)}${alertes.some(a => a.ids.includes(j.id)) ? ' <span title="Affinités à surveiller">⚠️</span>' : ''}</b>${a && As.total ? `<span class="mut" title="Présences">${a.present}/${As.total}</span>` : ''}${ICO.next}</button>${o ? fiche(j) : ''}</div>`; }).join('') || '<p class="mut">Aucun résultat.</p>';
+  }
+  draw();
+  $('#rj').oninput = e => { q = e.target.value; draw(); };
+  $('#lj').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.o){ ouvert = ouvert === b.dataset.o ? null : b.dataset.o; draw(); return; }
+    const l = L.find(x => x.id === (b.dataset.m || b.dataset.l));
+    run(async () => { await copier(b.dataset.m ? msgPerso(l) : lienPerso(l.token)); toast(b.dataset.m ? `Message de ${l.prenom} copié` : `Lien de ${l.prenom} copié`); });
   };
 }
+// ---------- Rubrique Réglages ----------
+function adminReglages(){
+  etape();
+  const li = (id, t, x) => `<button class="rg" id="${id}"><span><b>${t}</b><small>${x}</small></span>${ICO.next}</button>`;
+  $('#app').innerHTML = `<div class="at"><h2>Réglages</h2></div>
+    <div class="box nu">${li('lp', 'Liens personnels', 'Copier, envoyer ou renouveler un lien')}${li('cs', 'Créer les séances', 'Mardis et jeudis entre deux dates')}</div>
+    ${$('#incb') ? `<h3 class="sech">Outils de test (preprod)</h3><div class="box nu">${li('inc', 'Incarner un joueur', 'Voir le site à sa place')}</div>` : ''}`;
+  $('#lp').onclick = () => { adminLiens(); window.scrollTo(0, 0); };
+  $('#cs').onclick = () => { creerOuvert = true; allerAdmin('seances'); };
+  if($('#inc')) $('#inc').onclick = pageIncarner;
+}
 async function adminStats(){
+  const ici = etape();
   let d;
   try{ d = await rpc('admin_assiduite', {p_code: code}); }
   catch(e){ toast(e.message); return; }
-  if(!modeNico) return;
+  if(!ici()) return;
   const COL = [['prenom', 'Joueur'], ['present', '✓', 'ok'], ['pas_sur', '?', 'ps'], ['absent', '✕', 'ko'], ['sans_reponse', '—', 'no']];   // « Match » compte comme présent (v13)
   const pst = ([k, c, cl]) => cl ? `<span class="pst ${cl}" aria-hidden="true">${c}</span>` : c;   // pastille de couleur, comme « Qui vient ? »
   const LEG = {present: 'Présent (match compris)', pas_sur: 'Pas sûr(e)', absent: 'Absent', sans_reponse: 'Pas répondu'};
@@ -1420,7 +1663,7 @@ async function adminStats(){
       <p class="mut sm" style="margin:0 0 8px">${COL.slice(1).map(x => `${pst(x)} ${LEG[x[0]]}`).join(' · ')}</p>
       <table class="stt"><tr>${COL.map(x => { const k = x[0]; return `<th${tri === k ? ` aria-sort="${sens < 0 ? 'descending' : 'ascending'}"` : ''}><button class="srt ${tri === k ? 'on' : ''}" data-s="${k}" aria-label="Trier par ${k === 'prenom' ? 'joueur' : LEG[k]}">${pst(x)}<span class="fl" aria-hidden="true">${tri === k ? (sens < 0 ? '▼' : '▲') : ''}</span></button></th>`; }).join('')}</tr>
       ${L.map(j => `<tr><td>${esc(j.prenom)}</td>${COL.slice(1).map(([k]) => `<td>${j[k]}</td>`).join('')}</tr>`).join('')}</table></div>`;
-    $('#ret').onclick = adminListe;
+    $('#ret').onclick = () => { adminJoueurs(); window.scrollTo(0, 0); };
     $('#app').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
       const k = b.dataset.s; if(tri === k) sens = -sens; else { tri = k; sens = k === 'prenom' ? 1 : -1; }
       afficher();
@@ -1440,16 +1683,17 @@ async function copier(t){
   if(!ok) throw new Error('Copie impossible sur ce navigateur');
 }
 async function adminLiens(){
+  const ici = etape();
   let L;
   try{ L = await rpc('admin_liens', {p_code: code}); }
   catch(e){ toast(e.message); return; }
-  if(!modeNico) return;
+  if(!ici()) return;
   const q0 = $('#ql') ? $('#ql').value : '';
   $('#app').innerHTML = bar('Liens personnels') + `<div class="box">
     <p class="mut" style="margin-top:0">Envoie à chaque joueur <b>son</b> message en privé (WhatsApp), jamais dans le groupe. « Renouveler » invalide l’ancien lien et déconnecte ses appareils : à faire si un lien a circulé.</p>
     <input id="ql" type="search" placeholder="Rechercher un joueur" autocomplete="off" style="width:100%" value="${esc(q0)}">
     <div id="ll"></div></div>`;
-  $('#ret').onclick = adminListe;
+  $('#ret').onclick = () => { adminReglages(); window.scrollTo(0, 0); };
   const draw = () => {
     const q = $('#ql').value.trim().toLowerCase();
     $('#ll').innerHTML = L.filter(j => j.prenom.toLowerCase().includes(q)).map(j => `<div class="lk"><b>${esc(j.prenom)}</b>
@@ -1473,19 +1717,36 @@ async function adminLiens(){
 // Affinités entre joueurs (confidentiel, mode Nico) : pondèrent les modes Équilibré et Compétition
 const AFF = [[1, '👍 Bien ensemble'], [-1, '⚠️ À éviter'], [-2, '⛔ Jamais ensemble']];
 // Alertes de l'écran Affinités : elles préviennent seulement, rien n'est bloqué
-const AF_ECARTE = 3, AF_ECARTE_PART = 0.15;   // joueur mis à l'écart : « Jamais » ou « À éviter » avec ≥ 3 joueurs ou > 15 % des actifs
+const AF_ECARTE = 3, AF_ECARTE_PART = 0.15;   // joueur trop évité : par ≥ 3 joueurs ou > 15 % des actifs
 const AF_TAILLE_EQUIPE = 6;                    // groupe soudé : rouge au-delà d'une équipe complète
 const AF_EQUIPES_TYPE = 6, AF_EQUIPES_MIN = 2; // séance type (jeudi, 3 terrains) : il doit rester ≥ 2 équipes possibles
-function alertesAffinites(L, nbActifs){
-  const A = [], nom = new Map(), neg = new Map(), jamais = new Map(), parent = new Map();
-  const plus1 = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+// L : paires des admins ; S : souhaits des joueurs ({de, pour, poids}, par prénom)
+function alertesAffinites(L, S, nbActifs){
+  const A = [], nom = new Map(), jamais = new Map(), parent = new Map();
+  const plus = (m, k, n) => m.set(k, (m.get(k) || 0) + n), plus1 = (m, k) => plus(m, k, 1);
   for(const x of L){ nom.set(x.id_a, x.a); nom.set(x.id_b, x.b); }
+  const W = S.map(x => ({id_a: (parPrenom(x.de) || {}).id, id_b: (parPrenom(x.pour) || {}).id, poids: x.poids})).filter(x => x.id_a && x.id_b);
+  for(const x of W) for(const id of [x.id_a, x.id_b]) if(!nom.has(id)) nom.set(id, joueurs.find(j => j.id === id).prenom);
   const N = id => esc(nom.get(id));
   const liste = ids => ids.map(N).sort((a, b) => a.localeCompare(b, 'fr')).join(', ');
-  // 1. joueur mis à l'écart
-  for(const x of L) if(x.poids < 0){ plus1(neg, x.id_a); plus1(neg, x.id_b); }
-  for(const [id, n] of neg) if(n >= AF_ECARTE || n > AF_ECARTE_PART * nbActifs)
-    A.push({r: false, t: `<b>${N(id)}</b> est mis(e) à l’écart : « Jamais » ou « À éviter » avec ${n} joueurs.`});
+  // 1. joueur trop évité : affinités négatives des admins et « Préfère éviter » qui le visent (pas ceux qu'il a lui-même déclarés)
+  const eviteurs = new Map(), eviter = (cible, par) => { if(!eviteurs.has(cible)) eviteurs.set(cible, new Set()); eviteurs.get(cible).add(par); };
+  for(const x of L) if(x.poids < 0){ eviter(x.id_a, x.id_b); eviter(x.id_b, x.id_a); }
+  for(const x of W) if(x.poids < 0) eviter(x.id_b, x.id_a);
+  for(const [id, P] of eviteurs) if(P.size >= AF_ECARTE || P.size > AF_ECARTE_PART * nbActifs)
+    A.push({r: P.size >= 2 * AF_ECARTE, ids: [id], t: `<b>${N(id)}</b> est souvent évité(e) : par ${P.size} joueurs (${liste([...P])}).`});
+  // 1 bis. boucles : joueurs qui s'apprécient tous entre eux (trios « Bien ensemble » enchaînés par 2 joueurs communs), avis des joueurs compris
+  const G = new Map(), paire = (a, b) => a < b ? a + '|' + b : b + '|' + a, poids = new Map(), regle = new Set(L.map(x => paire(x.id_a, x.id_b)));
+  for(const x of L) poids.set(paire(x.id_a, x.id_b), x.poids);
+  // même calcul que le moteur (affinites_moteur) : la paire d'un admin prime, sinon « aime » ne compte que s'il est réciproque
+  const aime = new Set(W.filter(x => x.poids > 0).map(x => x.id_a + '|' + x.id_b));
+  for(const x of W) if(x.poids > 0 && aime.has(x.id_b + '|' + x.id_a) && !regle.has(paire(x.id_a, x.id_b))) poids.set(paire(x.id_a, x.id_b), 1);
+  for(const [k, v] of poids) if(v > 0){ const [a, b] = k.split('|'); for(const [i, j] of [[a, b], [b, a]]){ if(!G.has(i)) G.set(i, new Set()); G.get(i).add(j); } }
+  let trios = [];
+  for(const [a, V] of G) for(const b of V) if(a < b) for(const c of G.get(b)) if(b < c && V.has(c)) trios.push(new Set([a, b, c]));
+  for(let i = 0; i < trios.length; i++) for(let j = i + 1; j < trios.length; j++)
+    if([...trios[j]].filter(x => trios[i].has(x)).length >= 2){ trios[j].forEach(x => trios[i].add(x)); trios.splice(j, 1); j = i; }
+  for(const B of trios) A.push({r: B.size >= 4, ids: [...B], t: `Boucle de ${B.size} joueurs (${liste([...B])}) : ils s’apprécient entre eux et risquent de toujours jouer ensemble${B.size >= 4 ? ', assez pour remplir une équipe' : ''}.`});
   // 2. groupes soudés : paires « Bien ensemble » enchaînées (composantes connexes)
   const rac = id => { while(parent.get(id) !== id) id = parent.get(id); return id; };
   for(const x of L) if(x.poids === 1){
@@ -1495,29 +1756,31 @@ function alertesAffinites(L, nbActifs){
   const blocs = new Map();
   for(const id of parent.keys()){ const r = rac(id); if(!blocs.has(r)) blocs.set(r, []); blocs.get(r).push(id); }
   for(const B of blocs.values()){
-    if(B.length >= 3) A.push({r: B.length > AF_TAILLE_EQUIPE, t: `Groupe soudé de ${B.length} joueurs (${liste(B)})${B.length > AF_TAILLE_EQUIPE ? ' : plus grand qu’une équipe, il ne peut pas tenir' : ' : ils auront tendance à toujours jouer ensemble'}.`});
+    if(B.length >= 3 && !trios.some(T => B.every(x => T.has(x)))) A.push({r: B.length > AF_TAILLE_EQUIPE, ids: B, t: `Groupe soudé de ${B.length} joueurs (${liste(B)})${B.length > AF_TAILLE_EQUIPE ? ' : plus grand qu’une équipe, il ne peut pas tenir' : ' : ils auront tendance à toujours jouer ensemble'}.`});
     // 3. contradiction : deux joueurs du même bloc en « Jamais ensemble »
     const dans = new Set(B);
     for(const x of L) if(x.poids === -2 && dans.has(x.id_a) && dans.has(x.id_b))
-      A.push({r: true, t: `Contradiction : <b>${N(x.id_a)}</b> et <b>${N(x.id_b)}</b> sont « Jamais ensemble » mais reliés par des « Bien ensemble » (${liste(B)}). Une règle sera forcément ignorée.`});
+      A.push({r: true, ids: [x.id_a, x.id_b], t: `Contradiction : <b>${N(x.id_a)}</b> et <b>${N(x.id_b)}</b> sont « Jamais ensemble » mais reliés par des « Bien ensemble » (${liste(B)}). Une règle sera forcément ignorée.`});
   }
   // 4. trop de contraintes : au pire, chaque « Jamais » bloque une équipe différente
   for(const x of L) if(x.poids === -2){ plus1(jamais, x.id_a); plus1(jamais, x.id_b); }
   for(const [id, n] of jamais) if(AF_EQUIPES_TYPE - n < AF_EQUIPES_MIN)
-    A.push({r: true, t: `Trop de contraintes pour <b>${N(id)}</b> : « Jamais ensemble » avec ${n} joueurs, il peut rester moins de ${AF_EQUIPES_MIN} équipes possibles sur une séance à ${AF_EQUIPES_TYPE} équipes.`});
+    A.push({r: true, ids: [id], t: `Trop de contraintes pour <b>${N(id)}</b> : « Jamais ensemble » avec ${n} joueurs, il peut rester moins de ${AF_EQUIPES_MIN} équipes possibles sur une séance à ${AF_EQUIPES_TYPE} équipes.`});
   return A.sort((a, b) => b.r - a.r);
 }
+const alertesHtml = A => A.length ? `<div class="afal" role="status"><b>⚠️ Affinités : ${A.length} point${A.length > 1 ? 's' : ''} à surveiller</b><ul>${A.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '';
 async function adminAffinites(){
+  const ici = etape();
   let L, S;
   try{ [L, S] = await Promise.all([rpc('admin_affinites', {p_code: code}), rpc('admin_souhaits', {p_code: code}).catch(() => [])]); }
   catch(e){ toast(e.message); return; }
-  if(!modeNico) return;
+  if(!ici()) return;
   const tri = joueurs.slice().sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'));
   const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
   const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
-  const alertes = alertesAffinites(L, joueurs.length);
+  const alertes = alertesAffinites(L, S, joueurs.length);
   $('#app').innerHTML = bar('Affinités')
-    + (alertes.length ? `<div class="afal" role="status"><b>⚠️ ${alertes.length} point${alertes.length > 1 ? 's' : ''} à vérifier</b><ul>${alertes.map(a => `<li class="${a.r ? 'r' : 'o'}">${a.t}</li>`).join('')}</ul></div>` : '')
+    + alertesHtml(alertes)
     + `<div class="box">
     <p class="mut" style="margin-top:0">Confidentiel, visible seulement en mode admin. Les règles (passeurs, débutants, niveaux, genres) restent prioritaires : les affinités départagent des compositions proches, et « Jamais ensemble » est respecté si c’est possible. Le mode Aléatoire les ignore.</p>
     <p class="gsub">Ajouter ou modifier une paire</p>
@@ -1530,11 +1793,11 @@ async function adminAffinites(){
         `<table class="stt">${G.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}</td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>`, false) : '';
     }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}
     <p class="gsub">Souhaits des joueurs (${S.length})</p>
-    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. Ils comptent comme « Bien ensemble » / « À éviter » (les deux avis d’une paire s’additionnent), sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
+    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. « Aime jouer avec » compte comme « Bien ensemble » seulement s’il est réciproque ; « Préfère éviter » compte comme « À éviter » même à sens unique. Sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
     ${S.length ? [1, -1].map(p => { const G = S.filter(x => x.poids === p);
       return G.length ? acc('sh:' + p, p === 1 ? '👍 Aime jouer avec' : '🙅 Préfère éviter', `${G.length}`,
-        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} → ${esc(x.pour)}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait pour l’instant.</p>'}</div>`;
-  $('#ret').onclick = adminListe;
+        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} → ${esc(x.pour)}</td><td class="mut" style="text-align:right">${p === 1 && G.some(y => y.de === x.pour && y.pour === x.de) ? 'réciproque' : ''}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait pour l’instant.</p>'}</div>`;
+  $('#ret').onclick = () => { adminJoueurs(); window.scrollTo(0, 0); };
   $('#app').querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   $('#fs').onclick = () => run(async () => {
     const a = $('#fa').value, b = $('#fb').value;
@@ -1684,23 +1947,6 @@ async function majNiveau(){
 }
 
 // Mode Nico : niveaux déclarés à traiter (niveau actuel visible seulement ici)
-async function adminNiveaux(){
-  let L;
-  try{ L = await rpc('admin_niveaux_declares', {p_code: code}); }catch(e){ toast(e.message); return; }
-  if(!modeNico) return;
-  const lib = v => v ? `${v} · ${NIVEAUX[v - 1][1]}` : '—';
-  $('#app').innerHTML = bar('Niveaux déclarés') + `<div class="box">
-    <p class="mut" style="margin-top:0">Chaque joueur choisit son niveau dans « Mon espace ». Ne s’affichent ici que les choix différents du niveau actuel, qu’il ne voit pas avant ta réponse la première fois. « Valider » applique son choix ; « Garder » laisse le niveau actuel. Dans les deux cas, il verra ensuite le niveau retenu.</p>
-    ${L.length ? `<table class="stt"><tr><th>Joueur</th><th>Déclaré</th><th>Actuel</th><th></th></tr>${L.map(x => `<tr><td>${esc(x.prenom)}</td><td>${lib(x.declare)}</td><td>${lib(x.actuel)}</td>
-      <td style="text-align:right"><button class="lnk" data-nv="${x.id}" data-ok="1">Valider</button> <button class="lnk" data-nv="${x.id}" data-ok="0">Garder</button></td></tr>`).join('')}</table>`
-      : '<p class="mut">Rien à traiter.</p>'}</div>`;
-  $('#ret').onclick = adminListe;
-  $('#app').querySelectorAll('[data-nv]').forEach(b => b.onclick = () => run(async () => {
-    await rpc('admin_decider_niveau', {p_code: code, p_joueur: b.dataset.nv, p_valider: b.dataset.ok === '1'});
-    toast(b.dataset.ok === '1' ? 'Niveau mis à jour' : 'Niveau actuel conservé'); adminNiveaux();
-  }));
-}
-
 // Mes affinités : souhaits privés (seuls le joueur et Nico les voient), pris en compte par le moteur ; la paire de Nico prime
 async function majAffinites(L){
   if(!L) L = await rpc('mes_affinites');
@@ -1790,9 +2036,21 @@ function reacts(a){
   const qui = REACTIONS.filter(e => L.some(x => x.emoji === e)).map(e => `${e} ${L.filter(x => x.emoji === e).map(x => x.id === moi ? '<b>' + esc(aff(x.prenom)) + '</b>' : esc(aff(x.prenom))).join(', ')}`).join(' · ');
   return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
 }
+// Sondage d’une actu : un vote par joueur, modifiable ; retaper son choix retire le vote. Résultats et prénoms visibles de tous.
+function sondage(a){
+  if(!a.sondage) return '';
+  const V = a.votes || [], mien = (V.find(x => x.id && x.id === moi) || {}).choix;
+  return `<div class="sdg" role="group" aria-label="Sondage">${a.sondage.question ? `<div class="q">${esc(a.sondage.question)}</div>` : ''}${a.sondage.choix.map((c, i) => {
+    const L = V.filter(x => x.choix === i), pc = V.length ? Math.round(100 * L.length / V.length) : 0;
+    const qui = L.filter(x => x.prenom).map(x => x.id === moi ? `<b>${esc(aff(x.prenom))}</b>` : esc(aff(x.prenom))).join(', ');
+    return `<button class="sdc ${mien === i ? 'on' : ''}" data-vo="${a.id}" data-c="${i}" aria-pressed="${mien === i}"><i style="width:${pc}%"></i><span>${mien === i ? '✓ ' : ''}${esc(c)}</span><b>${L.length}</b></button>${qui ? `<div class="sdv">${qui}</div>` : ''}`; }).join('')}
+    <div class="sdv" style="margin-top:6px">${V.length ? `${V.length} vote${V.length > 1 ? 's' : ''}` : 'Aucun vote pour l’instant'} · les prénoms sont visibles${mien === undefined ? '' : ' · retape ton choix pour l’annuler'}</div></div>`;
+}
 async function pageActus(){
+  const ici = modeNico ? etape() : () => !modeNico && ongletActif() === 'actus';
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
   await chargerActus();
+  if(!ici()) return;
   store.set('actus_vu', String(maxA())); pastille();
   const adm = modeNico, A = $('#app'), aujd = ajd();
   const ed = adm && enEdition ? actus.find(a => a.id === enEdition) : null;
@@ -1802,6 +2060,7 @@ async function pageActus(){
   urlApercu = ed ? (ed.url || '') : ''; apercuP = ed ? Promise.resolve() : null;
   const dom = u => { try{ return new URL(u).hostname.replace(/^www\./, '') }catch(e){ return u } };
   const v = k => ed ? esc(ed[k] || '') : '';
+  const aVote = !!(ed && ed.sondage && (ed.votes || []).length);   // choix figés dès le premier vote
   A.innerHTML = (adm ? `<div class="box" id="fa"><b>${ed ? 'Modifier l’actu' : 'Publier une actu'}</b>
       <input id="at" placeholder="Titre (ex. Tournoi mixte de Lunel)" maxlength="120" style="width:100%;margin-top:8px" value="${v('titre')}">
       <input id="au" type="url" inputmode="url" placeholder="Lien https://… (facultatif)" maxlength="500" style="width:100%;margin-top:8px" value="${v('url')}">
@@ -1812,6 +2071,12 @@ async function pageActus(){
       <label class="mut" for="ad" style="display:block;margin-top:8px">Date de l’événement (facultatif)</label>
       <input id="ad" type="date" value="${v('date_evenement')}">
       <textarea id="ax" rows="3" maxlength="4000" placeholder="Texte (facultatif)">${v('texte')}</textarea>
+      <label class="ck"><input type="checkbox" id="sdo" ${ed && ed.sondage ? 'checked' : ''}>Ajouter un sondage</label>
+      <div id="sdf" ${ed && ed.sondage ? '' : 'hidden'}>
+        <input id="sdq" maxlength="200" placeholder="Question (facultatif si le titre suffit)" aria-label="Question du sondage" value="${ed && ed.sondage ? esc(ed.sondage.question) : ''}">
+        ${[0, 1, 2, 3].map(i => `<input data-sdc maxlength="60" placeholder="Choix ${i + 1}${i > 1 ? ' (facultatif)' : ''}" aria-label="Choix ${i + 1}" value="${ed && ed.sondage ? esc(ed.sondage.choix[i] || '') : ''}" ${aVote ? 'disabled' : ''}>`).join('')}
+        ${aVote ? '<p class="mut" style="margin:6px 0 0;font-size:.85rem">Des joueurs ont déjà voté : les choix ne peuvent plus changer. Décocher « Ajouter un sondage » efface le sondage et ses votes.</p>' : ''}
+      </div>
       <label class="ck"><input type="checkbox" id="ap" ${ed && ed.epingle ? 'checked' : ''}>Épingler en haut</label>
       <button class="prim" id="pub">${ed ? 'Enregistrer' : 'Publier'}</button>
       ${ed ? '<button class="lnk" id="ann" style="margin-left:12px">Annuler</button>' : ''}</div>` : '')
@@ -1825,7 +2090,7 @@ async function pageActus(){
         ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
         ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
         ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
-        ${reacts(a)}
+        ${sondage(a)}${reacts(a)}
         ${adm ? `<div class="aa"><button class="lnk" data-mod="${a.id}">Modifier</button>
           <button class="lnk" data-pin="${a.id}" data-v="${a.epingle ? 0 : 1}">${a.epingle ? 'Désépingler' : '📌 Épingler'}</button>
           <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`;
@@ -1839,7 +2104,17 @@ async function pageActus(){
       const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
     }finally{ A.querySelectorAll(`[data-re="${b.dataset.re}"]`).forEach(x => x.disabled = false); }
   }));
+  A.querySelectorAll('[data-vo]').forEach(b => b.onclick = () => run(async () => {
+    if(!moi) throw new Error('Ouvre d’abord ton lien personnel (ou saisis ton code dans l’onglet Agenda).');
+    const tous = A.querySelectorAll(`[data-vo="${b.dataset.vo}"]`);
+    tous.forEach(x => x.disabled = true);
+    try{
+      await rpc('actu_voter', {p_actu: b.dataset.vo, p_joueur: moi, p_choix: b.classList.contains('on') ? null : +b.dataset.c});
+      const y = window.scrollY; await pageActus(); window.scrollTo(0, y);
+    }finally{ tous.forEach(x => x.disabled = false); }
+  }));
   if(adm){
+    $('#sdo').onchange = e => { $('#sdf').hidden = !e.target.checked; };
     majPv();
     $('#au').onchange = apercuLien;
     $('#afb').onclick = () => $('#af').click();
@@ -1848,7 +2123,13 @@ async function pageActus(){
     $('#pub').onclick = () => run(async () => {
       if($('#au').value.trim()) await apercuLien();   // attend l’aperçu s’il est encore en cours
       const titre = $('#at').value.trim(); if(!titre) throw new Error('Il faut un titre.');
-      const p = {p_code: code, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
+      let sd = {};   // {} = pas de sondage
+      if($('#sdo').checked){
+        const choix = [...A.querySelectorAll('[data-sdc]')].map(i => i.value.trim()).filter(Boolean);
+        if(choix.length < 2) throw new Error('Il faut au moins 2 choix pour le sondage.');
+        sd = {question: $('#sdq').value.trim(), choix};
+      } else if(aVote && !confirm('Retirer le sondage et effacer ses votes ?')) return;
+      const p = {p_code: code, p_sondage: sd, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
       if(ed) await rpc('admin_modifier_actu', {...p, p_id: ed.id}); else await rpc('admin_publier_actu', p);
       toast(ed ? 'Actu modifiée' : 'Actu publiée'); enEdition = null; pageActus();
     });
@@ -1878,6 +2159,7 @@ const NOTIF_TYPES = [
   ['actu', 'Nouvelle actu'],
   ['equipes', 'Équipes du jour composées (si tu es présent)'],
   ['seance', 'Séance annulée ou modifiée (si tu es inscrit)'],
+  ['invite_rep', 'Réponse à ta demande d’invité(e)'],
   ['invites', 'Invité(e) à valider (admins)', true]
 ];
 const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
