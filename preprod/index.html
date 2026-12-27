@@ -266,11 +266,18 @@ details[open]>.ban.sum::after{transform:rotate(-135deg);margin-top:-2px}
 .opt{margin-top:12px}
 .opt>span{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
 .opt .ch{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 2px 4px}.opt .ch::-webkit-scrollbar{display:none}
-.opt .ch>button{flex:0 0 calc((100% - 24px) / 5);scroll-snap-align:start}   /* 5 visibles, les autres au doigt (v36) */
+.opt .ch>button{flex:0 0 calc((100% - 24px) / 5);scroll-snap-align:start}
+.opt .ch:not(.pa):has(>button:nth-of-type(6))>button{flex-basis:calc((100% - 24px) / 4.6)}   /* plus de 5 choix : 4 et demi visibles, le choix coupé montre que la ligne continue (v36) */
+.chw{position:relative}
+.chw.sd .ch{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.chw.sg .ch{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%);mask-image:linear-gradient(90deg,transparent,#000 15%)}
+.chw.sg.sd .ch{-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.chw .fl{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:30px;height:30px;border-radius:50%;border:0;background:var(--yel);color:#173889;font:700 1.3rem/1 var(--fd);box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;padding:0}
+.chw .fl.g{left:-6px}.chw .fl.d{right:-6px}.chw .fl[hidden]{display:none}
 .opt .ch button{border:2px solid var(--bd);background:transparent;border-radius:12px;padding:3px;line-height:0;display:flex;justify-content:center}
 .opt .ch button svg{width:100%;height:auto;max-width:56px}
 .opt .ch.pa{gap:8px}
-.opt .ch.pa>button{border-radius:50%;padding:3px;flex:0 0 44px;width:44px;height:44px}
+.opt .ch.pa>button{border-radius:50%;padding:3px;flex:0 0 44px;width:44px;height:44px;scroll-snap-align:start}
 .opt .ch.pa i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
 .opt .ch button.on{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
 .pf{display:flex;gap:8px;margin-top:6px}.pf input{flex:1;min-width:0}
@@ -832,6 +839,19 @@ const AV_EXPRM_VERS = {4: 0};
 const avM = a => Number.isInteger(a.m) && a.m >= 0 && a.m <= 7 ? a.m : a.s === 1 ? 7 : 0;
 const avMax = (a, k) => k === 'h' && !(avM(a) & 2) ? AV.chev.length - 1 : AV.max[k];
 const avVal = (a, k) => k === 'm' ? avM(a) : Number.isInteger(a[k]) && a[k] >= 0 && a[k] <= avMax(a, k) ? a[k] : AV_DEF[k];
+// lignes de choix qui défilent (v36) : flèches ‹ › visibles seulement s'il reste des choix de ce côté, bord estompé du côté qui continue
+function lierDefil(root){
+  root.querySelectorAll('.chw').forEach(w => {
+    const ch = w.querySelector('.ch'), g = w.querySelector('.fl.g'), d = w.querySelector('.fl.d');
+    const maj = () => { const fin = ch.scrollWidth - ch.clientWidth; g.hidden = ch.scrollLeft < 4; d.hidden = fin <= 4 || ch.scrollLeft >= fin - 4;
+      w.classList.toggle('sg', !g.hidden); w.classList.toggle('sd', !d.hidden); };
+    g.onclick = () => ch.scrollBy({left: -ch.clientWidth * .8, behavior: 'smooth'});
+    d.onclick = () => ch.scrollBy({left: ch.clientWidth * .8, behavior: 'smooth'});
+    ch.addEventListener('scroll', maj, {passive: true});
+    if(window.ResizeObserver) new ResizeObserver(maj).observe(ch);   // accordéon ouvert : la largeur change
+    maj();
+  });
+}
 function avatarSvg(a, px = 24, ini = '?'){
   if(!a) return `<svg class="av" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#173889" stroke="#edc406" stroke-width="4"/><text x="32" y="42" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="30" fill="#edc406">${esc(ini)}</text></svg>`;
   const v = k => avVal(a, k), mm = avM(a), mc = !!(mm & 1), m = !!(mm & 4), p = AV.peau[v('t')], [hc, hl] = mm & 2 ? (v('h') in AV_CHEVM_VERS_CL ? AV.chev[AV_CHEVM_VERS_CL[v('h')]] : AV.chevM[v('h')]) : AV.chev[v('h')], c = (mc ? AV_COIF_M : AV_COIF)[v('c')], cid = 'avc' + (++avN);
@@ -2079,13 +2099,14 @@ async function pageMoi(){
   if(brouillonAv.m & 4 && brouillonAv.e in AV_EXPRM_VERS) brouillonAv.e = AV_EXPRM_VERS[brouillonAv.e];   // expression manga retirée
   if(brouillonAv.m & 2 && brouillonAv.h in AV_CHEVM_VERS_CL){ brouillonAv.h = AV_CHEVM_VERS_CL[brouillonAv.h]; brouillonAv.m &= ~2; }   // couleur manga retirée : cochée sur sa remplaçante classique
   // plus d'onglets de thème (v36) : chaque ligne montre les choix classiques puis manga et défile au doigt ; data-m = choix du thème manga (coiffure, couleur, visage)
+  const FLG = '<button type="button" class="fl g" aria-label="Choix précédents" hidden>‹</button>', FLD = '<button type="button" class="fl d" aria-label="Choix suivants" hidden>›</button>';   // flèches des lignes qui débordent (souris) ; au doigt, la ligne défile
   const duTheme = (k, bm) => !AV_MBIT[k] || k === 'c' && brouillonAv.c === 5 || !!(brouillonAv.m & AV_MBIT[k]) === bm;   // Chauve : le même dans les deux thèmes
   const avecTheme = (k, v, bm) => AV_MBIT[k] ? {[k]: v, m: bm ? brouillonAv.m | AV_MBIT[k] : brouillonAv.m & ~AV_MBIT[k]} : {[k]: v};
   const de = (a, b, m = 0, noms) => Array.from({length: b - a + 1}, (_, i) => ({v: a + i, m, n: noms[a + i]}));
-  const ligne = (k, lab, items = de(0, AV.max[k], 0, AV.noms[k])) => `<div class="opt"><span>${lab}</span><div class="ch" role="radiogroup" aria-label="${lab}">${items.filter(o => !(AV_SANS_AUCUN.includes(k) && o.v === 0)).map(o =>
-      `<button type="button" role="radio" data-k="${k}" data-v="${o.v}" data-m="${o.m}" title="${o.n}" aria-label="${o.n}"></button>`).join('')}</div></div>`;
-  const pastilles = (k, lab, items) => `<div class="opt"><span>${lab}</span><div class="ch pa" role="radiogroup" aria-label="${lab}">${items.map(o =>
-      `<button type="button" role="radio" data-k="${k}" data-v="${o.v}" data-m="${o.m}" data-pastille="1" title="${o.n}" aria-label="${o.n}"><i style="background:${o.c}"></i></button>`).join('')}</div></div>`;
+  const ligne = (k, lab, items = de(0, AV.max[k], 0, AV.noms[k])) => `<div class="opt"><span>${lab}</span><div class="chw">${FLG}<div class="ch" role="radiogroup" aria-label="${lab}">${items.filter(o => !(AV_SANS_AUCUN.includes(k) && o.v === 0)).map(o =>
+      `<button type="button" role="radio" data-k="${k}" data-v="${o.v}" data-m="${o.m}" title="${o.n}" aria-label="${o.n}"></button>`).join('')}</div>${FLD}</div></div>`;
+  const pastilles = (k, lab, items) => `<div class="opt"><span>${lab}</span><div class="chw">${FLG}<div class="ch pa" role="radiogroup" aria-label="${lab}">${items.map(o =>
+      `<button type="button" role="radio" data-k="${k}" data-v="${o.v}" data-m="${o.m}" data-pastille="1" title="${o.n}" aria-label="${o.n}"><i style="background:${o.c}"></i></button>`).join('')}</div>${FLD}</div></div>`;
   const coif = (a, b) => de(a, b, 0, AV.noms.c).concat(de(Math.max(a, 6), b, 1, AV.noms.cm));   // Chauve (5) une seule fois
   const couleurs = AV.chev.map((c, i) => ({v: i, m: 0, n: AV.noms.h[i], c: c[0]})).concat(AV.chevM.map((c, i) => ({v: i, m: 1, n: AV.noms.hm[i], c: c[0]})).filter(o => !(o.v in AV_CHEVM_VERS_CL)));
   const expr = de(0, 4, 0, AV.noms.e).concat(de(0, 1, 1, AV.noms.e));   // manga : Normal et Grand sourire (Concentré et Cri d'attaque sont communs)
@@ -2125,7 +2146,7 @@ async function pageMoi(){
     sansAvatar = false; Object.assign(brouillonAv, avecTheme(k, v, b.dataset.m === '1'));
     dessinerAv();
   });
-  lierChoix();
+  lierChoix(); lierDefil(A);
   $('#ps').oninput = dessinerAv;
   if($('#avx')) $('#avx').onclick = () => { sansAvatar = true; dessinerAv(); toast('Avatar retiré : pense à enregistrer'); };
   dessinerAv();
