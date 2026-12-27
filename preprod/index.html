@@ -2445,7 +2445,7 @@ async function majNotifs(){
   const abo = await resyncAbo().catch(e => { console.warn('Notifs :', e); return null; });
   if(!abo){
     const diag = `autorisation ${Notification.permission}, abonnement ${(await monAbo()) ? 'présent' : 'absent'}, service worker ${navigator.serviceWorker.controller ? 'actif' : 'absent'}`;
-    box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button><p class="mut" style="margin:8px 0 0;font-size:.75rem">État : ${diag}</p>`;
+    box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button>${estAdmin ? `<p class="mut" style="margin:8px 0 0;font-size:.75rem">État (admins seulement) : ${diag}</p>` : ''}`;
     edge({quoi: 'cle'}, 'notifs').then(r => cleVapid = r.cle).catch(() => {});   // chargée d'avance : iPhone exige que la demande suive directement le toucher
     $('#nact').onclick = async () => {
       const b = $('#nact'); b.disabled = true;
