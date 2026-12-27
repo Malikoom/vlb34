@@ -958,7 +958,13 @@ async function init(){
     catch(e){ return choisir(`Ce lien ne marche pas : ${e.message}. Demande un nouveau lien à Nico ou saisis ton code.`); }
   }
   if(sess){
-    const p = await rpc('mon_profil').catch(() => undefined);
+    // un échec réseau au démarrage (appli rouverte avant que le réseau soit prêt) ne doit pas faire croire à une déconnexion : on réessaie
+    let p;
+    for(let i = 0; i < 3 && p === undefined; i++){
+      if(i) await new Promise(r => setTimeout(r, 1500 * i));
+      p = await rpc('mon_profil').catch(e => { console.warn('mon_profil :', e); return undefined; });
+    }
+    if(p === undefined && sess){ $('#app').innerHTML = '<div class="box">Connexion au serveur impossible pour le moment. <button class="prim" id="rload">Réessayer</button></div>'; $('#rload').onclick = () => location.reload(); return; }
     if(p && p.id){ moi = p.id; store.set('moi', p.id); return charger(); }
     if(p === null || !sess){ garderSession(null); store.del('moi'); alerte = 'Ton lien personnel a changé : ouvre le nouveau lien envoyé par Nico ou saisis ton code.'; }
   } else if(store.get('lie')){ store.del('lie'); store.del('moi'); alerte = 'Session expirée : rouvre ton lien personnel ou saisis ton code.'; }
@@ -2438,7 +2444,8 @@ async function majNotifs(){
   if(Notification.permission === 'denied') return txt('Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur (ou du téléphone), puis reviens ici.');
   const abo = await resyncAbo().catch(e => { console.warn('Notifs :', e); return null; });
   if(!abo){
-    box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button>`;
+    const diag = `autorisation ${Notification.permission}, abonnement ${(await monAbo()) ? 'présent' : 'absent'}, service worker ${navigator.serviceWorker.controller ? 'actif' : 'absent'}`;
+    box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button><p class="mut" style="margin:8px 0 0;font-size:.75rem">État : ${diag}</p>`;
     edge({quoi: 'cle'}, 'notifs').then(r => cleVapid = r.cle).catch(() => {});   // chargée d'avance : iPhone exige que la demande suive directement le toucher
     $('#nact').onclick = async () => {
       const b = $('#nact'); b.disabled = true;
