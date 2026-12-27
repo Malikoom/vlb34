@@ -2412,6 +2412,20 @@ const NOTIF_TYPES = [
 const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let cleVapid = null;
 const cleOctets = b64 => { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+// Abonnement de cet appareil remis d'aplomb sans rien demander : si le navigateur a perdu l'abonnement (ou l'a renouvelé)
+// alors que l'autorisation est toujours accordée, on se réabonne en silence et on renvoie l'adresse au serveur.
+async function resyncAbo(){
+  if(!pushOk() || Notification.permission !== 'granted' || !(sess && store.get('lie'))) return null;
+  let a = await monAbo();
+  if(!a){
+    if(!cleVapid) cleVapid = (await edge({quoi: 'cle'}, 'notifs')).cle;
+    const reg = await navigator.serviceWorker.ready;
+    a = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: cleOctets(cleVapid)});
+  }
+  const k = a.toJSON().keys;
+  await rpc('push_abonner', {p_endpoint: a.endpoint, p_p256dh: k.p256dh, p_auth: k.auth});
+  return a;
+}
 async function monAbo(){ try{ const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); }catch(_){ return null; } }
 async function majNotifs(){
   const box = $('#mnotif'); if(!box) return;
@@ -2422,8 +2436,8 @@ async function majNotifs(){
       : 'Ce navigateur ne gère pas les notifications.');
   }
   if(Notification.permission === 'denied') return txt('Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur (ou du téléphone), puis reviens ici.');
-  const abo = await monAbo();
-  if(!abo || Notification.permission !== 'granted'){
+  const abo = await resyncAbo().catch(e => { console.warn('Notifs :', e); return null; });
+  if(!abo){
     box.innerHTML = `<p class="mut" style="margin:4px 0 8px">Reçois les rappels et les nouvelles du club sur cet appareil. Tu choisis ensuite lesquelles.</p><button class="prim" id="nact">Activer les notifs</button>`;
     edge({quoi: 'cle'}, 'notifs').then(r => cleVapid = r.cle).catch(() => {});   // chargée d'avance : iPhone exige que la demande suive directement le toucher
     $('#nact').onclick = async () => {
@@ -2455,10 +2469,9 @@ async function majNotifs(){
     };
     return;
   }
-  // abonné : on (re)lie l'appareil au joueur, puis les réglages
-  const k = abo.toJSON().keys;
+  // abonné (et déjà relié au joueur par resyncAbo) : les réglages
   let pr;
-  try{ await rpc('push_abonner', {p_endpoint: abo.endpoint, p_p256dh: k.p256dh, p_auth: k.auth}); pr = await rpc('notif_prefs_lire'); }
+  try{ pr = await rpc('notif_prefs_lire'); }
   catch(e){ return txt(esc(e.message)); }
   box.innerHTML = `<p class="mut" style="margin:4px 0 6px">Activées sur cet appareil. Je veux être prévenu(e) pour :</p>
     ${NOTIF_TYPES.filter(t => !t[2] || pr.admin).map(([c, l]) => `<label class="ck"><input type="checkbox" data-nt="${c}" ${pr[c] ? 'checked' : ''}>${l}</label>`).join('')}
@@ -2489,7 +2502,7 @@ function majAppli(){
   box.innerHTML = corps;
   if($('#minst')) $('#minst').onclick = async () => { const ev = PWA.invite; if(!ev) return; PWA.invite = null; ev.prompt(); try{ await ev.userChoice; }catch(_){} majAppli(); };
 }
-init().then(ongletDemande);
+init().then(() => { ongletDemande(); setTimeout(() => resyncAbo().catch(e => console.warn('Notifs :', e)), 3000); });
 </script>
 </body>
 </html>
