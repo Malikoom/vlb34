@@ -130,6 +130,7 @@ a.go{display:inline-block;margin-top:10px;text-decoration:none;color:#fff;max-wi
 .gr.mt{border-color:#173889;background:rgba(23,56,137,.08)}
 .gr.ko{border-color:var(--ko);background:rgba(201,61,61,.07)}
 .gr.mute{opacity:.7}
+.mj{margin-bottom:12px}.mj>div:last-child{padding-bottom:10px}.mj p{margin:0;padding:6px 12px 0}.mj p b{display:block;font-size:1.12rem}.mj p span{font-size:.92rem;color:var(--mut)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .aperobox{margin-top:14px;border-radius:14px;overflow:hidden;border:2px solid var(--yel)}
 .ban{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;color:#14203d;font:700 1.35rem/1 var(--fd);letter-spacing:.05em;text-transform:uppercase;background:repeating-linear-gradient(-45deg,#edc406 0 14px,#f7d93f 14px 28px)}
@@ -1509,12 +1510,22 @@ async function majNiveauxAttente(){
 }
 $('#admq').innerHTML = ICO.unlock + 'Quitter'; $('#admq').onclick = () => aller(avantAdmin);
 const bar = t => `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
+// Équipes qui ont match le jour d'une séance, avec leurs matchs du calendrier (matchs_liste : tous ceux de l'équipe du joueur,
+// ceux à venir pour les autres ; un match passé d'une autre équipe reste donc sans Dom / Ext). Les autres n'ont que leur nom, pas leur id.
+function matchsDu(s){
+  const E = (mt.equipes || [])[0], T = [...(mt.matchs || []).map(m => ({...m, nom: E.nom, cle: nrm(m.equipe)})), ...(mt.autres || []).map(m => ({...m, cle: nrm(m.nom)}))];
+  return s.equipes_match.map(id => { const M = T.filter(m => m.date === s.date && m.cle === nrm(id)); return {nom: M.length ? M[0].nom : id, M}; })
+    .sort((a, b) => (a.M.length ? a.M[0].heure : '').localeCompare(b.M.length ? b.M[0].heure : ''));
+}
+const domExt = x => esc(x.nom) + x.M.map(m => m.domicile ? ' (Dom)' : ' (Ext)').join('');
 let passees = false, creerOuvert = false;   // liste des séances : à venir ou passées, formulaire de création ouvert ou non
 async function adminListe(){
   const ici = etape();
-  let l, cm;
-  try{ [l, cm] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({}))]); }
+  let l, cm, mc;
+  try{ [l, cm, mc] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({})),
+    rpc('matchs_liste', {p_joueur: moi}).catch(() => null)]); }
   catch(e){ toast(e.message); return; }
+  if(mc && mc.equipes) mt = mc;
   if(!ici()) return;   // sorti de l'écran pendant le chargement
   const j0 = ajd();
   const futur = l.filter(s => s.date >= j0), passe = l.filter(s => s.date < j0).reverse();
@@ -1525,7 +1536,7 @@ async function adminListe(){
     if(s.nb_attente) bd.push(`<span class="bd inv">${s.nb_attente} invité${s.nb_attente > 1 ? 's' : ''} à valider</span>`);
     if(s.annulee) bd.push('<span class="bd">Annulée</span>');
     if(cm[s.id]) bd.push(cm[s.id].libre ? '<span class="bd">Équipes au choix des joueurs</span>' : '<span class="bd">Équipes publiées</span>'); else if(h) bd.push('<span class="bd">Équipes à faire</span>');
-    if(s.equipes_match.length) bd.push(`<span class="bd">Match : ${s.equipes_match.join(', ')}</span>`);
+    if(s.equipes_match.length) bd.push(`<span class="bd">Match : ${matchsDu(s).map(domExt).join(', ')}</span>`);
     if(s.apero) bd.push('<span class="bd">Apéro</span>');
     return bd.join(''); };
   const ligne = s => { const b = badges(s);
@@ -1845,10 +1856,11 @@ async function adminInfos(s){
   const v = s.brInfos || {note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5)};
   const sw = (id, l, on) => `<label class="sw"><span>${l}</span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
   $('#app').innerHTML = seanceTete(s, 'inf', d) + `
+    ${s.equipes_match.length ? `<div class="gr mt mj"><div class="gi" aria-hidden="true"><b>M</b></div><div><small class="gt">Match ce jour-là</small>
+      ${matchsDu(s).map(x => `<p><b>${domExt(x)}</b>${x.M.map(m => `<span>${hh(m.heure)}, contre ${esc(advDe(m).nom)}</span>`).join('')}</p>`).join('')}</div></div>` : ''}
     <div class="box"><label for="note"><b>Message aux joueurs</b></label><input id="note" placeholder="Facultatif" value="${esc(v.note)}" style="width:100%;margin:6px 0 8px">
       <div class="cfg"><label class="fld">Début<input type="time" id="hd" value="${v.debut}" required></label><label class="fld">Fin<input type="time" id="hf" value="${v.fin}" required></label></div>
-      ${sw('apero', 'Apéro après la séance', v.apero)}
-      ${s.equipes_match.length ? `<p class="mut sm">Match ce jour-là d’après le calendrier : ${s.equipes_match.join(', ')}. Le bouton « Match » clignote pour ces joueurs.</p>` : ''}</div>
+      ${sw('apero', 'Apéro après la séance', v.apero)}</div>
     <button class="prim sec" id="ann" style="width:100%;min-height:48px;${s.annulee ? '' : 'color:var(--ko)'}">${s.annulee ? 'Rétablir la séance' : 'Annuler la séance'}</button>
     <div class="pubb"><button id="sav"></button></div>`;
   const A = $('#app'), lire = () => ({note: $('#note').value, apero: $('#apero').checked, debut: $('#hd').value, fin: $('#hf').value});
