@@ -77,7 +77,7 @@ Dans l'ordre, chaque étape seulement après le feu vert de Seb :
 - Les photos d'actus supprimées ou remplacées restent dans le bucket (1 Go gratuit, ~100 Ko par photo).
 
 ## Fonctionnalités en place
-- Onglets **Entraînements** et **Actus** sous le header « Volley Loisir Beaulieu » (logo `logo.jpg` à côté d'`index.html`).
+- Onglets **Entraînements** et **Actus** sous le header « Volley Loisir Beaulieu » (logo : preprod `preprod/icons/logo.jpg`, 192 px, 8 Ko, réglé dans `config.js` ; `logo.jpg` à la racine, 275 Ko, reste la source des icônes et le logo de la prod tant qu'elle n'est pas passée : copier alors le fichier dans `icons/` et changer `logo` dans `config.js`).
 - Réponses Présent / Pas sûr(e) / Absent / Match (re-tap = annuler). Bouton Match clignotant si l'équipe du joueur a un match ce jour-là.
 - Accordéons : « Qui vient ? » (groupes avec icône), « Équipes du jour » (terrains visuels, nom du joueur surligné), bloc Apéro (replié une fois répondu).
 - Apéro : coché par Nico par séance ; le joueur répond oui + ce qu'il apporte, ou non ; il ne modifie que sa propre ligne.

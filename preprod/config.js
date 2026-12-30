@@ -4,5 +4,5 @@ window.VLB_CONFIG = {
   env: 'preprod',
   urlApi: 'https://hnbkwejtrxfraumaktns.supabase.co',
   cle: 'sb_publishable_0lSfPG_6HPd-J5xJwOBZ6w_ywlPhcow',
-  logo: '../logo.jpg'
+  logo: 'icons/logo.jpg'
 };
