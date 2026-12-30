@@ -4,9 +4,10 @@
 //   brouillon : un administrateur (profil, v18 ; code admin avant) demande une proposition ; rien n'est enregistré.
 //   auto      : un joueur « Présent » génère les équipes pendant la séance ; première demande gagnante, verrouillé.
 //   debut     : génération automatique à l'heure du début (v37), demandée par la base (pg_cron). Pas de contrôle d'accès : l'action
-//               ne fait que ce que l'admin a réglé (seances.auto_equipes), pendant la séance et si aucune équipe n'existe.
+//               ne fait que ce que l'admin a réglé (seances.auto_equipes, ou équipes libres v38), pendant la séance et si aucune
+//               équipe n'est publiée. Équipes libres : les équipes formées par les joueurs sont gardées, puis complétées.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { generer, choisirTerrains, type Affinite, type Joueur, type Mode } from './moteur.ts';
+import { generer, choisirTerrains, placerFormees, type Affinite, type Joueur, type Mode } from './moteur.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -157,26 +158,41 @@ async function auto(req: Request, b: any) {
 async function debut(b: any) {
   const { data: s } = await db.from('seances')
     .select('id, date, debut, fin, annulee, equipes_match, composition, auto_equipes').eq('id', String(b.seance)).maybeSingle();
-  if (!s || s.annulee || !s.auto_equipes) return erreur('Génération automatique non demandée');
-  if (s.composition) return rep({ deja: true });   // équipes publiées par un admin, ou équipes libres
+  const libre = !!s?.composition?.libre;
+  if (!s || s.annulee || !(s.auto_equipes || libre)) return erreur('Génération automatique non demandée');
+  if (s.composition && !libre) return rep({ deja: true });   // équipes publiées par un admin
   if (!pendant(s)) return erreur('Disponible seulement pendant la séance');
-  return await composer(s);
+  return await composer(s, libre);
+}
+
+async function formees(seance: string, presents: Set<string>): Promise<string[][]> {
+  const { data } = await db.from('equipes_libres_joueurs').select('equipe_id, joueurs!inner(prenom)')
+    .eq('seance_id', seance).eq('statut', 'membre');
+  const par = new Map<string, string[]>();
+  for (const x of (data ?? []) as any[]) {
+    const n = x.joueurs?.prenom; if (!n || !presents.has(n)) continue;
+    par.set(x.equipe_id, [...(par.get(x.equipe_id) ?? []), n]);
+  }
+  return [...par.values()];
 }
 
 /** Génère (mode équilibré) et publie les équipes des joueurs « Présent » et des invités acceptés. */
-async function composer(s: any) {
+async function composer(s: any, libre = false) {
   const joueurs = await candidats(s.id, false);
   if (joueurs.length < 6) return erreur('Pas assez de joueurs présents');
   const max = jourSemaine(s.date) === 2 ? 1 : (s.equipes_match?.length ? 2 : 3);
   const C = choisirTerrains(joueurs.length, max);
   const affinites = await affinitesPour(joueurs);
-  const r = generer({ joueurs, terrains: C, mode: 'equilibre', affinites });
+  const fixes = libre ? placerFormees(await formees(s.id, new Set(joueurs.map(j => j.n))), 2 * C) : undefined;
+  const r = generer({ joueurs, terrains: C, mode: 'equilibre', affinites, fixes });
   const compo = {
     terrains: r.terrains, equipes: r.equipes, remplacants: r.nonPlaces,
-    auto: true, genere_le: new Date().toISOString(),
+    auto: true, genere_le: new Date().toISOString(), ...(libre ? { formees: true } : {}),
   };
-  // Écriture atomique : seule la première demande aboutit
-  const { data: maj } = await db.from('seances').update({ composition: compo }).eq('id', s.id).is('composition', null).select('id');
+  // Écriture atomique : seule la première demande aboutit (équipes libres : tant que la séance est encore « libre »)
+  let q = db.from('seances').update({ composition: compo }).eq('id', s.id);
+  q = libre ? q.eq('composition->>libre', 'true') : q.is('composition', null);
+  const { data: maj } = await q.select('id');
   if (!maj?.length) {
     const { data: ex } = await db.from('seances').select('composition').eq('id', s.id).maybeSingle();
     return rep({ deja: true, composition: ex?.composition ?? compo });

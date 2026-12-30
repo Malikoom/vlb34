@@ -221,11 +221,29 @@ details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10p
 .chip.ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-140%);box-shadow:0 8px 18px rgba(0,0,0,.45);opacity:1}
 .zone.st .chip{cursor:default;touch-action:auto}
 .zone.pool{border:2px dashed var(--bd);border-radius:12px;min-height:56px;background:var(--card);margin-top:6px}
-.zone.pick{cursor:pointer}
-.zone.pick:hover{box-shadow:inset 0 0 0 2px rgba(237,196,6,.6)}
-.zone.mien{box-shadow:inset 0 0 0 3px var(--yel)}
-.zone.st .chip.drg{cursor:grab;touch-action:none}
-.zone.pool.lib{min-height:0;padding:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.eqf{display:grid;gap:10px;margin-top:10px}
+.teq{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--card);transition:box-shadow .12s}
+.teq.mine{border:2px solid var(--yel);background:color-mix(in srgb,var(--yel) 8%,var(--card))}
+.teq .th{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.teq .th small{margin-left:auto;font-weight:600;color:var(--mut)}
+.teq .zc,.lib2 .zc,.invt .zc{gap:6px}
+.teq .chip,.lib2 .chip{cursor:default;touch-action:auto;box-shadow:0 0 0 1px var(--bd)}
+.chip.att{background:transparent;color:var(--txt);box-shadow:none;border:2px dashed #8a93ab;opacity:.75}
+.chip.att i{font-style:normal;font-size:.75rem;margin-left:4px;color:var(--mut)}
+.chip.att[data-lx]{cursor:pointer}
+.lib2 .chip.libre{cursor:grab;touch-action:none}
+.over{box-shadow:inset 0 0 0 3px var(--yel)!important}
+.slot{display:inline-flex;align-items:center;border:2px dashed var(--bd);border-radius:999px;padding:5px 12px;font-size:.88rem;color:var(--mut)}
+.invt{border-radius:12px;padding:12px;background:#173889;color:#fff;margin-top:10px}
+.invt b{color:var(--yel)}
+.invt .zc{margin:8px 0}
+.invt .chip{box-shadow:none}
+.invt .chip.att{color:#fff;border-color:rgba(255,255,255,.6)}.invt .chip.att i{color:rgba(255,255,255,.75)}
+.invt .r2{display:flex;gap:8px}.invt .r2 button{flex:1;min-height:42px;border-radius:10px;border:0;font-weight:700}
+.invt .ok{background:var(--yel);color:#14203d}.invt .no{background:rgba(255,255,255,.15);color:#fff}
+.lnkq{display:block;margin-top:10px;background:none;border:0;color:var(--mut);text-decoration:underline;padding:0;font-size:.9rem}
+button.big{width:100%;min-height:44px;margin-top:10px}
+.hint{font-size:.85rem;color:var(--mut);margin:6px 0 0}
 details.autres{margin-top:10px}
 details.autres>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6px 0}
 .acc{margin-top:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card);overflow:hidden;color:var(--txt);font-size:1rem}
@@ -997,7 +1015,8 @@ function choisir(alerte = '', info = ''){
 async function maj(){
   const [l, cm, pm, mc] = await Promise.all([rpc('seances_liste', {p_joueur: moi, p_jours_arriere: 0}), rpc('equipes_du_jour').catch(() => ({})), rpc('passeurs_du_jour').catch(() => ({})),
     rpc('matchs_liste', {p_joueur: moi}).catch(() => null)]);
-  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; });
+  const lb = l.some(s => cm[s.id] && cm[s.id].libre) ? await rpc('equipes_libres_liste').catch(() => ({})) : {};
+  seances = l; seances.forEach(s => { s.compo = cm[s.id] || null; s.passeurs = pm[s.id] || []; s.libres = lb[s.id] || []; });
   mt = mc && mc.equipes ? mc : {equipes: [], matchs: [], autres: []};
   majOngletsEquipe();
   dessiner();
@@ -1055,28 +1074,44 @@ function parisMaintenant(){
 }
 const minutes = h => { const [a, b] = h.split(':'); return +a * 60 + +b; };
 const enCours = s => { const n = parisMaintenant(); return s.date === n.date && n.min >= minutes(s.debut) && n.min < minutes(s.fin); };
-// Équipes libres (v22) : Nico laisse chacun se placer ; ouvert jusqu'au début de la séance (heure de Paris)
+// Équipes libres par invitations (v38) : avant le début, chacun crée son équipe et invite des présents ;
+// au début de la séance, l'appli garde les équipes formées, les complète et publie (Edge Function « equipes », action debut).
 const avantDebut = s => { const n = parisMaintenant(); return s.date > n.date || (s.date === n.date && n.min < minutes(s.debut)); };
+const libTailleMax = s => ((s.nb ? s.nb.present : 0) + (s.nb_invites || 0)) <= 24 ? 4 : 5;
+const libNbMax = s => 2 * (new Date(s.date + 'T12:00:00').getDay() === 2 ? 1 : s.equipes_match.length ? 2 : 3);
 function libreBloc(s){
-  const me = (joueurs.find(j => j.id === moi) || {}).prenom, pas = s.passeurs || [];
-  const C = s.compo.terrains || 1, eq = Array.from({length: 2 * C}, (_, t) => (s.compo.equipes || [])[t] || []);
-  const ouvert = avantDebut(s), peut = ouvert && s.moi === 'present', ou = eq.findIndex(L => L.includes(me));
-  const chip = n => { const m = n === me, p = pas.includes(n); return `<span class="chip ${m ? 'moi' : ''} ${p ? 'pas' : ''} ${m && peut ? 'drg' : ''}"${m && peut ? ' data-lm="1"' : ''}${p ? ' title="Passeur"' : ''}>${nomAv(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; };
-  const zone = (t, cls) => {
-    const L = eq[t], libre = peut && t !== ou && L.length < 6;
-    return `<div class="zone st ${cls} ${libre ? 'pick' : ''} ${t === ou ? 'mien' : ''}" data-lt="${t}"${libre ? ` role="button" tabindex="0" aria-label="Rejoindre l’équipe ${NOM(t)}"` : ''}><div class="zl"><span>${NOM(t)}</span><b class="${L.length >= 4 ? 'ok' : 'warn'}">${L.length}/6</b></div><div class="zc">${L.map(chip).join('')}</div></div>`;
-  };
-  let h;
-  if(!ouvert) h = '<p class="mut" style="margin:0">La séance a commencé : Nico finalise les équipes.</p>';
-  else if(s.moi !== 'present') h = '<p class="mut" style="margin:0">Nico propose que chacun choisisse son équipe. Réponds « Présent » pour te placer.</p>';
-  else if(ou < 0) h = `<p style="margin:0">Nico propose que chacun choisisse son équipe : touche une moitié de terrain, ou fais-y glisser ton nom.</p><div class="zone st pool lib" data-lt="-1">${chip(me)}<span class="mut sm" style="margin:0">pas encore placé(e)</span></div>`;
-  else h = `<p style="margin:0">Tu es dans l’équipe <b>${NOM(ou)}</b>. Touche une autre moitié pour changer, ou <button class="lnk" data-lq="${s.id}" style="padding:0">retire-toi</button>.</p>`;
-  for(let t = 0; t < C; t++) h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${zone(2 * t, 'g')}<div class="net" title="Filet"></div>${zone(2 * t + 1, 'd')}</div></div>`;
-  if(pas.length) h += LEG_PASSEUR;
-  const places = new Set(eq.flat()), reste = s.participants.filter(p => p.statut === 'present' && p.prenom !== me && !places.has(p.prenom));
-  if(reste.length) h += `<p class="mut sm">Présents pas encore placés : ${reste.map(p => esc(aff(p.prenom))).join(', ')}</p>`;
-  const n = places.size;
-  return `<div data-libre="${s.id}">${acc('e:' + s.id, 'Choisis ton équipe', `${n} placé${n > 1 ? 's' : ''}`, h, peut && ou < 0)}</div>`;
+  const me = (joueurs.find(j => j.id === moi) || {}).prenom, eqs = s.libres || [];
+  const ouvert = avantDebut(s), present = s.moi === 'present', peut = ouvert && present;
+  const mon = eqs.find(e => e.membres.includes(me)), invs = eqs.filter(e => e.invites.some(i => i.prenom === me));
+  const tmax = libTailleMax(s), nbmax = libNbMax(s), taille = e => e.membres.length + e.invites.length;
+  const idDe = n => (parPrenom(n) || {}).id;
+  const ch = (n, k = '', attrs = '') => `<span class="chip ${k}"${attrs}>${nomAv(n)}${k.includes('att') ? '<i>en attente</i>' : ''}</span>`;
+  const cpt = e => `${e.membres.length}${e.invites.length ? ` + ${e.invites.length} en attente` : ''}`;
+  const nomEq = e => e === mon ? 'Mon équipe' : `Équipe de ${esc(aff(e.membres[0]))}`;
+  const carteEq = (e, mine) => `<div class="teq ${mine ? 'mine' : ''}"${mine && peut ? ` data-ldrop="${s.id}"` : ''}><div class="th">${nomEq(e)}<small>${cpt(e)}</small></div><div class="zc">`
+    + e.membres.map(n => ch(n, n === me ? 'moi' : '')).join('')
+    + e.invites.map(i => ch(i.prenom, 'att', mine && peut ? ` data-lx="${s.id}" data-j="${idDe(i.prenom)}" role="button" tabindex="0" title="Retirer l’invitation"` : '')).join('')
+    + (mine && peut && taille(e) < tmax ? '<span class="slot">Glisse un nom ici</span>' : '')
+    + `</div>${mine && peut ? `<p class="hint">${taille(e) < tmax ? `Glisse un prénom de la liste dans ton équipe, ou touche-le, pour l’inviter (${tmax} joueurs maximum, invitations comprises).` : `Ton équipe est complète (${tmax} joueurs, invitations comprises).`} Touche un nom en attente pour retirer l’invitation.</p><button class="lnkq" data-lq="${s.id}">Quitter l’équipe</button>` : ''}</div>`;
+  const places = new Set(eqs.flatMap(e => e.membres)), attMon = new Set(mon ? mon.invites.map(i => i.prenom) : []);
+  const libres = s.participants.filter(p => p.statut === 'present' && p.prenom !== me && !places.has(p.prenom) && !attMon.has(p.prenom)).map(p => p.prenom);
+  const peutInviter = peut && (mon ? taille(mon) < tmax : eqs.length < nbmax);
+  let h = `<p style="margin:0">Chacun forme son équipe. Les équipes seront automatiquement constituées ou complétées à ${hh(s.debut)} en fonction des inscrits.</p>`;
+  if(!ouvert) h += '<p class="hint">La séance a commencé : les équipes sont en cours de constitution.</p>';
+  else if(!present) h += '<p class="hint">Réponds « Présent » pour créer ton équipe ou en rejoindre une.</p>';
+  if(peut) h += invs.map(e => { const par = (e.invites.find(i => i.prenom === me) || {}).par || e.membres[0];
+    return `<div class="invt"><b>${esc(aff(par))}</b> t’invite dans son équipe<div class="zc">${e.membres.map(n => ch(n)).join('')}${ch(me, 'att')}</div>
+      <div class="r2"><button class="ok" data-lok="${e.id}">Rejoindre</button><button class="no" data-lno="${e.id}">Refuser</button></div>${mon ? '<p class="hint" style="color:#fff">Tu es déjà dans une équipe : quitte-la pour rejoindre celle-ci.</p>' : ''}</div>`; }).join('');
+  if(peut && !mon) h += eqs.length < nbmax
+    ? `<button class="prim big" data-lc="${s.id}" data-ldrop="${s.id}">Créer mon équipe</button><p class="hint">Ou glisse directement un prénom de la liste sur ce bouton : ton équipe est créée et l’invitation part.</p>`
+    : `<p class="hint">Plus de place pour une nouvelle équipe (${nbmax} au maximum) : rejoins-en une en te faisant inviter.</p>`;
+  if(mon) h += `<div class="eqf">${carteEq(mon, true)}</div>`;
+  const autres = eqs.filter(e => e !== mon);
+  if(autres.length) h += `<h3 class="sech" style="margin:14px 0 0">${mon ? 'Autres équipes' : 'Équipes en formation'}</h3><div class="eqf">${autres.map(e => carteEq(e, false)).join('')}</div>`;
+  if(libres.length) h += `<div class="lib2"><h3 class="sech" style="margin:14px 0 6px">Pas encore dans une équipe</h3><div class="zc">${libres.map(n => ch(n, peutInviter ? 'libre' : '',
+    peutInviter ? ` data-li="${s.id}" data-j="${idDe(n)}" data-n="${esc(aff(n))}" role="button" tabindex="0" title="Inviter dans mon équipe"` : '')).join('')}</div></div>`;
+  const res = mon ? 'tu es dans une équipe' : invs.length && peut ? `${invs.length} invitation${invs.length > 1 ? 's' : ''}` : `${eqs.length} équipe${eqs.length > 1 ? 's' : ''}`;
+  return `<div data-libre="${s.id}">${acc('e:' + s.id, 'Équipes libres', res, h, peut && (!mon || invs.length > 0))}</div>`;
 }
 function equipesBloc(s){
   if(s.compo && s.compo.libre && !s.annulee) return libreBloc(s);
@@ -1092,7 +1127,7 @@ function equipesBloc(s){
   if(!h) return '';
   if(pas.length) h += LEG_PASSEUR;
   if(s.compo.remplacants && s.compo.remplacants.length) h += `<p class="mut">Remplaçants : ${s.compo.remplacants.map(esc).join(', ')}</p>`;
-  if(s.compo.auto) h += '<p class="mut"><i>Équipes générées automatiquement</i></p>';
+  if(s.compo.auto) h += `<p class="mut"><i>${s.compo.formees ? 'Équipes formées par les joueurs, complétées automatiquement' : 'Équipes générées automatiquement'}</i></p>`;
   return acc('e:' + s.id, 'Équipes du jour', '', h, false);
 }
 function aperoBloc(s){
@@ -1157,18 +1192,21 @@ function dessiner(){
     if(!confirm('Générer les équipes maintenant ? Le résultat sera définitif (seuls les admins pourront le modifier).')) return;
     run(async () => { b.disabled = true; etat.set('e:' + b.dataset.gen, true); const r = await edge({action: 'auto', seance: b.dataset.gen, joueur: moi}); toast(r.deja ? 'Les équipes existaient déjà' : 'Équipes générées'); await maj(); });
   });
-  // Équipes libres : toucher une moitié de terrain, ou y glisser son nom
-  const placer = (sid, t) => run(async () => { etat.set('e:' + sid, true); await rpc('choisir_equipe', {p_seance: sid, p_joueur: moi, p_equipe: t < 0 ? null : t}); await maj(); });
+  // Équipes libres (v38) : créer, inviter (toucher ou glisser un prénom), répondre, quitter, retirer une invitation
+  const lib = (sid, f, msg) => run(async () => { etat.set('e:' + sid, true); await f(); if(msg) toast(msg); await maj(); });
+  const inviter = (sid, j) => lib(sid, () => rpc('libre_inviter', {p_seance: sid, p_joueur: moi, p_invite: j}), 'Invitation envoyée');
+  act('[data-lc]', b => lib(b.dataset.lc, () => rpc('libre_creer', {p_seance: b.dataset.lc, p_joueur: moi}), 'Équipe créée : invite tes partenaires'));
+  act('[data-lq]', b => { if(confirm('Quitter ton équipe ?')) lib(b.dataset.lq, () => rpc('libre_quitter', {p_seance: b.dataset.lq, p_joueur: moi})); });
+  act('[data-lok]', b => lib(b.closest('[data-libre]').dataset.libre, () => rpc('libre_repondre', {p_equipe: b.dataset.lok, p_joueur: moi, p_ok: true}), 'Tu as rejoint l’équipe'));
+  act('[data-lno]', b => lib(b.closest('[data-libre]').dataset.libre, () => rpc('libre_repondre', {p_equipe: b.dataset.lno, p_joueur: moi, p_ok: false})));
+  act('[data-lx]', b => { if(confirm('Retirer cette invitation ?')) lib(b.dataset.lx, () => rpc('libre_annuler', {p_seance: b.dataset.lx, p_joueur: moi, p_invite: b.dataset.j})); });
   let lg = null, sansClic = false;
-  A.querySelectorAll('[data-libre]').forEach(box => {
-    const sid = box.dataset.libre;
-    box.querySelectorAll('.zone.pick').forEach(z => {
-      z.onclick = e => { if(sansClic){ sansClic = false; return; } if(e.target.closest('[data-lm]')) return; placer(sid, +z.dataset.lt); };
-      z.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); placer(sid, +z.dataset.lt); } };
-    });
-    const c = box.querySelector('[data-lm]'); if(!c) return;
-    const cible = (x, y) => { const el = document.elementFromPoint(x, y), z = el && el.closest('[data-libre] .zone'); return z && box.contains(z) && (z.classList.contains('pick') || z.classList.contains('pool')) ? z : null; };
-    const marquer = z => { box.querySelectorAll('.zone.over').forEach(e => e.classList.remove('over')); if(z) z.classList.add('over'); };
+  A.querySelectorAll('[data-li]').forEach(c => {
+    const sid = c.dataset.li, box = c.closest('[data-libre]');
+    c.onclick = () => { if(sansClic){ sansClic = false; return; } if(confirm(`Inviter ${c.dataset.n} dans ton équipe ?`)) inviter(sid, c.dataset.j); };
+    c.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); c.onclick(); } };
+    const cible = (x, y) => { const el = document.elementFromPoint(x, y), z = el && el.closest('[data-ldrop]'); return z && box.contains(z) ? z : null; };
+    const marquer = z => { box.querySelectorAll('.over').forEach(e => e.classList.remove('over')); if(z) z.classList.add('over'); };
     c.onpointerdown = e => { lg = {x: e.clientX, y: e.clientY, pid: e.pointerId, moved: false, ghost: null}; try{ c.setPointerCapture(e.pointerId); }catch(err){} };
     c.onpointermove = e => {
       if(!lg || e.pointerId !== lg.pid) return;
@@ -1180,11 +1218,10 @@ function dessiner(){
       const d = lg; lg = null; if(d.ghost) d.ghost.remove(); marquer(null); c.classList.remove('dragging');
       if(!d.moved || e.type === 'pointercancel') return;
       sansClic = true; setTimeout(() => { sansClic = false; }, 400);
-      const z = cible(e.clientX, e.clientY); if(z) placer(sid, +z.dataset.lt);
+      if(cible(e.clientX, e.clientY)) inviter(sid, c.dataset.j);
     };
     c.onpointerup = fin; c.onpointercancel = fin;
   });
-  act('[data-lq]', b => placer(b.dataset.lq, -1));
   act('[data-ao]', b => { const f = b.closest('.aperobox').querySelector('.apf'); f.hidden = false; f.querySelector('input').focus(); });
   act('[data-an]', b => ap(b.dataset.an, 'non'));
   act('[data-av]', b => ap(b.dataset.av, 'oui', b.previousElementSibling.value.trim()));
@@ -1620,10 +1657,10 @@ async function adminEquipes(s, repris = null){
   }
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
-  let publie = compo && !repris ? JSON.stringify([compo.terrains, Array.from({length: 2 * compo.terrains}, (_, t) => (compo.equipes[t] || []).slice().sort()), !!compo.libre]) : null;   // dernière version vue des joueurs
-  const signature = () => JSON.stringify([C, calc().map(L => L.slice().sort()), libre]);
+  let publie = compo && !repris && !libre ? JSON.stringify([compo.terrains, Array.from({length: 2 * compo.terrains}, (_, t) => (compo.equipes[t] || []).slice().sort()), !!compo.libre]) : null;   // dernière version vue des joueurs
+  const signature = () => JSON.stringify([C, calc().map(L => L.slice().sort()), false]);
   function majPub(){   // barre du bas, et brouillon gardé en mémoire tant qu'il n'est pas publié
-    const b = $('#sv'), qq = libre || lst.some((x, i) => placé(i)), change = publie !== signature();
+    const b = $('#sv'), qq = lst.some((x, i) => placé(i)), change = publie !== signature();
     b.disabled = !qq || !change; b.textContent = !qq ? 'Aucune équipe à publier' : !change ? 'Équipes publiées' : publie ? 'Publier les changements' : 'Publier les équipes';
     $('#cl').hidden = !publie;
     if(change && (qq || publie)) brouillonsEq.set(s.id, {C, Cmax, mode, inclSurs, garder, avert, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]))});
@@ -1716,7 +1753,7 @@ async function adminEquipes(s, repris = null){
     $('#app').innerHTML = seanceTete(s, 'eq', d) + `
       ${ENV === 'preprod' ? `<div style="margin-bottom:12px">${acc('rm', 'Remplir la séance', 'test', `<p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
         <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div>`, false)}</div>` : ''}
-      ${libre ? '<div class="box"><b>Équipes libres</b><p class="mut sm" style="margin-top:2px">Chaque joueur « Présent » se place lui-même jusqu’au début de la séance. Tu peux placer et déplacer tout le monde. Pour figer les équipes, désactive « Équipes libres » dans Infos.</p></div>'
+      ${libre ? '<div class="box"><b>Équipes libres</b><p class="mut sm" style="margin-top:2px">Les joueurs « Présent » forment leurs équipes par invitations jusqu’au début de la séance ; à l’heure du début, elles sont complétées et publiées automatiquement. Publier ici avant arrête les équipes libres (les équipes en formation sont perdues).</p></div>'
         : s.auto && !compo ? `<div class="box"><b>Génération automatique à ${hh(s.debut)}</b><p class="mut sm" style="margin-top:2px">Si tu publies des équipes avant, elles sont gardées. Se règle dans Infos.</p></div>` : ''}
       <div class="box">
         <div class="cfg">
@@ -1744,7 +1781,8 @@ async function adminEquipes(s, repris = null){
     });
     $('#nt').onchange = e => { C = Cmax = +e.target.value; rendre(); };
     $('#sv').onclick = () => run(async () => { const sig = signature(), b = $('#sv'); b.disabled = true;
-      try{ await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: libre ? {terrains: C, equipes: calc(), libre: true} : {terrains: C, equipes: calc()}}); publie = sig; toast(libre ? 'Publié : les joueurs peuvent choisir leur équipe' : 'Équipes publiées : les joueurs les voient sur la séance'); }
+      if(libre && !confirm('Publier ces équipes arrête les équipes libres : les équipes en formation des joueurs seront perdues. Continuer ?')){ majPub(); return; }
+      try{ await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); publie = sig; toast('Équipes publiées : les joueurs les voient sur la séance'); }
       finally{ if(b.isConnected) majPub(); else if(publie === sig) brouillonsEq.delete(s.id); } });
     $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ? Les joueurs ne les verront plus.')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); brouillonsEq.delete(s.id); toast('Équipes effacées'); await adminEquipes(s); }); };
     $('#ps').onchange = e => { inclSurs = e.target.checked; };
@@ -1865,7 +1903,7 @@ async function adminInfos(s){
       <div class="cfg"><label class="fld">Début<input type="time" id="hd" value="${v.debut}" required></label><label class="fld">Fin<input type="time" id="hf" value="${v.fin}" required></label></div>
       ${sw('apero', 'Apéro après la séance', v.apero)}</div>
     ${reglEq ? `<div class="box"><b>Équipes</b>
-      ${sw('libre', 'Équipes libres', v.libre, '<small>Chaque joueur « Présent » choisit son équipe, jusqu’au début de la séance.</small>')}
+      ${sw('libre', 'Équipes libres', v.libre, '<small>Les joueurs forment leurs équipes par invitations ; au début de la séance, elles sont complétées et publiées.</small>')}
       ${sw('auto', 'Générer au début de la séance', v.auto, '<small id="autx"></small>')}</div>` : ''}
     <button class="prim sec" id="ann" style="width:100%;min-height:48px;${s.annulee ? '' : 'color:var(--ko)'}">${s.annulee ? 'Rétablir la séance' : 'Annuler la séance'}</button>
     <div class="pubb"><button id="sav"></button></div>`;
@@ -1874,7 +1912,7 @@ async function adminInfos(s){
   const maj = () => { const x = lire(), ch = cle(x) !== cle(enBase);
     if(reglEq){
       $('#auto').closest('.sw').classList.toggle('off', x.libre);
-      $('#autx').textContent = x.libre ? 'Sans effet avec les équipes libres.' : compo && !enBase.libre ? 'Sans effet : des équipes sont déjà publiées.'
+      $('#autx').textContent = x.libre ? 'Avec les équipes libres, la génération du début est automatique.' : compo && !enBase.libre ? 'Sans effet : des équipes sont déjà publiées.'
         : `${x.debut ? `À ${hh(x.debut)}, en` : 'En'} mode équilibré, publiées aussitôt. Il faut au moins 6 présents.`;
     }
     s.brInfos = ch ? x : null; $('#sav').disabled = !ch; $('#sav').textContent = ch ? 'Enregistrer' : 'Tout est enregistré'; };

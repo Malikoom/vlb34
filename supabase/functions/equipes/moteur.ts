@@ -64,6 +64,21 @@ export function choisirTerrains(n: number, max: number, min = 1): number {
   return choix;
 }
 
+/**
+ * Équipes libres (v38) : équipes formées par les joueurs (membres présents seulement, invitations ignorées).
+ * Si elles sont plus nombreuses que les places (2 par terrain), les plus petites sont dissoutes (tirage à égalité).
+ * Chaque équipe gardée reçoit une place tirée au hasard : c'est le « fixes » du moteur, qui complète en équilibrant.
+ */
+export function placerFormees(formees: string[][], k: number, rng: () => number = Math.random): Record<string, number> {
+  const ordre = formees.filter(t => t.length).map(t => ({ t, r: rng() }))
+    .sort((a, b) => b.t.length - a.t.length || a.r - b.r).slice(0, k).map(x => x.t);
+  const places = Array.from({ length: k }, (_, i) => i);
+  for (let i = places.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [places[i], places[j]] = [places[j], places[i]]; }
+  const fixes: Record<string, number> = {};
+  ordre.forEach((t, i) => t.forEach(n => { fixes[n] = places[i]; }));
+  return fixes;
+}
+
 // ---------- outils ----------
 function melanger<T>(a: T[], rng: () => number): T[] {
   const r = a.slice();

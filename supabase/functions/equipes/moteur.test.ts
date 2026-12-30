@@ -2,7 +2,7 @@
 // Lancer : node --experimental-strip-types --test supabase/functions/equipes/moteur.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generer, choisirTerrains, type Joueur, type Club } from './moteur.ts';
+import { generer, choisirTerrains, placerFormees, type Joueur, type Club } from './moteur.ts';
 
 function prng(seed: number) {
   let s = seed >>> 0;
@@ -419,4 +419,25 @@ test('24 joueurs sur 3 terrains : 3 matchs en 4 contre 4, dans les deux modes', 
     assert.deepEqual(r.equipes.map(t => t.length), [4, 4, 4, 4, 4, 4], `${mode} seed ${seed}`);
     assert.equal(r.nonPlaces.length, 0);
   }
+});
+
+// ---------- équipes libres (v38) ----------
+test('placerFormees : chaque équipe formée garde une place à elle', () => {
+  const f = placerFormees([['A', 'B', 'C'], ['D', 'E'], ['F']], 4, prng(3));
+  assert.equal(f.A, f.B); assert.equal(f.B, f.C); assert.equal(f.D, f.E);
+  assert.equal(new Set([f.A, f.D, f.F]).size, 3);
+  for (const v of Object.values(f)) assert.ok(v >= 0 && v < 4);
+});
+test('placerFormees : trop d\'équipes, les plus petites sont dissoutes', () => {
+  const f = placerFormees([['A'], ['B', 'C', 'D'], ['E', 'F'], ['G', 'H', 'I']], 2, prng(5));
+  assert.deepEqual(Object.keys(f).sort(), ['B', 'C', 'D', 'G', 'H', 'I']);
+});
+test('équipes libres : le moteur garde les équipes formées et complète', () => {
+  const js = jeu(16, 4);
+  const fixes = placerFormees([['J1', 'J5', 'J6'], ['J7', 'J8']], 4, prng(7));
+  const r = generer({ joueurs: js, terrains: 2, mode: 'equilibre', fixes, rng: prng(7) });
+  const ou = (n: string) => r.equipes.findIndex(t => t.includes(n));
+  assert.equal(ou('J1'), ou('J5')); assert.equal(ou('J5'), ou('J6')); assert.equal(ou('J7'), ou('J8'));
+  assert.equal(r.equipes.flat().length, 16);
+  for (const t of r.equipes) assert.ok(t.length >= 3 && t.length <= 6);
 });
