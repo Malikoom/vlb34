@@ -220,6 +220,11 @@ details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10p
 .chip.ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-140%);box-shadow:0 8px 18px rgba(0,0,0,.45);opacity:1}
 .zone.st .chip{cursor:default;touch-action:auto}
 .zone.pool{border:2px dashed var(--bd);border-radius:12px;min-height:56px;background:var(--card);margin-top:6px}
+.zone.pick{cursor:pointer}
+.zone.pick:hover{box-shadow:inset 0 0 0 2px rgba(237,196,6,.6)}
+.zone.mien{box-shadow:inset 0 0 0 3px var(--yel)}
+.zone.st .chip.drg{cursor:grab;touch-action:none}
+.zone.pool.lib{min-height:0;padding:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 details.autres{margin-top:10px}
 details.autres>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6px 0}
 .acc{margin-top:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card);overflow:hidden;color:var(--txt);font-size:1rem}
@@ -999,7 +1004,7 @@ async function maj(){
 setInterval(() => {
   const a = document.activeElement;
   if(!moi || modeNico || document.hidden || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
-  if(ongletActif() !== 'entr' || !seances.some(enCours)) return;
+  if(ongletActif() !== 'entr' || !seances.some(s => enCours(s) || (s.compo && s.compo.libre && !s.annulee && avantDebut(s)))) return;   // pendant la séance, ou équipes libres ouvertes
   maj().catch(() => {});
 }, 30000);
 async function charger(){
@@ -1049,7 +1054,31 @@ function parisMaintenant(){
 }
 const minutes = h => { const [a, b] = h.split(':'); return +a * 60 + +b; };
 const enCours = s => { const n = parisMaintenant(); return s.date === n.date && n.min >= minutes(s.debut) && n.min < minutes(s.fin); };
+// Équipes libres (v22) : Nico laisse chacun se placer ; ouvert jusqu'au début de la séance (heure de Paris)
+const avantDebut = s => { const n = parisMaintenant(); return s.date > n.date || (s.date === n.date && n.min < minutes(s.debut)); };
+function libreBloc(s){
+  const me = (joueurs.find(j => j.id === moi) || {}).prenom, pas = s.passeurs || [];
+  const C = s.compo.terrains || 1, eq = Array.from({length: 2 * C}, (_, t) => (s.compo.equipes || [])[t] || []);
+  const ouvert = avantDebut(s), peut = ouvert && s.moi === 'present', ou = eq.findIndex(L => L.includes(me));
+  const chip = n => { const m = n === me, p = pas.includes(n); return `<span class="chip ${m ? 'moi' : ''} ${p ? 'pas' : ''} ${m && peut ? 'drg' : ''}"${m && peut ? ' data-lm="1"' : ''}${p ? ' title="Passeur"' : ''}>${nomAv(n)}${p ? '<span class="sr"> (passeur)</span>' : ''}</span>`; };
+  const zone = (t, cls) => {
+    const L = eq[t], libre = peut && t !== ou && L.length < 6;
+    return `<div class="zone st ${cls} ${libre ? 'pick' : ''} ${t === ou ? 'mien' : ''}" data-lt="${t}"${libre ? ` role="button" tabindex="0" aria-label="Rejoindre l’équipe ${NOM(t)}"` : ''}><div class="zl"><span>${NOM(t)}</span><b class="${L.length >= 4 ? 'ok' : 'warn'}">${L.length}/6</b></div><div class="zc">${L.map(chip).join('')}</div></div>`;
+  };
+  let h;
+  if(!ouvert) h = '<p class="mut" style="margin:0">La séance a commencé : Nico finalise les équipes.</p>';
+  else if(s.moi !== 'present') h = '<p class="mut" style="margin:0">Nico propose que chacun choisisse son équipe. Réponds « Présent » pour te placer.</p>';
+  else if(ou < 0) h = `<p style="margin:0">Nico propose que chacun choisisse son équipe : touche une moitié de terrain, ou fais-y glisser ton nom.</p><div class="zone st pool lib" data-lt="-1">${chip(me)}<span class="mut sm" style="margin:0">pas encore placé(e)</span></div>`;
+  else h = `<p style="margin:0">Tu es dans l’équipe <b>${NOM(ou)}</b>. Touche une autre moitié pour changer, ou <button class="lnk" data-lq="${s.id}" style="padding:0">retire-toi</button>.</p>`;
+  for(let t = 0; t < C; t++) h += `<div class="court"><div class="ch">Terrain ${t + 1}</div><div class="cb">${zone(2 * t, 'g')}<div class="net" title="Filet"></div>${zone(2 * t + 1, 'd')}</div></div>`;
+  if(pas.length) h += LEG_PASSEUR;
+  const places = new Set(eq.flat()), reste = s.participants.filter(p => p.statut === 'present' && p.prenom !== me && !places.has(p.prenom));
+  if(reste.length) h += `<p class="mut sm">Présents pas encore placés : ${reste.map(p => esc(aff(p.prenom))).join(', ')}</p>`;
+  const n = places.size;
+  return `<div data-libre="${s.id}">${acc('e:' + s.id, 'Choisis ton équipe', `${n} placé${n > 1 ? 's' : ''}`, h, peut && ou < 0)}</div>`;
+}
 function equipesBloc(s){
+  if(s.compo && s.compo.libre && !s.annulee) return libreBloc(s);
   if(!s.compo || !s.compo.equipes){
     // Pas d'équipes : un joueur « Présent » peut les générer une fois la séance commencée
     if(s.moi !== 'present' || s.annulee || !enCours(s)) return '';
@@ -1127,6 +1156,34 @@ function dessiner(){
     if(!confirm('Générer les équipes maintenant ? Le résultat sera définitif (seuls les admins pourront le modifier).')) return;
     run(async () => { b.disabled = true; etat.set('e:' + b.dataset.gen, true); const r = await edge({action: 'auto', seance: b.dataset.gen, joueur: moi}); toast(r.deja ? 'Les équipes existaient déjà' : 'Équipes générées'); await maj(); });
   });
+  // Équipes libres : toucher une moitié de terrain, ou y glisser son nom
+  const placer = (sid, t) => run(async () => { etat.set('e:' + sid, true); await rpc('choisir_equipe', {p_seance: sid, p_joueur: moi, p_equipe: t < 0 ? null : t}); await maj(); });
+  let lg = null, sansClic = false;
+  A.querySelectorAll('[data-libre]').forEach(box => {
+    const sid = box.dataset.libre;
+    box.querySelectorAll('.zone.pick').forEach(z => {
+      z.onclick = e => { if(sansClic){ sansClic = false; return; } if(e.target.closest('[data-lm]')) return; placer(sid, +z.dataset.lt); };
+      z.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); placer(sid, +z.dataset.lt); } };
+    });
+    const c = box.querySelector('[data-lm]'); if(!c) return;
+    const cible = (x, y) => { const el = document.elementFromPoint(x, y), z = el && el.closest('[data-libre] .zone'); return z && box.contains(z) && (z.classList.contains('pick') || z.classList.contains('pool')) ? z : null; };
+    const marquer = z => { box.querySelectorAll('.zone.over').forEach(e => e.classList.remove('over')); if(z) z.classList.add('over'); };
+    c.onpointerdown = e => { lg = {x: e.clientX, y: e.clientY, pid: e.pointerId, moved: false, ghost: null}; try{ c.setPointerCapture(e.pointerId); }catch(err){} };
+    c.onpointermove = e => {
+      if(!lg || e.pointerId !== lg.pid) return;
+      if(!lg.moved){ if(Math.hypot(e.clientX - lg.x, e.clientY - lg.y) < 8) return; lg.moved = true; lg.ghost = c.cloneNode(true); lg.ghost.classList.add('ghost'); document.body.appendChild(lg.ghost); c.classList.add('dragging'); }
+      lg.ghost.style.left = e.clientX + 'px'; lg.ghost.style.top = e.clientY + 'px'; marquer(cible(e.clientX, e.clientY));
+    };
+    const fin = e => {
+      if(!lg || e.pointerId !== lg.pid) return;
+      const d = lg; lg = null; if(d.ghost) d.ghost.remove(); marquer(null); c.classList.remove('dragging');
+      if(!d.moved || e.type === 'pointercancel') return;
+      sansClic = true; setTimeout(() => { sansClic = false; }, 400);
+      const z = cible(e.clientX, e.clientY); if(z) placer(sid, +z.dataset.lt);
+    };
+    c.onpointerup = fin; c.onpointercancel = fin;
+  });
+  act('[data-lq]', b => placer(b.dataset.lq, -1));
   act('[data-ao]', b => { const f = b.closest('.aperobox').querySelector('.apf'); f.hidden = false; f.querySelector('input').focus(); });
   act('[data-an]', b => ap(b.dataset.an, 'non'));
   act('[data-av]', b => ap(b.dataset.av, 'oui', b.previousElementSibling.value.trim()));
@@ -1467,7 +1524,7 @@ async function adminListe(){
   const badges = (s, h) => { const bd = [];
     if(s.nb_attente) bd.push(`<span class="bd inv">${s.nb_attente} invité${s.nb_attente > 1 ? 's' : ''} à valider</span>`);
     if(s.annulee) bd.push('<span class="bd">Annulée</span>');
-    if(cm[s.id]) bd.push('<span class="bd">Équipes publiées</span>'); else if(h) bd.push('<span class="bd">Équipes à faire</span>');
+    if(cm[s.id]) bd.push(cm[s.id].libre ? '<span class="bd">Équipes au choix des joueurs</span>' : '<span class="bd">Équipes publiées</span>'); else if(h) bd.push('<span class="bd">Équipes à faire</span>');
     if(s.equipes_match.length) bd.push(`<span class="bd">Match : ${s.equipes_match.join(', ')}</span>`);
     if(s.apero) bd.push('<span class="bd">Apéro</span>');
     return bd.join(''); };
@@ -1542,21 +1599,21 @@ async function adminEquipes(s, repris = null){
   d.joueurs.filter(j => j.statut === 'pas_sur').forEach(j => lst.push({n: j.prenom, k: 'pas_sur'}));
   d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
   const aff = lst.map(x => compo && !repris ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
-  let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [];
+  let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [], libre = !!(compo && compo.libre);
   const br = repris ? null : brouillonsEq.get(s.id);
   if(br){   // reprend le brouillon ; un joueur qui n'est plus disponible repart « à placer »
-    C = br.C; Cmax = br.Cmax; mode = br.mode; inclSurs = br.inclSurs; garder = br.garder; avert = br.avert;
+    C = br.C; Cmax = br.Cmax; mode = br.mode; if('libre' in br) libre = br.libre; inclSurs = br.inclSurs; garder = br.garder; avert = br.avert;
     lst.forEach((x, i) => { const v = br.aff[x.n]; aff[i] = v && (x.k === v.k || x.k === 'present') ? v.t : -1; });
   }
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
-  let publie = compo && !repris ? JSON.stringify([compo.terrains, Array.from({length: 2 * compo.terrains}, (_, t) => (compo.equipes[t] || []).slice().sort())]) : null;   // dernière version vue des joueurs
-  const signature = () => JSON.stringify([C, calc().map(L => L.slice().sort())]);
+  let publie = compo && !repris ? JSON.stringify([compo.terrains, Array.from({length: 2 * compo.terrains}, (_, t) => (compo.equipes[t] || []).slice().sort()), !!compo.libre]) : null;   // dernière version vue des joueurs
+  const signature = () => JSON.stringify([C, calc().map(L => L.slice().sort()), libre]);
   function majPub(){   // barre du bas, et brouillon gardé en mémoire tant qu'il n'est pas publié
-    const b = $('#sv'), qq = lst.some((x, i) => placé(i)), change = publie !== signature();
+    const b = $('#sv'), qq = libre || lst.some((x, i) => placé(i)), change = publie !== signature();
     b.disabled = !qq || !change; b.textContent = !qq ? 'Aucune équipe à publier' : !change ? 'Équipes publiées' : publie ? 'Publier les changements' : 'Publier les équipes';
     $('#cl').hidden = !publie;
-    if(change && (qq || publie)) brouillonsEq.set(s.id, {C, Cmax, mode, inclSurs, garder, avert, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]))});
+    if(change && (qq || publie)) brouillonsEq.set(s.id, {C, Cmax, mode, inclSurs, garder, avert, libre, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]))});
     else brouillonsEq.delete(s.id);
   }
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
@@ -1661,6 +1718,8 @@ async function adminEquipes(s, repris = null){
       <div class="stat" id="hint"></div>
       <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
       <div id="plateau"></div>
+      <div class="box" style="margin-top:14px"><label class="ck" style="margin:0"><input type="checkbox" id="lib" ${libre ? 'checked' : ''}>Les joueurs choisissent leur équipe</label>
+        <p class="mut sm">Chaque joueur « Présent » se place lui-même dans la moitié de terrain de son choix (6 max) jusqu’au début de la séance. Tu peux placer des joueurs à l’avance et déplacer tout le monde. Décoche puis publie pour figer les équipes.</p></div>
       <div class="acts"><button class="prim sec" id="cl" hidden>Effacer les équipes publiées</button></div>
       <div class="pubb"><button id="sv"></button></div>`;
     lierTete(s); lierAcc($('#app'));
@@ -1672,10 +1731,11 @@ async function adminEquipes(s, repris = null){
     });
     $('#nt').onchange = e => { C = Cmax = +e.target.value; rendre(); };
     $('#sv').onclick = () => run(async () => { const sig = signature(), b = $('#sv'); b.disabled = true;
-      try{ await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); publie = sig; toast('Équipes publiées : les joueurs les voient sur la séance'); }
+      try{ await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: libre ? {terrains: C, equipes: calc(), libre: true} : {terrains: C, equipes: calc()}}); publie = sig; toast(libre ? 'Publié : les joueurs peuvent choisir leur équipe' : 'Équipes publiées : les joueurs les voient sur la séance'); }
       finally{ if(b.isConnected) majPub(); else if(publie === sig) brouillonsEq.delete(s.id); } });
     $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ? Les joueurs ne les verront plus.')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); brouillonsEq.delete(s.id); toast('Équipes effacées'); await adminEquipes(s); }); };
     $('#ps').onchange = e => { inclSurs = e.target.checked; };
+    $('#lib').onchange = e => { libre = e.target.checked; majPub(); };
     $('#md').onchange = e => { mode = e.target.value; };
     $('#inf').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
     $('#kp').onchange = e => { garder = e.target.checked; };
