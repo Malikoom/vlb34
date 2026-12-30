@@ -3,6 +3,8 @@
 // Actions :
 //   brouillon : un administrateur (profil, v18 ; code admin avant) demande une proposition ; rien n'est enregistré.
 //   auto      : un joueur « Présent » génère les équipes pendant la séance ; première demande gagnante, verrouillé.
+//   debut     : génération automatique à l'heure du début (v37), demandée par la base (pg_cron). Pas de contrôle d'accès : l'action
+//               ne fait que ce que l'admin a réglé (seances.auto_equipes), pendant la séance et si aucune équipe n'existe.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { generer, choisirTerrains, type Affinite, type Joueur, type Mode } from './moteur.ts';
 
@@ -126,16 +128,18 @@ async function brouillon(req: Request, b: any) {
   return rep(r);
 }
 
+const pendant = (s: any) => {
+  const now = maintenantParis();
+  return s.date === now.date && now.min >= enMinutes(s.debut) && now.min < enMinutes(s.fin);
+};
+
 async function auto(req: Request, b: any) {
   const { data: s } = await db.from('seances')
     .select('id, date, debut, fin, annulee, equipes_match, composition').eq('id', b.seance).maybeSingle();
   if (!s || s.annulee) return erreur('Séance indisponible');
   if (s.composition) return rep({ deja: true, composition: s.composition });
 
-  const now = maintenantParis();
-  if (s.date !== now.date || now.min < enMinutes(s.debut) || now.min >= enMinutes(s.fin)) {
-    return erreur('Disponible seulement pendant la séance');
-  }
+  if (!pendant(s)) return erreur('Disponible seulement pendant la séance');
   // v29 : le joueur vient de la session ; `joueur` envoyé par le site n'est accepté que tant que auth_stricte = 'non'
   let qui = await joueurSession(req);
   if (!qui) {
@@ -147,7 +151,20 @@ async function auto(req: Request, b: any) {
   const { data: moi } = await db.from('reponses').select('statut, joueurs!inner(actif)')
     .eq('seance_id', s.id).eq('joueur_id', qui).maybeSingle();
   if (!moi || moi.statut !== 'present' || !(moi as any).joueurs?.actif) return erreur('Réservé aux joueurs présents', 403);
+  return await composer(s);
+}
 
+async function debut(b: any) {
+  const { data: s } = await db.from('seances')
+    .select('id, date, debut, fin, annulee, equipes_match, composition, auto_equipes').eq('id', String(b.seance)).maybeSingle();
+  if (!s || s.annulee || !s.auto_equipes) return erreur('Génération automatique non demandée');
+  if (s.composition) return rep({ deja: true });   // équipes publiées par un admin, ou équipes libres
+  if (!pendant(s)) return erreur('Disponible seulement pendant la séance');
+  return await composer(s);
+}
+
+/** Génère (mode équilibré) et publie les équipes des joueurs « Présent » et des invités acceptés. */
+async function composer(s: any) {
   const joueurs = await candidats(s.id, false);
   if (joueurs.length < 6) return erreur('Pas assez de joueurs présents');
   const max = jourSemaine(s.date) === 2 ? 1 : (s.equipes_match?.length ? 2 : 3);
@@ -174,6 +191,7 @@ Deno.serve(async (req) => {
     const b = await req.json();
     if (b.action === 'brouillon') return await brouillon(req, b);
     if (b.action === 'auto') return await auto(req, b);
+    if (b.action === 'debut') return await debut(b);
     return erreur('Action inconnue');
   } catch (e) {
     console.error(e);

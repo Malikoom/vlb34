@@ -411,7 +411,7 @@ button.srow{display:grid;grid-template-columns:56px 1fr 18px;align-items:center;
 .duo .oui{background:#1a7f46}
 .itm{padding:10px 0;border-bottom:1px solid var(--bd)}.itm:last-child{border-bottom:0;padding-bottom:0}.itm:first-of-type{padding-top:0}
 .sw{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--bd);font-weight:600;cursor:pointer}
-.sw span{flex:1}
+.sw span{flex:1}.sw small{display:block;font-weight:400;font-size:.85rem;color:var(--mut)}.sw:has(small){padding:8px 0}.sw.off{opacity:.6}
 .sw input{appearance:none;-webkit-appearance:none;flex:none;width:48px;height:28px;margin:0;padding:0;border:0;border-radius:999px;background:#8792ad;position:relative;cursor:pointer}
 .sw input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .12s}
 .sw input:checked{background:#1a7f46}.sw input:checked::after{left:23px}
@@ -1521,10 +1521,11 @@ const domExt = x => esc(x.nom) + x.M.map(m => m.domicile ? ' (Dom)' : ' (Ext)').
 let passees = false, creerOuvert = false;   // liste des séances : à venir ou passées, formulaire de création ouvert ou non
 async function adminListe(){
   const ici = etape();
-  let l, cm, mc;
-  try{ [l, cm, mc] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({})),
-    rpc('matchs_liste', {p_joueur: moi}).catch(() => null)]); }
+  let l, cm, mc, au;
+  try{ [l, cm, mc, au] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({})),
+    rpc('matchs_liste', {p_joueur: moi}).catch(() => null), rpc('admin_seances_auto', {p_code: code}).catch(() => [])]); }
   catch(e){ toast(e.message); return; }
+  l.forEach(s => { s.auto = au.includes(s.id); });
   if(mc && mc.equipes) mt = mc;
   if(!ici()) return;   // sorti de l'écran pendant le chargement
   const j0 = ajd();
@@ -1535,7 +1536,7 @@ async function adminListe(){
   const badges = (s, h) => { const bd = [];
     if(s.nb_attente) bd.push(`<span class="bd inv">${s.nb_attente} invité${s.nb_attente > 1 ? 's' : ''} à valider</span>`);
     if(s.annulee) bd.push('<span class="bd">Annulée</span>');
-    if(cm[s.id]) bd.push(cm[s.id].libre ? '<span class="bd">Équipes au choix des joueurs</span>' : '<span class="bd">Équipes publiées</span>'); else if(h) bd.push('<span class="bd">Équipes à faire</span>');
+    if(cm[s.id]) bd.push(cm[s.id].libre ? '<span class="bd">Équipes libres</span>' : '<span class="bd">Équipes publiées</span>'); else if(s.auto && !s.annulee && s.date >= j0) bd.push(`<span class="bd">Équipes auto à ${hh(s.debut)}</span>`); else if(h) bd.push('<span class="bd">Équipes à faire</span>');
     if(s.equipes_match.length) bd.push(`<span class="bd">Match : ${matchsDu(s).map(domExt).join(', ')}</span>`);
     if(s.apero) bd.push('<span class="bd">Apéro</span>');
     return bd.join(''); };
@@ -1559,11 +1560,11 @@ async function adminListe(){
     const n = await rpc('admin_creer_seances', {p_code: code, p_du: du, p_au: au});
     creerOuvert = false; toast(`${n} séance(s) créée(s)`); adminListe();
   });
-  $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { adminSeance(l.find(s => s.id === b.dataset.d), 'pres'); window.scrollTo(0, 0); });
+  $('#app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { adminSeance(l.find(s => s.id === b.dataset.d), 'inf'); window.scrollTo(0, 0); });
 }
-// Une séance = un seul écran, trois parties : Inscrits, Équipes (séance à venir, non annulée), Infos
+// Une séance = un seul écran, trois parties : Infos (ouvert par défaut), Inscrits, Équipes (séance à venir, non annulée)
 const nbPresents = d => d.joueurs.filter(j => j.statut === 'present').length + d.invites.filter(i => i.statut === 'accepte').length;
-const PARTIES = s => [['pres', 'Inscrits'], ...(s.date >= ajd() && !s.annulee ? [['eq', 'Équipes']] : []), ['inf', 'Infos']];
+const PARTIES = s => [['inf', 'Infos'], ['pres', 'Inscrits'], ...(s.date >= ajd() && !s.annulee ? [['eq', 'Équipes']] : [])];
 function seanceTete(s, partie, d){
   const n = nbPresents(d);
   return `<div class="sh"><div class="l"><button class="rtb" id="ret" aria-label="Retour aux séances">${ICO.back}</button><div><b class="d">${fmt(s.date)}</b><span class="mut">${hh(s.debut)} à ${hh(s.fin)}${s.annulee ? ', annulée' : ''}</span></div><span class="pill" id="npr">${n} présent${n > 1 ? 's' : ''}</span></div>
@@ -1610,10 +1611,11 @@ async function adminEquipes(s, repris = null){
   d.joueurs.filter(j => j.statut === 'pas_sur').forEach(j => lst.push({n: j.prenom, k: 'pas_sur'}));
   d.joueurs.filter(j => j.statut !== 'present' && j.statut !== 'pas_sur').forEach(j => lst.push({n: j.prenom, k: j.statut || 'none'}));
   const aff = lst.map(x => compo && !repris ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
-  let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [], libre = !!(compo && compo.libre);
+  let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [];
+  const libre = !!(compo && compo.libre);   // équipes libres (v22) : réglées dans Infos
   const br = repris ? null : brouillonsEq.get(s.id);
   if(br){   // reprend le brouillon ; un joueur qui n'est plus disponible repart « à placer »
-    C = br.C; Cmax = br.Cmax; mode = br.mode; if('libre' in br) libre = br.libre; inclSurs = br.inclSurs; garder = br.garder; avert = br.avert;
+    C = br.C; Cmax = br.Cmax; mode = br.mode; inclSurs = br.inclSurs; garder = br.garder; avert = br.avert;
     lst.forEach((x, i) => { const v = br.aff[x.n]; aff[i] = v && (x.k === v.k || x.k === 'present') ? v.t : -1; });
   }
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
@@ -1624,7 +1626,7 @@ async function adminEquipes(s, repris = null){
     const b = $('#sv'), qq = libre || lst.some((x, i) => placé(i)), change = publie !== signature();
     b.disabled = !qq || !change; b.textContent = !qq ? 'Aucune équipe à publier' : !change ? 'Équipes publiées' : publie ? 'Publier les changements' : 'Publier les équipes';
     $('#cl').hidden = !publie;
-    if(change && (qq || publie)) brouillonsEq.set(s.id, {C, Cmax, mode, inclSurs, garder, avert, libre, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]))});
+    if(change && (qq || publie)) brouillonsEq.set(s.id, {C, Cmax, mode, inclSurs, garder, avert, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]))});
     else brouillonsEq.delete(s.id);
   }
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
@@ -1714,6 +1716,8 @@ async function adminEquipes(s, repris = null){
     $('#app').innerHTML = seanceTete(s, 'eq', d) + `
       ${ENV === 'preprod' ? `<div style="margin-bottom:12px">${acc('rm', 'Remplir la séance', 'test', `<p class="mut" style="margin:0">Outil de test (preprod) : tire au hasard les joueurs présents et remplace les présents actuels.</p>
         <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div>`, false)}</div>` : ''}
+      ${libre ? '<div class="box"><b>Équipes libres</b><p class="mut sm" style="margin-top:2px">Chaque joueur « Présent » se place lui-même jusqu’au début de la séance. Tu peux placer et déplacer tout le monde. Pour figer les équipes, désactive « Équipes libres » dans Infos.</p></div>'
+        : s.auto && !compo ? `<div class="box"><b>Génération automatique à ${hh(s.debut)}</b><p class="mut sm" style="margin-top:2px">Si tu publies des équipes avant, elles sont gardées. Se règle dans Infos.</p></div>` : ''}
       <div class="box">
         <div class="cfg">
           <label class="fld">Terrains (max)<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === Cmax ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -1729,8 +1733,6 @@ async function adminEquipes(s, repris = null){
       <div class="stat" id="hint"></div>
       <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
       <div id="plateau"></div>
-      <div class="box" style="margin-top:14px"><label class="ck" style="margin:0"><input type="checkbox" id="lib" ${libre ? 'checked' : ''}>Les joueurs choisissent leur équipe</label>
-        <p class="mut sm">Chaque joueur « Présent » se place lui-même dans la moitié de terrain de son choix (6 max) jusqu’au début de la séance. Tu peux placer des joueurs à l’avance et déplacer tout le monde. Décoche puis publie pour figer les équipes.</p></div>
       <div class="acts"><button class="prim sec" id="cl" hidden>Effacer les équipes publiées</button></div>
       <div class="pubb"><button id="sv"></button></div>`;
     lierTete(s); lierAcc($('#app'));
@@ -1746,7 +1748,6 @@ async function adminEquipes(s, repris = null){
       finally{ if(b.isConnected) majPub(); else if(publie === sig) brouillonsEq.delete(s.id); } });
     $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ? Les joueurs ne les verront plus.')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); brouillonsEq.delete(s.id); toast('Équipes effacées'); await adminEquipes(s); }); };
     $('#ps').onchange = e => { inclSurs = e.target.checked; };
-    $('#lib').onchange = e => { libre = e.target.checked; majPub(); };
     $('#md').onchange = e => { mode = e.target.value; };
     $('#inf').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
     $('#kp').onchange = e => { garder = e.target.checked; };
@@ -1849,31 +1850,42 @@ async function adminPresents(s, garde = null){
 // Infos : message, horaires, apéro, annulation (les matchs viennent du calendrier, v33) ; s.brInfos garde la saisie si on passe à une autre partie avant d'enregistrer
 async function adminInfos(s){
   const ici = etape();
-  let d;
-  try{ d = await rpc('admin_detail', {p_code: code, p_seance: s.id}); }
+  let d, cm, au;
+  try{ [d, cm, au] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour'), rpc('admin_seances_auto', {p_code: code})]); }
   catch(e){ toast(e.message); return; }
   if(!ici()) return;
-  const v = s.brInfos || {note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5)};
-  const sw = (id, l, on) => `<label class="sw"><span>${l}</span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
+  const compo = cm[s.id] || null, reglEq = s.date >= ajd() && !s.annulee; s.auto = au.includes(s.id);
+  const enBase = {note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5), libre: !!(compo && compo.libre), auto: s.auto};
+  const v = s.brInfos || enBase;
+  const sw = (id, l, on, sous = '') => `<label class="sw"><span>${l}${sous}</span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
   $('#app').innerHTML = seanceTete(s, 'inf', d) + `
     ${s.equipes_match.length ? `<div class="gr mt mj"><div class="gi" aria-hidden="true"><b>M</b></div><div><small class="gt">Match ce jour-là</small>
       ${matchsDu(s).map(x => `<p><b>${domExt(x)}</b>${x.M.map(m => `<span>${hh(m.heure)}, contre ${esc(advDe(m).nom)}</span>`).join('')}</p>`).join('')}</div></div>` : ''}
     <div class="box"><label for="note"><b>Message aux joueurs</b></label><input id="note" placeholder="Facultatif" value="${esc(v.note)}" style="width:100%;margin:6px 0 8px">
       <div class="cfg"><label class="fld">Début<input type="time" id="hd" value="${v.debut}" required></label><label class="fld">Fin<input type="time" id="hf" value="${v.fin}" required></label></div>
       ${sw('apero', 'Apéro après la séance', v.apero)}</div>
+    ${reglEq ? `<div class="box"><b>Équipes</b>
+      ${sw('libre', 'Équipes libres', v.libre, '<small>Chaque joueur « Présent » choisit son équipe, jusqu’au début de la séance.</small>')}
+      ${sw('auto', 'Générer au début de la séance', v.auto, '<small id="autx"></small>')}</div>` : ''}
     <button class="prim sec" id="ann" style="width:100%;min-height:48px;${s.annulee ? '' : 'color:var(--ko)'}">${s.annulee ? 'Rétablir la séance' : 'Annuler la séance'}</button>
     <div class="pubb"><button id="sav"></button></div>`;
-  const A = $('#app'), lire = () => ({note: $('#note').value, apero: $('#apero').checked, debut: $('#hd').value, fin: $('#hf').value});
-  const cle = x => JSON.stringify([x.note.trim(), !!x.apero, x.debut, x.fin]);
-  const maj = () => { const x = lire(), ch = cle(x) !== cle({note: s.note || '', apero: s.apero, debut: s.debut.slice(0, 5), fin: s.fin.slice(0, 5)});
+  const A = $('#app'), lire = () => ({note: $('#note').value, apero: $('#apero').checked, debut: $('#hd').value, fin: $('#hf').value, libre: reglEq ? $('#libre').checked : enBase.libre, auto: reglEq ? $('#auto').checked : enBase.auto});
+  const cle = x => JSON.stringify([x.note.trim(), !!x.apero, x.debut, x.fin, x.libre, x.auto]);
+  const maj = () => { const x = lire(), ch = cle(x) !== cle(enBase);
+    if(reglEq){
+      $('#auto').closest('.sw').classList.toggle('off', x.libre);
+      $('#autx').textContent = x.libre ? 'Sans effet avec les équipes libres.' : compo && !enBase.libre ? 'Sans effet : des équipes sont déjà publiées.'
+        : `${x.debut ? `À ${hh(x.debut)}, en` : 'En'} mode équilibré, publiées aussitôt. Il faut au moins 6 présents.`;
+    }
     s.brInfos = ch ? x : null; $('#sav').disabled = !ch; $('#sav').textContent = ch ? 'Enregistrer' : 'Tout est enregistré'; };
   const sauver = annulee => run(async () => {
     const x = lire();
     if(!x.debut || !x.fin) throw new Error('Indique l’heure de début et de fin.');
     if(x.fin <= x.debut) throw new Error('L’heure de fin doit être après l’heure de début.');
-    await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: x.note, p_apero: x.apero, p_debut: x.debut, p_fin: x.fin});
+    await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: x.note, p_apero: x.apero, p_debut: x.debut, p_fin: x.fin,
+      p_libre: x.libre === enBase.libre ? null : x.libre, p_auto: x.auto === enBase.auto ? null : x.auto});
     toast(annulee !== s.annulee ? (annulee ? 'Séance annulée' : 'Séance rétablie') : 'Enregistré');
-    Object.assign(s, {annulee, note: x.note.trim(), apero: x.apero, debut: x.debut, fin: x.fin, brInfos: null}); if(ici()) await adminInfos(s);
+    Object.assign(s, {annulee, note: x.note.trim(), apero: x.apero, debut: x.debut, fin: x.fin, auto: x.auto, brInfos: null}); if(ici()) await adminInfos(s);
   });
   maj(); lierTete(s);
   A.querySelectorAll('.box input').forEach(i => i.oninput = maj);
