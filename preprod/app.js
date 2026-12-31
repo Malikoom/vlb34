@@ -625,7 +625,7 @@ function libreBloc(s){
   const places = new Set(eqs.flatMap(e => e.membres)), attMon = new Set(mon ? mon.invites.map(i => i.prenom) : []);
   const libres = s.participants.filter(p => p.statut === 'present' && p.prenom !== me && !places.has(p.prenom) && !attMon.has(p.prenom)).map(p => p.prenom);
   const peutInviter = peut && (mon ? taille(mon) < tmax : eqs.length < nbmax);
-  let h = `<p style="margin:0">Chacun forme son équipe. Les équipes seront automatiquement constituées ou complétées à ${hh(s.debut)} en fonction des inscrits.</p>`;
+  let h = `<p style="margin:0">Chacun forme son équipe. Les joueurs restants viendront compléter automatiquement au début de la séance en fonction des inscrits.</p>`;
   if(!ouvert) h += '<p class="hint">La séance a commencé : les équipes sont en cours de constitution.</p>';
   else if(!present) h += '<p class="hint">Réponds « Présent » pour créer ton équipe ou en rejoindre une.</p>';
   if(peut) h += invs.map(e => { const par = (e.invites.find(i => i.prenom === me) || {}).par || e.membres[0];
