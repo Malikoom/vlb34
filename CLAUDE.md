@@ -19,7 +19,7 @@ Séances : mardi 12h-14h et jeudi 20h-22h, toujours au même lieu. Coach : Nico.
 
 - `index.html` ne contient plus l'URL ni la clé : il lit `config.js` dans son dossier (`window.VLB_CONFIG`). Hors prod, un bandeau jaune s'affiche et le `localStorage` est préfixé (`preprod:`) pour ne pas mélanger les deux sites (même domaine).
 - **Méthode** : on modifie `preprod/index.html` et on lance le SQL sur la base preprod ; on teste ; après validation de Seb, on lance le même SQL sur la prod PUIS on lance `python3 outils/versions.py --prod` (copie `index.html`, `app.js`, `style.css` et `sw.js` de la preprod vers la racine) et on pousse. Ces fichiers doivent rester identiques en dehors d'un chantier en cours.
-- **JS et CSS séparés (preprod)** : le code est dans `preprod/app.js` et `preprod/style.css` ; `index.html` ne garde que la structure. Avant CHAQUE push qui touche l'un des deux : `python3 outils/versions.py` (met à jour les `?v=` d'`index.html`, empreinte SHA-256 du contenu). Sans cela, les appareils gardent l'ancien fichier : le service worker les sert depuis son cache tant que le `?v=` ne change pas. Il ne garde que le contenu qui correspond à son `?v=`. Tant que la prod n'est pas passée, son `index.html` contient encore tout. Dans la suite de ce document, « `index.html` » désigne souvent du code qui est maintenant dans `app.js`.
+- **JS et CSS séparés (preprod et prod)** : le code est dans `app.js` et `style.css` ; `index.html` ne garde que la structure. Avant CHAQUE push qui touche l'un des deux : `python3 outils/versions.py` (met à jour les `?v=` d'`index.html`, empreinte SHA-256 du contenu). Sans cela, les appareils gardent l'ancien fichier : le service worker les sert depuis son cache tant que le `?v=` ne change pas. Il ne garde que le contenu qui correspond à son `?v=`. Dans la suite de ce document, « `index.html` » désigne souvent du code qui est maintenant dans `app.js`.
 - **Edge Function** : déployer d'abord sur la preprod, puis sur la prod.
 - **Données preprod** : copie des vraies données prod (niveaux compris, code admin identique), faite par SQL, jamais via un fichier du dépôt. Rafraîchir la copie si besoin en la refaisant.
 - `keepalive.yml` pingue les deux bases chaque jour (URL et clé lues dans les deux `config.js`) : un projet gratuit se met en pause après 7 jours sans activité.
@@ -53,6 +53,8 @@ Quand une migration remplace une fonction RPC, pousser `index.html` seulement ap
 Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des profils (niveaux réels) n'est JAMAIS dans le dépôt, les affinités réelles non plus.
 
 ## Lancement en prod (liens personnels, espace perso, matchs, appli, notifications)
+**Passage du 01/01/2027** : v22, v37, v38 et v39 lancées sur la prod en une seule migration (état final identique à la preprod, `choisir_equipe` jamais créée), Edge Function `equipes` identique à la preprod, puis `python3 outils/versions.py --prod` : équipes libres, génération automatique au début, Infos en premier, Dom / Ext, JS et CSS séparés, logo léger. Les fichiers du site sont de nouveau identiques.
+
 **Passage du 27/12/2026** : v35 et v36 (une seule fonction `avatar_valide`) lancées sur la prod, puis `cp preprod/index.html index.html` : mélange des thèmes, éditeur sans onglets aux lignes qui défilent, nouveaux choix d'avatar. Les deux `index.html` sont identiques.
 
 **Passage du 26/12/2026** : v32, v33 et v34 lancées sur la prod (une seule migration), puis site : sondages, notif de réponse aux invités, admin à onglets, horaires modifiables, « aime » réciproque. Le même soir, v31 (avatars Classique / Manga, formes de visage) passée sur la prod et `cp preprod/index.html index.html` : les deux `index.html` sont de nouveau identiques.
@@ -78,7 +80,7 @@ Dans l'ordre, chaque étape seulement après le feu vert de Seb :
 - Les photos d'actus supprimées ou remplacées restent dans le bucket (1 Go gratuit, ~100 Ko par photo).
 
 ## Fonctionnalités en place
-- Onglets **Entraînements** et **Actus** sous le header « Volley Loisir Beaulieu » (logo : preprod `preprod/icons/logo.jpg`, 192 px, 8 Ko, réglé dans `config.js` ; `logo.jpg` à la racine, 275 Ko, reste la source des icônes et le logo de la prod tant qu'elle n'est pas passée : copier alors le fichier dans `icons/` et changer `logo` dans `config.js`).
+- Onglets **Entraînements** et **Actus** sous le header « Volley Loisir Beaulieu » (logo : `icons/logo.jpg` de chaque environnement, 192 px, 8 Ko, réglé dans `config.js` ; `logo.jpg` à la racine, 275 Ko, reste la source des icônes).
 - Réponses Présent / Pas sûr(e) / Absent / Match (re-tap = annuler). Bouton Match clignotant si l'équipe du joueur a un match ce jour-là.
 - Accordéons : « Qui vient ? » (groupes avec icône), « Équipes du jour » (terrains visuels, nom du joueur surligné), bloc Apéro (replié une fois répondu).
 - Apéro : coché par Nico par séance ; le joueur répond oui + ce qu'il apporte, ou non ; il ne modifie que sa propre ligne.
