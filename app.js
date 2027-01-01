@@ -55,7 +55,7 @@ async function rpc(fn, args, reessai = true){
   const h = {apikey:CLE,'Content-Type':'application/json'};
   const t = await jetonValide();
   if(t) h.Authorization = 'Bearer ' + t;   // session anonyme rattachée à un joueur : le serveur sait qui parle
-  const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, {method:'POST', headers:h, body:JSON.stringify(args || {})});
+  const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, {method:'POST', headers:h, body:JSON.stringify(args || {}), keepalive: fn === 'admin_garder_equipes'});   // keepalive : part même si l'appli se ferme
   const j = await r.json().catch(() => null);
   if(r.status === 401 && t && reessai){ await rafraichir(true); return rpc(fn, args, false); }   // jeton refusé : on le renouvelle une fois
   if(!r.ok) throw new Error((j && j.message) || 'Erreur réseau');
@@ -1102,9 +1102,9 @@ const domExt = x => esc(x.nom) + x.M.map(m => m.domicile ? ' (Dom)' : ' (Ext)').
 let passees = false, creerOuvert = false;   // liste des séances : à venir ou passées, formulaire de création ouvert ou non
 async function adminListe(){
   const ici = etape();
-  let l, cm, mc, au;
-  try{ [l, cm, mc, au] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({})),
-    rpc('matchs_liste', {p_joueur: moi}).catch(() => null), rpc('admin_seances_auto', {p_code: code}).catch(() => [])]); }
+  let l, cm, mc, au, brs;
+  try{ [l, cm, mc, au, brs] = await Promise.all([rpc('seances_liste', {p_joueur: null, p_jours_arriere: 21}), rpc('equipes_du_jour').catch(() => ({})),
+    rpc('matchs_liste', {p_joueur: moi}).catch(() => null), rpc('admin_seances_auto', {p_code: code}).catch(() => []), Promise.all([...brEq.keys()].map(envoyerEq)).then(() => rpc('admin_equipes_brouillons', {p_code: code})).catch(() => ({}))]); }
   catch(e){ toast(e.message); return; }
   l.forEach(s => { s.auto = au.includes(s.id); });
   if(mc && mc.equipes) mt = mc;
@@ -1117,7 +1117,8 @@ async function adminListe(){
   const badges = (s, h) => { const bd = [];
     if(s.nb_attente) bd.push(`<span class="bd inv">${s.nb_attente} invité${s.nb_attente > 1 ? 's' : ''} à valider</span>`);
     if(s.annulee) bd.push('<span class="bd">Annulée</span>');
-    if(cm[s.id]) bd.push(cm[s.id].libre ? '<span class="bd">Équipes libres</span>' : '<span class="bd">Équipes publiées</span>'); else if(s.auto && !s.annulee && s.date >= j0) bd.push(`<span class="bd">Équipes auto à ${hh(s.debut)}</span>`); else if(h) bd.push('<span class="bd">Équipes à faire</span>');
+    if(cm[s.id]) bd.push(cm[s.id].libre ? '<span class="bd">Équipes libres</span>' : '<span class="bd">Équipes publiées</span>'); else if(s.auto && !s.annulee && s.date >= j0) bd.push(`<span class="bd">Équipes auto à ${hh(s.debut)}</span>`); else if(h && !brs[s.id]) bd.push('<span class="bd">Équipes à faire</span>');
+    if(brs[s.id] && !s.annulee) bd.push('<span class="bd">Équipes en brouillon</span>');
     if(s.equipes_match.length) bd.push(`<span class="bd">Match : ${matchsDu(s).map(domExt).join(', ')}</span>`);
     if(s.apero) bd.push('<span class="bd">Apéro</span>');
     return bd.join(''); };
@@ -1173,11 +1174,37 @@ function choisirTerrains(n, max, min = 1){
 }
 let nbRemplir = 12;   // dernier nombre choisi dans « Remplir la séance » (outil de test, preprod seulement, v27)
 // repris : réglages gardés après « Remplir la séance » ; tout le monde repart alors « à placer »
-const brouillonsEq = new Map();   // équipes pas encore publiées, gardées si on change d'écran (id de séance -> brouillon)
+// Brouillon des équipes (v41) : enregistré en base peu après chaque changement, commun aux admins, invisible des joueurs.
+// Par séance : v = version connue (0 = pas de brouillon), c = contenu à envoyer (undefined = rien, null = supprimer),
+// t = minuterie, p = file d'attente (un envoi à la fois), maj = l'écran ouvert, prévenu du résultat.
+const brEq = new Map(), appareilEq = Array.from(crypto.getRandomValues(new Uint32Array(3)), x => x.toString(36)).join('');
+const etatEq = id => { if(!brEq.has(id)) brEq.set(id, {v: 0, c: undefined, t: 0, p: Promise.resolve(), maj: () => {}}); return brEq.get(id); };
+function garderEq(id, c){ const e = etatEq(id); e.c = c; clearTimeout(e.t); e.t = setTimeout(() => envoyerEq(id), 600); e.maj('attente'); }
+// Renvoie true si le brouillon a changé ailleurs (notre version est alors abandonnée)
+function envoyerEq(id){
+  const e = etatEq(id); clearTimeout(e.t);
+  return e.p = e.p.then(async () => {
+    if(e.c === undefined) return false;
+    const c = e.c; e.c = undefined;
+    if(c === null && !e.v){ e.maj('rien'); return false; }
+    try{
+      const r = await rpc('admin_garder_equipes', {p_code: code, p_seance: id, p_contenu: c, p_version: e.v, p_appareil: appareilEq});
+      if(r.conflit){ clearTimeout(e.t); e.c = undefined; e.maj('conflit', r.par); return true; }
+      e.v = r.version;
+      if(e.c === undefined) e.maj(c ? 'ok' : 'rien');
+    }catch(x){ if(e.c === undefined) e.c = c; e.maj('erreur'); }   // gardé, renvoyé au prochain changement ou au retour du réseau
+    return false;
+  });
+}
+const viderEq = () => brEq.forEach((e, id) => { if(e.c !== undefined) envoyerEq(id); });
+document.addEventListener('visibilitychange', viderEq); addEventListener('pagehide', viderEq); addEventListener('online', viderEq);
 async function adminEquipes(s, repris = null){
   const ici = etape();
-  let d, cm, rp;
-  try{ [d, cm, rp] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({}))]); }
+  const eb = etatEq(s.id);
+  let d, cm, rp, bs;
+  await envoyerEq(s.id);   // un envoi en attente part avant de relire
+  try{ [d, cm, rp, bs] = await Promise.all([rpc('admin_detail', {p_code: code, p_seance: s.id}), rpc('equipes_du_jour').catch(() => ({})), rpc('admin_passeurs', {p_code: code}).catch(() => ({})),
+    rpc('admin_equipes_brouillons', {p_code: code})]); }
   catch(e){ toast(e.message); return; }
   if(!ici()) return;
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
@@ -1194,21 +1221,35 @@ async function adminEquipes(s, repris = null){
   const aff = lst.map(x => compo && !repris ? compo.equipes.findIndex(L => L.includes(x.n)) : -1);
   let selI = -1, drag = null, inclSurs = repris ? repris.inclSurs : false, garder = false, mode = repris ? repris.mode : 'equilibre', avert = [];
   const libre = !!(compo && compo.libre);   // équipes libres (v22) : réglées dans Infos
-  const br = repris ? null : brouillonsEq.get(s.id);
+  const enBase = bs[s.id] || null;
+  if(eb.c === undefined) eb.v = enBase ? enBase.version : 0;
+  const br = repris ? null : eb.c !== undefined ? eb.c : enBase && enBase.contenu;   // eb.c : pas encore parti (réseau coupé)
+  let perdus = [];   // placés dans le brouillon, plus disponibles depuis
   if(br){   // reprend le brouillon ; un joueur qui n'est plus disponible repart « à placer »
     C = br.C; Cmax = br.Cmax; mode = br.mode; inclSurs = br.inclSurs; garder = br.garder; avert = br.avert;
     lst.forEach((x, i) => { const v = br.aff[x.n]; aff[i] = v && (x.k === v.k || x.k === 'present') ? v.t : -1; });
+    perdus = Object.keys(br.aff).filter(n => { const i = lst.findIndex(x => x.n === n); return i < 0 || aff[i] < 0; });
   }
   const placé = i => aff[i] >= 0 && aff[i] < 2 * C;
   const calc = () => { const eq = Array.from({length: 2 * C}, () => []); lst.forEach((x, i) => { if(placé(i)) eq[aff[i]].push(x.n); }); return eq; };
   let publie = compo && !repris && !libre ? JSON.stringify([compo.terrains, Array.from({length: 2 * compo.terrains}, (_, t) => (compo.equipes[t] || []).slice().sort()), !!compo.libre]) : null;   // dernière version vue des joueurs
   const signature = () => JSON.stringify([C, calc().map(L => L.slice().sort()), false]);
-  function majPub(){   // barre du bas, et brouillon gardé en mémoire tant qu'il n'est pas publié
+  // Brouillon à garder : null si rien à publier ou rien de changé. Seuls les joueurs placés y sont.
+  const contenu = () => publie !== signature() && (publie || lst.some((x, i) => placé(i)))
+    ? {C, Cmax, mode, inclSurs, garder, avert, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]).filter((x, i) => placé(i)))} : null;
+  let dernier;   // dernier brouillon noté (texte) ; indéfini tant que l'écran n'a pas été affiché : ouvrir la séance ne modifie pas le brouillon
+  function noter(){ const c = contenu(), t = JSON.stringify(c); if(t === dernier) return; dernier = t; garderEq(s.id, c); }
+  eb.maj = (etatBr, par) => {
+    if(!ici()) return;
+    if(etatBr === 'conflit'){ toast(par ? `Brouillon modifié entre-temps par ${par} : voici sa version` : 'Brouillon publié ou abandonné entre-temps : équipes rechargées'); run(() => adminEquipes(s)); return; }
+    const p = $('#bre'); if(!p) return;
+    if(etatBr !== 'attente') p.hidden = etatBr !== 'erreur';   // rien à l'écran quand tout va bien
+  };
+  function majPub(){   // barre du bas, et brouillon enregistré tant qu'il n'est pas publié
     const b = $('#sv'), qq = lst.some((x, i) => placé(i)), change = publie !== signature();
     b.disabled = !qq || !change; b.textContent = !qq ? 'Aucune équipe à publier' : !change ? 'Équipes publiées' : publie ? 'Publier les changements' : 'Publier les équipes';
-    $('#cl').hidden = !publie;
-    if(change && (qq || publie)) brouillonsEq.set(s.id, {C, Cmax, mode, inclSurs, garder, avert, aff: Object.fromEntries(lst.map((x, i) => [x.n, {t: aff[i], k: x.k}]))});
-    else brouillonsEq.delete(s.id);
+    $('#cl').hidden = !publie; $('#aba').hidden = !contenu();   // un brouillon existe
+    if(dernier !== undefined) noter();
   }
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
   // Un seul passeur surligné par équipe : rôle le plus haut (2 puis 1), égalité départagée par
@@ -1289,6 +1330,8 @@ async function adminEquipes(s, repris = null){
       toast('Proposition générée : ajuste, puis publie');
     } finally { b.disabled = false; }
   }
+  // Publie (ou efface) à son tour dans la file des envois ; la base supprime le brouillon en même temps
+  const sauver = p_compo => { const r = eb.p.then(() => rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo})); eb.p = r.then(() => { eb.v = 0; return false; }, () => false); return r; };
   const zoneSous = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.zone:not(.st)'); };
   const surligner = z => { document.querySelectorAll('.zone.over').forEach(e => e.classList.remove('over')); if(z) z.classList.add('over'); };
   const finDrag = () => { if(drag && drag.ghost) drag.ghost.remove(); surligner(null); drag = null; };
@@ -1315,7 +1358,7 @@ async function adminEquipes(s, repris = null){
       <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
       <div id="plateau"></div>
       <div class="acts"><button class="prim sec" id="cl" hidden>Effacer les équipes publiées</button></div>
-      <div class="pubb"><button id="sv"></button></div>`;
+      <div class="pubb"><p id="bre" role="status" hidden>Brouillon pas encore enregistré : vérifie ta connexion</p><div><button id="aba" hidden>Abandonner</button><button id="sv"></button></div></div>`;
     lierTete(s); lierAcc($('#app'));
     if($('#b4')) $('#b4').onclick = () => run(async () => {
       const b = $('#b4'); nbRemplir = +$('#rnb').value; b.disabled = true;
@@ -1326,13 +1369,19 @@ async function adminEquipes(s, repris = null){
     $('#nt').onchange = e => { C = Cmax = +e.target.value; rendre(); };
     $('#sv').onclick = () => run(async () => { const sig = signature(), b = $('#sv'); b.disabled = true;
       if(libre && !confirm('Publier ces équipes arrête les équipes libres : les équipes en formation des joueurs seront perdues. Continuer ?')){ majPub(); return; }
-      try{ await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: {terrains: C, equipes: calc()}}); publie = sig; toast('Équipes publiées : les joueurs les voient sur la séance'); }
-      finally{ if(b.isConnected) majPub(); else if(publie === sig) brouillonsEq.delete(s.id); } });
-    $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ? Les joueurs ne les verront plus.')) run(async () => { await rpc('admin_sauver_equipes', {p_code: code, p_seance: s.id, p_compo: null}); brouillonsEq.delete(s.id); toast('Équipes effacées'); await adminEquipes(s); }); };
-    $('#ps').onchange = e => { inclSurs = e.target.checked; };
-    $('#md').onchange = e => { mode = e.target.value; };
+      const p_compo = {terrains: C, equipes: calc()};
+      if(await envoyerEq(s.id)) return;   // brouillon modifié ailleurs : on le relit au lieu de publier une version dépassée
+      try{ await sauver(p_compo); publie = sig; noter(); toast('Équipes publiées : les joueurs les voient sur la séance'); }
+      finally{ if(b.isConnected) majPub(); } });
+    $('#aba').onclick = () => { if(confirm(publie ? 'Abandonner le brouillon et revenir aux équipes publiées ?' : 'Abandonner le brouillon ? Les équipes préparées seront perdues.')) run(async () => {
+      garderEq(s.id, null); if(await envoyerEq(s.id)) return;
+      if(eb.c !== undefined) throw new Error('Brouillon pas encore supprimé : vérifie ta connexion');
+      toast('Brouillon abandonné'); await adminEquipes(s); }); };
+    $('#cl').onclick = () => { if(confirm('Effacer les équipes de cette séance ? Les joueurs ne les verront plus.' + (contenu() ? ' Ton brouillon sera effacé aussi.' : ''))) run(async () => { await sauver(null); clearTimeout(eb.t); eb.c = undefined; toast('Équipes effacées'); await adminEquipes(s); }); };
+    $('#ps').onchange = e => { inclSurs = e.target.checked; noter(); };
+    $('#md').onchange = e => { mode = e.target.value; noter(); };
     $('#inf').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
-    $('#kp').onchange = e => { garder = e.target.checked; };
+    $('#kp').onchange = e => { garder = e.target.checked; noter(); };
     $('#rnd').onclick = () => {
       if(mode === 'aleatoire'){ avert = []; if(!garder) aff.fill(-1); aleatoire(); } else run(generer);
     };
@@ -1369,6 +1418,10 @@ async function adminEquipes(s, repris = null){
     majPlat();
   }
   rendre();
+  if(repris || (br && !contenu() && publie)) dernier = '';   // présents retirés au hasard, ou brouillon identique aux équipes publiées : il n'a plus lieu d'être
+  else dernier = JSON.stringify(contenu());
+  if(dernier === '') noter(); else if(eb.c !== undefined) eb.maj('erreur');
+  if(perdus.length) toast(`Plus disponible${perdus.length > 1 ? 's' : ''} : ${perdus.join(', ')}`);
 }
 // Inscrits : invités à valider, filtres avec les nombres, puis une ligne par joueur ou invité (retoucher la réponse l'enlève)
 const FILTRES = [['tous', 'Tous'], ['present', 'Présents'], ['pas_sur', 'Pas sûrs'], ['match', 'Match'], ['absent', 'Absents'], ['', 'Sans réponse']];
@@ -1718,7 +1771,8 @@ async function adminAffinites(){
 
 // ---------- Onglets et Actus ----------
 // imgApercu : image de l’actu en cours d’édition ; imgSrc : 'photo' (envoyée par Nico, prioritaire) ou 'lien' (Microlink)
-let actus = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null, enEdition = null;
+// brouillons : actus préparées par les admins, jamais chargées hors du mode admin (null = chargement impossible)
+let actus = [], brouillons = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null, enEdition = null;
 const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
 function pastille(){
@@ -1958,31 +2012,44 @@ function reacts(a){
   return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
 }
 // Sondage d’une actu : un vote par joueur, modifiable ; retaper son choix retire le vote. Résultats et prénoms visibles de tous.
-function sondage(a){
+// apercu : dans un brouillon, choix affichés mais inactifs
+function sondage(a, apercu){
   if(!a.sondage) return '';
   const V = a.votes || [], mien = (V.find(x => x.id && x.id === moi) || {}).choix;
   return `<div class="sdg" role="group" aria-label="Sondage">${a.sondage.question ? `<div class="q">${esc(a.sondage.question)}</div>` : ''}${a.sondage.choix.map((c, i) => {
     const L = V.filter(x => x.choix === i), pc = V.length ? Math.round(100 * L.length / V.length) : 0;
     const qui = L.filter(x => x.prenom).map(x => x.id === moi ? `<b>${esc(aff(x.prenom))}</b>` : esc(aff(x.prenom))).join(', ');
-    return `<button class="sdc ${mien === i ? 'on' : ''}" data-vo="${a.id}" data-c="${i}" aria-pressed="${mien === i}"><i style="width:${pc}%"></i><span>${mien === i ? '✓ ' : ''}${esc(c)}</span><b>${L.length}</b></button>${qui ? `<div class="sdv">${qui}</div>` : ''}`; }).join('')}
-    <div class="sdv" style="margin-top:6px">${V.length ? `${V.length} vote${V.length > 1 ? 's' : ''}` : 'Aucun vote pour l’instant'} · les prénoms sont visibles${mien === undefined ? '' : ' · retape ton choix pour l’annuler'}</div></div>`;
+    return `<button class="sdc ${mien === i ? 'on' : ''}" data-vo="${a.id}" data-c="${i}" aria-pressed="${mien === i}" ${apercu ? 'disabled' : ''}><i style="width:${pc}%"></i><span>${mien === i ? '✓ ' : ''}${esc(c)}</span><b>${L.length}</b></button>${qui ? `<div class="sdv">${qui}</div>` : ''}`; }).join('')}
+    <div class="sdv" style="margin-top:6px">${apercu ? 'Le vote ouvrira à la publication.</div></div>' : `${V.length ? `${V.length} vote${V.length > 1 ? 's' : ''}` : 'Aucun vote pour l’instant'} · les prénoms sont visibles${mien === undefined ? '' : ' · retape ton choix pour l’annuler'}</div></div>`}`;
 }
 async function pageActus(){
   const ici = modeNico ? etape() : () => !modeNico && ongletActif() === 'actus';
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
-  await chargerActus();
+  await Promise.all([chargerActus(), modeNico ? rpc('admin_brouillons', {p_code: code}).then(x => { brouillons = x; }, () => { brouillons = null; }) : 0]);
   if(!ici()) return;
   store.set('actus_vu', String(maxA())); pastille();
   const adm = modeNico, A = $('#app'), aujd = ajd();
-  const ed = adm && enEdition ? actus.find(a => a.id === enEdition) : null;
+  const edB = adm && enEdition ? (brouillons || []).find(b => b.id === enEdition) : null;   // brouillon en cours de modification
+  const ed = edB || (adm && enEdition ? actus.find(a => a.id === enEdition) : null);
   if(!ed) enEdition = null;
   // état du formulaire : vide, ou rempli avec l’actu à modifier (sans relancer l’aperçu de son lien)
   imgApercu = ed && ed.image ? ed.image : null; imgSrc = imgApercu ? (imgApercu.includes('/storage/v1/object/public/actus/') ? 'photo' : 'lien') : null;
   urlApercu = ed ? (ed.url || '') : ''; apercuP = ed ? Promise.resolve() : null;
   const dom = u => { try{ return new URL(u).hostname.replace(/^www\./, '') }catch(e){ return u } };
   const v = k => ed ? esc(ed[k] || '') : '';
+  // contenu d’une actu, publiée ou en brouillon ; tete = petite ligne au-dessus du titre
+  const corps = (a, tete) => {
+    const img = a.image && /^https:\/\//i.test(a.image) ? `<img class="thumb" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.closest('.im').remove()">` : '';
+    const ouvre = a.url && /^https?:\/\//i.test(a.url);
+    return `${img ? (ouvre ? `<a class="im" href="${esc(a.url)}" target="_blank" rel="noopener">${img}</a>` : `<div class="im">${img}</div>`) : ''}
+        <small class="mut">${tete}</small>
+        <h3>${a.titre ? esc(a.titre) : '<span class="mut">Sans titre</span>'}</h3>
+        ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
+        ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
+        ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}`;
+  };
   const aVote = !!(ed && ed.sondage && (ed.votes || []).length);   // choix figés dès le premier vote
-  A.innerHTML = (adm ? `<div class="box" id="fa"><b>${ed ? 'Modifier l’actu' : 'Publier une actu'}</b>
+  A.innerHTML = (adm ? `<div class="box" id="fa"><b>${edB ? 'Modifier le brouillon' : ed ? 'Modifier l’actu' : 'Publier une actu'}</b>
       <input id="at" placeholder="Titre (ex. Tournoi mixte de Lunel)" maxlength="120" style="width:100%;margin-top:8px" value="${v('titre')}">
       <input id="au" type="url" inputmode="url" placeholder="Lien https://… (facultatif)" maxlength="500" style="width:100%;margin-top:8px" value="${v('url')}">
       <p class="mut" style="margin:4px 0 0;font-size:.85rem">L’aperçu (titre, image) se récupère tout seul une fois le lien collé. Une photo ajoutée passe avant l’image du lien.</p>
@@ -1994,28 +2061,27 @@ async function pageActus(){
       <textarea id="ax" rows="3" maxlength="4000" placeholder="Texte (facultatif)">${v('texte')}</textarea>
       <label class="ck"><input type="checkbox" id="sdo" ${ed && ed.sondage ? 'checked' : ''}>Ajouter un sondage</label>
       <div id="sdf" ${ed && ed.sondage ? '' : 'hidden'}>
-        <input id="sdq" maxlength="200" placeholder="Question (facultatif si le titre suffit)" aria-label="Question du sondage" value="${ed && ed.sondage ? esc(ed.sondage.question) : ''}">
+        <input id="sdq" maxlength="200" placeholder="Question (facultatif si le titre suffit)" aria-label="Question du sondage" value="${ed && ed.sondage ? esc(ed.sondage.question || '') : ''}">
         ${[0, 1, 2, 3].map(i => `<input data-sdc maxlength="60" placeholder="Choix ${i + 1}${i > 1 ? ' (facultatif)' : ''}" aria-label="Choix ${i + 1}" value="${ed && ed.sondage ? esc(ed.sondage.choix[i] || '') : ''}" ${aVote ? 'disabled' : ''}>`).join('')}
         ${aVote ? '<p class="mut" style="margin:6px 0 0;font-size:.85rem">Des joueurs ont déjà voté : les choix ne peuvent plus changer. Décocher « Ajouter un sondage » efface le sondage et ses votes.</p>' : ''}
       </div>
       <label class="ck"><input type="checkbox" id="ap" ${ed && ed.epingle ? 'checked' : ''}>Épingler en haut</label>
-      <button class="prim" id="pub">${ed ? 'Enregistrer' : 'Publier'}</button>
-      ${ed ? '<button class="lnk" id="ann" style="margin-left:12px">Annuler</button>' : ''}</div>` : '')
-    + (actus.length ? actus.map(a => {
-        const img = a.image && /^https:\/\//i.test(a.image) ? `<img class="thumb" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.closest('.im').remove()">` : '';
-        const ouvre = a.url && /^https?:\/\//i.test(a.url);
-        return `<article class="box actu ${a.epingle ? 'pin' : ''} ${a.date_evenement && a.date_evenement < aujd ? 'past' : ''} ${ed && ed.id === a.id ? 'edit' : ''}">
-        ${img ? (ouvre ? `<a class="im" href="${esc(a.url)}" target="_blank" rel="noopener">${img}</a>` : `<div class="im">${img}</div>`) : ''}
-        <small class="mut">${a.epingle ? '📌 ' : ''}Publié le ${new Date(a.created_at).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}</small>
-        <h3>${esc(a.titre)}</h3>
-        ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
-        ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
-        ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
+      <div class="fab"><button class="prim" id="pub">${ed && !edB ? 'Enregistrer' : 'Publier'}</button>
+      ${ed && !edB ? '' : `<button class="prim sec" id="brou">${edB ? 'Enregistrer le brouillon' : 'Garder en brouillon'}</button>`}
+      ${ed ? '<button class="lnk" id="ann">Annuler</button>' : ''}</div></div>` : '')
+    + (adm && !brouillons ? '<div class="box mut">Les brouillons n’ont pas pu être chargés. Rouvre cet écran pour réessayer.</div>' : '')
+    + (adm && brouillons && brouillons.length ? `<h2 class="brt">Brouillons <small class="mut">visibles des admins seulement</small></h2>${brouillons.map(b => `<article class="box actu brou ${edB && edB.id === b.id ? 'edit' : ''}">
+        ${corps(b, `${b.epingle ? '📌 ' : ''}Brouillon · modifié le ${new Date(b.maj_le).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}`)}
+        ${sondage(b, true)}
+        <div class="aa"><button class="lnk" data-bpub="${b.id}">Publier</button>
+          <button class="lnk" data-mod="${b.id}">Modifier</button>
+          <button class="lnk" data-bdel="${b.id}">Supprimer</button></div></article>`).join('')}<h2 class="brt">Publiées</h2>` : '')
+    + (actus.length ? actus.map(a => `<article class="box actu ${a.epingle ? 'pin' : ''} ${a.date_evenement && a.date_evenement < aujd ? 'past' : ''} ${ed && ed.id === a.id ? 'edit' : ''}">
+        ${corps(a, `${a.epingle ? '📌 ' : ''}Publié le ${new Date(a.created_at).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}`)}
         ${sondage(a)}${reacts(a)}
         ${adm ? `<div class="aa"><button class="lnk" data-mod="${a.id}">Modifier</button>
           <button class="lnk" data-pin="${a.id}" data-v="${a.epingle ? 0 : 1}">${a.epingle ? 'Désépingler' : '📌 Épingler'}</button>
-          <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`;
-      }).join('')
+          <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`).join('')
       : '<div class="box mut">Pas encore d’actu.</div>');
   A.querySelectorAll('[data-re]').forEach(b => b.onclick = () => run(async () => {
     if(!moi) throw new Error('Choisis d’abord ton prénom dans l’onglet Entraînements.');
@@ -2041,18 +2107,44 @@ async function pageActus(){
     $('#afb').onclick = () => $('#af').click();
     $('#af').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) envoyerPhoto(f); };
     if(ed) $('#ann').onclick = () => { enEdition = null; pageActus(); };
-    $('#pub').onclick = () => run(async () => {
+    // contenu du formulaire ; un brouillon peut être incomplet, une actu publiée non
+    const lire = async () => {
       if($('#au').value.trim()) await apercuLien();   // attend l’aperçu s’il est encore en cours
-      const titre = $('#at').value.trim(); if(!titre) throw new Error('Il faut un titre.');
-      let sd = {};   // {} = pas de sondage
-      if($('#sdo').checked){
-        const choix = [...A.querySelectorAll('[data-sdc]')].map(i => i.value.trim()).filter(Boolean);
-        if(choix.length < 2) throw new Error('Il faut au moins 2 choix pour le sondage.');
-        sd = {question: $('#sdq').value.trim(), choix};
-      } else if(aVote && !confirm('Retirer le sondage et effacer ses votes ?')) return;
-      const p = {p_code: code, p_sondage: sd, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
-      if(ed) await rpc('admin_modifier_actu', {...p, p_id: ed.id}); else await rpc('admin_publier_actu', p);
-      toast(ed ? 'Actu modifiée' : 'Actu publiée'); enEdition = null; pageActus();
+      const choix = [...A.querySelectorAll('[data-sdc]')].map(i => i.value.trim()).filter(Boolean);
+      return {p_code: code, p_sondage: $('#sdo').checked ? {question: $('#sdq').value.trim(), choix} : {},   // {} = pas de sondage
+        p_titre: $('#at').value.trim(), p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
+    };
+    const verifier = p => {
+      if(!p.p_titre) throw new Error('Il faut un titre.');
+      if(p.p_sondage.choix && p.p_sondage.choix.length < 2) throw new Error('Il faut au moins 2 choix pour le sondage.');
+    };
+    // un seul envoi à la fois : un double appui ne crée pas deux actus ni deux brouillons
+    const envoi = f => run(async () => {
+      const L = A.querySelectorAll('#pub, #brou, [data-bpub]');
+      L.forEach(x => x.disabled = true);
+      try{ await f(); }finally{ L.forEach(x => x.disabled = false); }
+    });
+    $('#pub').onclick = () => envoi(async () => {
+      const p = await lire(); verifier(p);
+      if(aVote && !p.p_sondage.choix && !confirm('Retirer le sondage et effacer ses votes ?')) return;
+      if(edB) await rpc('admin_publier_brouillon', {...p, p_id: edB.id});
+      else if(ed) await rpc('admin_modifier_actu', {...p, p_id: ed.id}); else await rpc('admin_publier_actu', p);
+      toast(ed && !edB ? 'Actu modifiée' : 'Actu publiée'); enEdition = null; pageActus();
+    });
+    if($('#brou')) $('#brou').onclick = () => envoi(async () => {
+      await rpc('admin_enregistrer_brouillon', {...await lire(), p_id: edB ? edB.id : null});
+      toast('Brouillon enregistré'); enEdition = null; pageActus();
+    });
+    A.querySelectorAll('[data-bpub]').forEach(x => x.onclick = () => envoi(async () => {
+      const b = brouillons.find(y => y.id === x.dataset.bpub);
+      const p = {p_code: code, p_id: b.id, p_titre: b.titre, p_texte: b.texte, p_url: b.url, p_date: b.date_evenement, p_image: b.image, p_epingle: b.epingle, p_sondage: b.sondage || {}};
+      verifier(p);
+      if(!confirm('Publier cette actu ? Les joueurs seront prévenus par une notification.')) return;
+      await rpc('admin_publier_brouillon', p);
+      toast('Actu publiée'); if(enEdition === b.id) enEdition = null; pageActus();
+    }));
+    A.querySelectorAll('[data-bdel]').forEach(x => x.onclick = () => {
+      if(confirm('Supprimer ce brouillon ?')) run(async () => { await rpc('admin_supprimer_brouillon', {p_code: code, p_id: x.dataset.bdel}); if(enEdition === x.dataset.bdel) enEdition = null; pageActus(); });
     });
     A.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { enEdition = b.dataset.mod; pageActus().then(() => $('#fa').scrollIntoView({behavior: 'smooth'})); });
     A.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => run(async () => {

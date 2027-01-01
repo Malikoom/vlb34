@@ -53,6 +53,8 @@ Quand une migration remplace une fonction RPC, pousser `index.html` seulement ap
 Ces fichiers SQL sont dans `migrations/` (aucun secret). Le script d'import des profils (niveaux réels) n'est JAMAIS dans le dépôt, les affinités réelles non plus.
 
 ## Lancement en prod (liens personnels, espace perso, matchs, appli, notifications)
+**Passage du 01/01/2027 (soir)** : v40 et v41 lancées sur la prod en une seule migration, puis `python3 outils/versions.py --prod` : brouillons d'actus et brouillon des équipes. Pas de changement d'Edge Function. Les fichiers du site sont identiques.
+
 **Passage du 01/01/2027** : v22, v37, v38 et v39 lancées sur la prod en une seule migration (état final identique à la preprod, `choisir_equipe` jamais créée), Edge Function `equipes` identique à la preprod, puis `python3 outils/versions.py --prod` : équipes libres, génération automatique au début, Infos en premier, Dom / Ext, JS et CSS séparés, logo léger. Les fichiers du site sont de nouveau identiques.
 
 **Passage du 27/12/2026** : v35 et v36 (une seule fonction `avatar_valide`) lancées sur la prod, puis `cp preprod/index.html index.html` : mélange des thèmes, éditeur sans onglets aux lignes qui défilent, nouveaux choix d'avatar. Les deux `index.html` sont identiques.
