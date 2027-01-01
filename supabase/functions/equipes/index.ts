@@ -166,8 +166,11 @@ async function debut(b: any) {
 }
 
 async function formees(seance: string, presents: Set<string>): Promise<string[][]> {
-  const { data } = await db.from('equipes_libres_joueurs').select('equipe_id, joueurs!inner(prenom)')
-    .eq('seance_id', seance).eq('statut', 'membre');
+  // deux clés étrangères vers joueurs (joueur_id, invite_par) : la relation doit être nommée, sinon PostgREST refuse la requête
+  const { data, error } = await db.from('equipes_libres_joueurs')
+    .select('equipe_id, joueurs!equipes_libres_joueurs_joueur_id_fkey!inner(prenom)')
+    .eq('seance_id', seance).eq('statut', 'membre').order('created_at');
+  if (error) throw error;   // ne jamais publier en ignorant les équipes formées : nouvel essai 5 minutes plus tard
   const par = new Map<string, string[]>();
   for (const x of (data ?? []) as any[]) {
     const n = x.joueurs?.prenom; if (!n || !presents.has(n)) continue;
@@ -176,15 +179,23 @@ async function formees(seance: string, presents: Set<string>): Promise<string[][
   return [...par.values()];
 }
 
+/** Un match à domicile occupe un terrain ; un match à l'extérieur, non. */
+async function matchDomicile(date: string): Promise<boolean> {
+  const { data, error } = await db.from('matchs_comp').select('id').eq('date', date).eq('domicile', true).limit(1);
+  if (error) throw error;
+  return !!data?.length;
+}
+
 /** Génère (mode équilibré) et publie les équipes des joueurs « Présent » et des invités acceptés. */
 async function composer(s: any, libre = false) {
   const joueurs = await candidats(s.id, false);
   if (joueurs.length < 6) return erreur('Pas assez de joueurs présents');
-  const max = jourSemaine(s.date) === 2 ? 1 : (s.equipes_match?.length ? 2 : 3);
-  const C = choisirTerrains(joueurs.length, max);
+  const max = jourSemaine(s.date) === 2 ? 1 : (await matchDomicile(s.date) ? 2 : 3);
   const affinites = await affinitesPour(joueurs);
-  const fixes = libre ? placerFormees(await formees(s.id, new Set(joueurs.map(j => j.n))), 2 * C) : undefined;
-  const r = generer({ joueurs, terrains: C, mode: 'equilibre', affinites, fixes });
+  const { terrains, fixes, prets } = libre
+    ? placerFormees(await formees(s.id, new Set(joueurs.map(j => j.n))), joueurs.length, max)
+    : { terrains: choisirTerrains(joueurs.length, max), fixes: undefined, prets: 0 };
+  const r = generer({ joueurs, terrains, mode: 'equilibre', affinites, fixes, prets, exact: libre });
   const compo = {
     terrains: r.terrains, equipes: r.equipes, remplacants: r.nonPlaces,
     auto: true, genere_le: new Date().toISOString(), ...(libre ? { formees: true } : {}),
@@ -197,6 +208,10 @@ async function composer(s: any, libre = false) {
     const { data: ex } = await db.from('seances').select('composition').eq('id', s.id).maybeSingle();
     return rep({ deja: true, composition: ex?.composition ?? compo });
   }
+  // un joueur a pu se déclarer absent pendant le calcul (base sans v39 : fonction absente, sans gravité)
+  const { data: js } = await db.from('joueurs').select('id').in('prenom', joueurs.map(j => j.n));
+  const { error } = await db.rpc('equipes_retirer_absents', { p_seance: s.id, p_joueurs: (js ?? []).map((j: any) => j.id) });
+  if (error) console.error(error);
   return rep({ deja: false, composition: compo });
 }
 

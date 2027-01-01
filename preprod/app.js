@@ -607,23 +607,31 @@ const enCours = s => { const n = parisMaintenant(); return s.date === n.date && 
 // au début de la séance, l'appli garde les équipes formées, les complète et publie (Edge Function « equipes », action debut).
 const avantDebut = s => { const n = parisMaintenant(); return s.date > n.date || (s.date === n.date && n.min < minutes(s.debut)); };
 const libTailleMax = s => ((s.nb ? s.nb.present : 0) + (s.nb_invites || 0)) <= 24 ? 4 : 5;
-const libNbMax = s => 2 * (new Date(s.date + 'T12:00:00').getDay() === 2 ? 1 : s.equipes_match.length ? 2 : 3);
+// Terrains disponibles : 1 le mardi, sinon 3, ou 2 s'il y a un match à domicile (un match à l'extérieur n'en occupe pas ; lieu inconnu = domicile)
+const terrainsDispo = s => new Date(s.date + 'T12:00:00').getDay() === 2 ? 1 : matchsDu(s).some(x => !x.M.length || x.M.some(m => m.domicile)) ? 2 : 3;
+// 2 équipes par terrain, et pas plus d'une pour 3 inscrits (nombre pair, 2 au moins) : même calcul que libre_nb_max (v39)
+const libNbMax = s => 2 * Math.max(1, Math.min(terrainsDispo(s), Math.floor(((s.nb ? s.nb.present : 0) + (s.nb_invites || 0)) / 6)));
 function libreBloc(s){
   const me = (joueurs.find(j => j.id === moi) || {}).prenom, eqs = s.libres || [];
   const ouvert = avantDebut(s), present = s.moi === 'present', peut = ouvert && present;
+  eqs.forEach(e => { e.demandes = e.demandes || []; });
   const mon = eqs.find(e => e.membres.includes(me)), invs = eqs.filter(e => e.invites.some(i => i.prenom === me));
-  const tmax = libTailleMax(s), nbmax = libNbMax(s), taille = e => e.membres.length + e.invites.length;
+  const tmax = libTailleMax(s), nbmax = libNbMax(s), taille = e => e.membres.length + e.invites.length + e.demandes.length;
   const idDe = n => (parPrenom(n) || {}).id;
-  const ch = (n, k = '', attrs = '') => `<span class="chip ${k}"${attrs}>${nomAv(n)}${k.includes('att') ? '<i>en attente</i>' : ''}</span>`;
-  const cpt = e => `${e.membres.length}${e.invites.length ? ` + ${e.invites.length} en attente` : ''}`;
+  const ch = (n, k = '', attrs = '', note = 'en attente') => `<span class="chip ${k}"${attrs}>${nomAv(n)}${k.includes('att') ? `<i>${note}</i>` : ''}</span>`;
+  const cpt = e => `${e.membres.length}${taille(e) > e.membres.length ? ` + ${taille(e) - e.membres.length} en attente` : ''}`;
   const nomEq = e => e === mon ? 'Mon équipe' : `Équipe de ${esc(aff(e.membres[0]))}`;
+  // Demander à rejoindre (v39) : joueur présent sans équipe ; un membre accepte ou refuse
+  const boutonDem = e => !peut || mon || invs.includes(e) || (eqs.some(x => x.demandes.includes(me)) && !e.demandes.includes(me)) ? '' : e.demandes.includes(me) ? `<button class="lnkq" data-lda="${e.id}">Annuler ma demande</button>`
+    : taille(e) < tmax ? `<button class="dem" data-ld="${e.id}">Demander à rejoindre</button>` : '<p class="hint">Équipe complète, réponses en attente comprises.</p>';
   const carteEq = (e, mine) => `<div class="teq ${mine ? 'mine' : ''}"${mine && peut ? ` data-ldrop="${s.id}"` : ''}><div class="th">${nomEq(e)}<small>${cpt(e)}</small></div><div class="zc">`
     + e.membres.map(n => ch(n, n === me ? 'moi' : '')).join('')
     + e.invites.map(i => ch(i.prenom, 'att', mine && peut ? ` data-lx="${s.id}" data-j="${idDe(i.prenom)}" role="button" tabindex="0" title="Retirer l’invitation"` : '')).join('')
+    + e.demandes.map(n => ch(n, 'att dem', '', n === me ? 'ta demande' : 'demande')).join('')
     + (mine && peut && taille(e) < tmax ? '<span class="slot">Glisse un nom ici</span>' : '')
-    + `</div>${mine && peut ? `<p class="hint">${taille(e) < tmax ? `Glisse un prénom de la liste dans ton équipe, ou touche-le, pour l’inviter (${tmax} joueurs maximum, invitations comprises).` : `Ton équipe est complète (${tmax} joueurs, invitations comprises).`} Touche un nom en attente pour retirer l’invitation.</p><button class="lnkq" data-lq="${s.id}">Quitter l’équipe</button>` : ''}</div>`;
+    + `</div>${mine && peut ? `<p class="hint">${taille(e) < tmax ? `Glisse un prénom de la liste dans ton équipe, ou touche-le, pour l’inviter (${tmax} joueurs maximum, invitations et demandes comprises).` : `Ton équipe est complète (${tmax} joueurs, invitations et demandes comprises).`} Touche un nom en attente pour retirer l’invitation.</p><button class="lnkq" data-lq="${s.id}">Quitter l’équipe</button>` : ''}${mine ? '' : boutonDem(e)}</div>`;
   const places = new Set(eqs.flatMap(e => e.membres)), attMon = new Set(mon ? mon.invites.map(i => i.prenom) : []);
-  const libres = s.participants.filter(p => p.statut === 'present' && p.prenom !== me && !places.has(p.prenom) && !attMon.has(p.prenom)).map(p => p.prenom);
+  const libres = s.participants.filter(p => p.statut === 'present' && p.prenom !== me && !places.has(p.prenom) && !attMon.has(p.prenom) && !(mon && mon.demandes.includes(p.prenom))).map(p => p.prenom);
   const peutInviter = peut && (mon ? taille(mon) < tmax : eqs.length < nbmax);
   let h = `<p style="margin:0">Chacun forme son équipe. Les joueurs restants viendront compléter automatiquement au début de la séance en fonction des inscrits.</p>`;
   if(!ouvert) h += '<p class="hint">La séance a commencé : les équipes sont en cours de constitution.</p>';
@@ -631,16 +639,18 @@ function libreBloc(s){
   if(peut) h += invs.map(e => { const par = (e.invites.find(i => i.prenom === me) || {}).par || e.membres[0];
     return `<div class="invt"><b>${esc(aff(par))}</b> t’invite dans son équipe<div class="zc">${e.membres.map(n => ch(n)).join('')}${ch(me, 'att')}</div>
       <div class="r2"><button class="ok" data-lok="${e.id}">Rejoindre</button><button class="no" data-lno="${e.id}">Refuser</button></div>${mon ? '<p class="hint" style="color:#fff">Tu es déjà dans une équipe : quitte-la pour rejoindre celle-ci.</p>' : ''}</div>`; }).join('');
+  if(peut && mon) h += mon.demandes.map(n => `<div class="invt"><b>${esc(aff(n))}</b> veut rejoindre ton équipe
+      <div class="r2" style="margin-top:8px"><button class="ok" data-ldok="${mon.id}" data-j="${idDe(n)}">Accepter</button><button class="no" data-ldno="${mon.id}" data-j="${idDe(n)}">Refuser</button></div></div>`).join('');
   if(peut && !mon) h += eqs.length < nbmax
     ? `<button class="prim big" data-lc="${s.id}" data-ldrop="${s.id}">Créer mon équipe</button><p class="hint">Ou glisse directement un prénom de la liste sur ce bouton : ton équipe est créée et l’invitation part.</p>`
-    : `<p class="hint">Plus de place pour une nouvelle équipe (${nbmax} au maximum) : rejoins-en une en te faisant inviter.</p>`;
+    : `<p class="hint">Plus de place pour une nouvelle équipe (${nbmax} au maximum) : demande à en rejoindre une ci-dessous.</p>`;
   if(mon) h += `<div class="eqf">${carteEq(mon, true)}</div>`;
   const autres = eqs.filter(e => e !== mon);
   if(autres.length) h += `<h3 class="sech" style="margin:14px 0 0">${mon ? 'Autres équipes' : 'Équipes en formation'}</h3><div class="eqf">${autres.map(e => carteEq(e, false)).join('')}</div>`;
-  if(libres.length) h += `<div class="lib2"><h3 class="sech" style="margin:14px 0 6px">Pas encore dans une équipe</h3><div class="zc">${libres.map(n => ch(n, peutInviter ? 'libre' : '',
-    peutInviter ? ` data-li="${s.id}" data-j="${idDe(n)}" data-n="${esc(aff(n))}" role="button" tabindex="0" title="Inviter dans mon équipe"` : '')).join('')}</div></div>`;
-  const res = mon ? 'tu es dans une équipe' : invs.length && peut ? `${invs.length} invitation${invs.length > 1 ? 's' : ''}` : `${eqs.length} équipe${eqs.length > 1 ? 's' : ''}`;
-  return `<div data-libre="${s.id}">${acc('e:' + s.id, 'Équipes libres', res, h, peut && (!mon || invs.length > 0))}</div>`;
+  if(libres.length) h += `<div class="lib2"><h3 class="sech" style="margin:14px 0 6px">Pas encore dans une équipe</h3><div class="zc">${libres.map(n => ch(n, peutInviter && idDe(n) ? 'libre' : '',   // invité extérieur : pas de compte, pas d'invitation possible
+    peutInviter && idDe(n) ? ` data-li="${s.id}" data-j="${idDe(n)}" data-n="${esc(aff(n))}" role="button" tabindex="0" title="Inviter dans mon équipe"` : '')).join('')}</div></div>`;
+  const res = mon ? (peut && mon.demandes.length ? `${mon.demandes.length} demande${mon.demandes.length > 1 ? 's' : ''} à traiter` : 'tu es dans une équipe') : invs.length && peut ? `${invs.length} invitation${invs.length > 1 ? 's' : ''}` : `${eqs.length} équipe${eqs.length > 1 ? 's' : ''}`;
+  return `<div data-libre="${s.id}">${acc('e:' + s.id, 'Équipes libres', res, h, peut && (!mon || invs.length > 0 || mon.demandes.length > 0))}</div>`;
 }
 function equipesBloc(s){
   if(s.compo && s.compo.libre && !s.annulee) return libreBloc(s);
@@ -729,6 +739,11 @@ function dessiner(){
   act('[data-lok]', b => lib(b.closest('[data-libre]').dataset.libre, () => rpc('libre_repondre', {p_equipe: b.dataset.lok, p_joueur: moi, p_ok: true}), 'Tu as rejoint l’équipe'));
   act('[data-lno]', b => lib(b.closest('[data-libre]').dataset.libre, () => rpc('libre_repondre', {p_equipe: b.dataset.lno, p_joueur: moi, p_ok: false})));
   act('[data-lx]', b => { if(confirm('Retirer cette invitation ?')) lib(b.dataset.lx, () => rpc('libre_annuler', {p_seance: b.dataset.lx, p_joueur: moi, p_invite: b.dataset.j})); });
+  const sidDe = b => b.closest('[data-libre]').dataset.libre;
+  act('[data-ld]', b => lib(sidDe(b), () => rpc('libre_demander', {p_equipe: b.dataset.ld, p_joueur: moi}), 'Demande envoyée'));
+  act('[data-lda]', b => lib(sidDe(b), () => rpc('libre_annuler_demande', {p_equipe: b.dataset.lda, p_joueur: moi}), 'Demande annulée'));
+  act('[data-ldok]', b => lib(sidDe(b), () => rpc('libre_repondre_demande', {p_equipe: b.dataset.ldok, p_joueur: moi, p_demandeur: b.dataset.j, p_ok: true}), 'Joueur ajouté à ton équipe'));
+  act('[data-ldno]', b => lib(sidDe(b), () => rpc('libre_repondre_demande', {p_equipe: b.dataset.ldno, p_joueur: moi, p_demandeur: b.dataset.j, p_ok: false})));
   let lg = null, sansClic = false;
   A.querySelectorAll('[data-li]').forEach(c => {
     const sid = c.dataset.li, box = c.closest('[data-libre]');
@@ -1166,9 +1181,9 @@ async function adminEquipes(s, repris = null){
   catch(e){ toast(e.message); return; }
   if(!ici()) return;
   const compo = cm[s.id] || null, jour = new Date(s.date + 'T12:00:00').getDay();
-  // Cmax : terrains disponibles (choix de Nico ; mardi 1 ; jeudi 3, ou 2 s'il y a match).
+  // Cmax : terrains disponibles (choix de Nico ; mardi 1 ; jeudi 3, ou 2 s'il y a match à domicile).
   // C : terrains affichés ; la génération choisit combien en utiliser (équipes de 4, sinon 3, 5 puis 6).
-  let Cmax = jour === 2 ? 1 : (s.equipes_match.length ? 2 : 3), C = compo ? compo.terrains : Cmax;
+  let Cmax = terrainsDispo(s), C = compo ? compo.terrains : Cmax;
   if(C > Cmax) Cmax = C;
   if(repris) C = Cmax = repris.Cmax;
   const lst = [];
@@ -1447,6 +1462,8 @@ async function adminInfos(s){
     s.brInfos = ch ? x : null; $('#sav').disabled = !ch; $('#sav').textContent = ch ? 'Enregistrer' : 'Tout est enregistré'; };
   const sauver = annulee => run(async () => {
     const x = lire();
+    if(compo && !enBase.libre && x.libre && !confirm('Des équipes sont déjà publiées : passer en équipes libres les efface. Continuer ?')) return;
+    if(compo && enBase.libre && !x.libre && !confirm('Arrêter les équipes libres efface les équipes en formation. Continuer ?')) return;
     if(!x.debut || !x.fin) throw new Error('Indique l’heure de début et de fin.');
     if(x.fin <= x.debut) throw new Error('L’heure de fin doit être après l’heure de début.');
     await rpc('admin_maj_seance', {p_code: code, p_seance: s.id, p_annulee: annulee, p_note: x.note, p_apero: x.apero, p_debut: x.debut, p_fin: x.fin,

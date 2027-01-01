@@ -422,20 +422,65 @@ test('24 joueurs sur 3 terrains : 3 matchs en 4 contre 4, dans les deux modes', 
 });
 
 // ---------- équipes libres (v38) ----------
+const formees = (...tailles: number[]) => { let i = 0; return tailles.map(t => Array.from({ length: t }, () => 'J' + ++i)); };
+/** Génère comme l'Edge Function ; renvoie les tailles et le nombre d'équipes formées restées entières. */
+function libres(n: number, max: number, eq: string[][], seed = 3) {
+  const { terrains, fixes, prets } = placerFormees(eq, n, max, prng(seed));
+  const r = generer({ joueurs: jeu(n, seed), terrains, mode: 'equilibre', fixes, prets, exact: true, rng: prng(seed) });
+  assert.equal(r.equipes.flat().length + r.nonPlaces.length, n);
+  return { ...r, tailles: r.equipes.map(t => t.length), entieres: eq.filter(t => r.equipes.some(x => t.every(j => x.includes(j)))).length };
+}
 test('placerFormees : chaque équipe formée garde une place à elle', () => {
-  const f = placerFormees([['A', 'B', 'C'], ['D', 'E'], ['F']], 4, prng(3));
+  const { terrains, fixes: f } = placerFormees([['A', 'B', 'C'], ['D', 'E'], ['F']], 16, 3, prng(3));
+  assert.equal(terrains, 2);
   assert.equal(f.A, f.B); assert.equal(f.B, f.C); assert.equal(f.D, f.E);
   assert.equal(new Set([f.A, f.D, f.F]).size, 3);
   for (const v of Object.values(f)) assert.ok(v >= 0 && v < 4);
 });
-test('placerFormees : trop d\'équipes, les plus petites sont dissoutes', () => {
-  const f = placerFormees([['A'], ['B', 'C', 'D'], ['E', 'F'], ['G', 'H', 'I']], 2, prng(5));
-  assert.deepEqual(Object.keys(f).sort(), ['B', 'C', 'D', 'G', 'H', 'I']);
+test('équipes libres : toutes les équipes formées restent entières quand le compte est bon', () => {
+  for (const [n, max, t] of [[24, 3, [4, 4, 4, 4, 4, 4]], [18, 3, [3, 3, 3, 3, 3, 3]], [22, 3, [4, 4, 4]], [12, 1, [4, 4]], [16, 2, [4, 4, 4, 4]],
+    [12, 3, [4, 4]], [12, 3, [2, 2, 2, 2]], [30, 3, [5, 5, 5, 5, 5, 5]], [20, 3, [3, 3, 1, 1, 1, 1]]] as [number, number, number[]][]) {
+    for (let g = 1; g < 6; g++) {
+      const r = libres(n, max, formees(...t), g);
+      assert.equal(r.entieres, t.length, `${n} inscrits, ${t} -> ${r.tailles}`);
+      assert.ok(r.tailles.every(x => x >= 3 && x <= 6), `${n} inscrits, ${t} -> ${r.tailles}`);
+    }
+  }
+});
+test('équipes libres : compte impossible, le moins de joueurs séparés', () => {
+  const a = libres(13, 3, formees(4, 4, 4));   // 1 joueur libre pour la 4e équipe : 2 joueurs prêtés
+  assert.deepEqual(a.tailles.slice().sort(), [3, 3, 3, 4]);
+  const b = libres(15, 3, formees(3, 3, 3, 3, 3));   // nombre impair d'équipes de 3 : une seule répartie
+  assert.equal(b.entieres, 4); assert.deepEqual(b.tailles.slice().sort(), [3, 4, 4, 4]);
+  const c = libres(6, 1, formees(5, 1)); assert.deepEqual(c.tailles, [3, 3]);
+});
+test('équipes libres : 3 équipes de 4, un joueur de chacune forme la 4e, au mieux équilibrée', () => {
+  for (let g = 1; g < 9; g++) {
+    const js = jeu(12, g).map((j, i) => ({ ...j, niveau: [5, 4, 3, 1][i % 4], genre: null, passeur: 0 as const }));
+    const eq = formees(4, 4, 4), { terrains, fixes, prets } = placerFormees(eq, 12, 3, prng(g));
+    const t0 = Date.now(), r = generer({ joueurs: js, terrains, mode: 'equilibre', fixes, prets, exact: true, rng: prng(g) });
+    assert.ok(Date.now() - t0 < 1000);
+    assert.deepEqual(r.equipes.map(t => t.length), [3, 3, 3, 3]);
+    const neuve = r.equipes.filter(t => !eq.some(f => t.every(n => f.includes(n))));
+    assert.equal(neuve.length, 1);
+    assert.ok(eq.every(f => neuve[0].filter(n => f.includes(n)).length === 1));
+    // total 39 : le meilleur écart possible entre la plus forte et la plus faible, trouvé par essai de tous les choix
+    const niv = (t: string[]) => t.reduce((a, n) => a + js.find(j => j.n === n)!.niveau, 0);
+    const c = (ts: number[]) => ts.reduce((a, x) => a + (x - 9.75) ** 2, 0);
+    let min = Infinity;
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let d = 0; d < 4; d++) {
+      const p = [js[a].niveau, js[4 + b].niveau, js[8 + d].niveau];
+      // deux débutants ensemble : interdit par le moteur
+      if (p.filter(x => x === 1).length > 1) continue;
+      min = Math.min(min, c([13 - p[0], 13 - p[1], 13 - p[2], p[0] + p[1] + p[2]]));
+    }
+    assert.ok(c(r.equipes.map(niv)) <= min + 1e-9, `${r.equipes.map(niv)} / ${min}`);
+  }
 });
 test('équipes libres : le moteur garde les équipes formées et complète', () => {
   const js = jeu(16, 4);
-  const fixes = placerFormees([['J1', 'J5', 'J6'], ['J7', 'J8']], 4, prng(7));
-  const r = generer({ joueurs: js, terrains: 2, mode: 'equilibre', fixes, rng: prng(7) });
+  const { terrains, fixes } = placerFormees([['J1', 'J5', 'J6'], ['J7', 'J8']], 16, 2, prng(7));
+  const r = generer({ joueurs: js, terrains, mode: 'equilibre', fixes, exact: true, rng: prng(7) });
   const ou = (n: string) => r.equipes.findIndex(t => t.includes(n));
   assert.equal(ou('J1'), ou('J5')); assert.equal(ou('J5'), ou('J6')); assert.equal(ou('J7'), ou('J8'));
   assert.equal(r.equipes.flat().length, 16);

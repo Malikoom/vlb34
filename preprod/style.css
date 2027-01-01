@@ -211,6 +211,7 @@ details.past>summary{cursor:pointer;color:var(--ink);font-weight:600;padding:10p
 .invt .chip.att{color:#fff;border-color:rgba(255,255,255,.6)}.invt .chip.att i{color:rgba(255,255,255,.75)}
 .invt .r2{display:flex;gap:8px}.invt .r2 button{flex:1;min-height:42px;border-radius:10px;border:0;font-weight:700}
 .invt .ok{background:var(--yel);color:#14203d}.invt .no{background:rgba(255,255,255,.15);color:#fff}
+button.dem{display:block;width:100%;min-height:42px;margin-top:10px;border-radius:10px;border:1px solid var(--yel);background:none;color:var(--txt);font-weight:700}
 .lnkq{display:block;margin-top:10px;background:none;border:0;color:var(--mut);text-decoration:underline;padding:0;font-size:.9rem}
 button.big{width:100%;min-height:44px;margin-top:10px}
 .hint{font-size:.85rem;color:var(--mut);margin:6px 0 0}

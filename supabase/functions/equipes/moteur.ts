@@ -23,6 +23,8 @@ export interface Entree {
   terrains: number;                  // nombre MAXIMUM de terrains (2 équipes par terrain) : le moteur choisit celui qui donne les meilleures équipes
   mode: Mode;
   fixes?: Record<string, number>;    // joueurs déjà placés : nom -> index d'équipe (0 .. 2*terrains-1)
+  prets?: number;                    // mode équilibré : joueurs fixés à reprendre dans les plus grandes équipes, choisis par le moteur (v39)
+  exact?: boolean;                   // mode équilibré : utiliser exactement `terrains` (équipes libres, v39)
   rng?: () => number;                // injectable pour les tests
 }
 
@@ -65,18 +67,40 @@ export function choisirTerrains(n: number, max: number, min = 1): number {
 }
 
 /**
- * Équipes libres (v38) : équipes formées par les joueurs (membres présents seulement, invitations ignorées).
- * Si elles sont plus nombreuses que les places (2 par terrain), les plus petites sont dissoutes (tirage à égalité).
- * Chaque équipe gardée reçoit une place tirée au hasard : c'est le « fixes » du moteur, qui complète en équilibrant.
+ * Équipes libres (v39) : place les équipes formées par les joueurs (membres présents, dans l'ordre d'arrivée) en les gardant entières ;
+ * le moteur les complète. On joue par paires d'équipes d'au moins 3 : quand les joueurs sans équipe ne suffisent pas à remplir
+ * les places restantes, il faut toucher à une équipe. Le nombre de terrains (1 à `max`) est choisi dans cet ordre : le moins de
+ * remplaçants ; le moins de joueurs séparés d'une équipe de 3 ou plus ; puis d'une équipe de moins de 3 ; puis les meilleures
+ * tailles (choisirTerrains). `prets` = nombre de joueurs à prendre, un par un, dans les plus grandes équipes : le moteur (generer)
+ * choisit lesquels pour équilibrer au mieux. Places tirées au hasard.
  */
-export function placerFormees(formees: string[][], k: number, rng: () => number = Math.random): Record<string, number> {
+export function placerFormees(formees: string[][], n: number, max: number, rng: () => number = Math.random):
+  { terrains: number; fixes: Record<string, number>; prets: number } {
   const ordre = formees.filter(t => t.length).map(t => ({ t, r: rng() }))
-    .sort((a, b) => b.t.length - a.t.length || a.r - b.r).slice(0, k).map(x => x.t);
-  const places = Array.from({ length: k }, (_, i) => i);
-  for (let i = places.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [places[i], places[j]] = [places[j], places[i]]; }
+    .sort((a, b) => b.t.length - a.t.length || a.r - b.r).map(x => x.t);
+  let choix: { terrains: number; eq: string[][]; prets: number; note: number[] } | null = null;
+  for (let c = 1; c <= Math.max(1, max); c++) {
+    const k = 2 * c, eq = ordre.slice(0, k), tailles = Array.from({ length: k }, (_, i) => eq[i]?.length ?? 0);
+    const separes = ordre.slice(k);
+    let grandes = separes.filter(t => t.length >= MIN_EQUIPE).reduce((a, t) => a + t.length, 0);
+    const petites = separes.filter(t => t.length < MIN_EQUIPE).reduce((a, t) => a + t.length, 0);
+    const manque = tailles.reduce((a, t) => a + Math.max(0, MIN_EQUIPE - t), 0);
+    // joueurs à prendre dans les équipes de plus de 3 pour que chaque place ait au moins 3 joueurs
+    const reserve = tailles.reduce((a, t) => a + Math.max(0, t - MIN_EQUIPE), 0);
+    const besoin = Math.max(0, manque - (n - tailles.reduce((a, t) => a + t, 0)));
+    if (besoin > reserve && c > 1) continue;
+    const prets = Math.min(besoin, reserve);
+    grandes += prets;
+    const places = Math.min(n, k * MAX_EQUIPE);
+    const note = [n - places, grandes, petites, choisirTerrains(n, max) === c ? 0 : 1, c];
+    const d = choix ? note.map((x, i) => x - choix!.note[i]).find(x => x !== 0) ?? 0 : -1;
+    if (d < 0) choix = { terrains: c, eq, prets, note };
+  }
+  const { terrains, eq, prets } = choix!;
+  const places = melanger(Array.from({ length: 2 * terrains }, (_, i) => i), rng);
   const fixes: Record<string, number> = {};
-  ordre.forEach((t, i) => t.forEach(n => { fixes[n] = places[i]; }));
-  return fixes;
+  eq.forEach((t, i) => t.forEach(x => { fixes[x] = places[i]; }));
+  return { terrains, fixes, prets };
 }
 
 // ---------- outils ----------
@@ -231,6 +255,32 @@ function equilibre(equipes: Joueur[][], libres: Joueur[], nonPlaces: Joueur[], a
 }
 
 /**
+ * Équipes libres au compte impossible (v39) : `prets` joueurs sont pris un par un dans les plus grandes équipes (12 joueurs en 3 équipes
+ * de 4 : un par équipe, pour jouer à 4 équipes de 3). On essaie les différents choix et on garde les équipes les mieux équilibrées.
+ */
+function avecPrets(base: Joueur[][], libres: Joueur[], prets: number, aff: TableAff, rng: () => number): Joueur[][] {
+  const cout = avecAffinites(coutEquilibre, aff), vus = new Set<string>();
+  const essais: { eq: Joueur[][]; pris: Joueur[]; c: number }[] = [];
+  for (let e = 0; e < 400; e++) {
+    const eq = base.map(t => t.slice()), pris: Joueur[] = [];
+    for (let p = 0; p < prets; p++) {
+      const m = Math.max(...eq.map(t => t.length)), g = melanger(eq.filter(t => t.length === m), rng)[0];
+      pris.push(...g.splice(Math.floor(rng() * g.length), 1));
+    }
+    const cle = pris.map(j => j.n).sort().join('|');
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    essais.push({ eq, pris, c: cout(resoudre(eq, [...libres, ...pris], cout, rng, 1, 100)) });
+  }
+  let mieux: Joueur[][] = [], cMieux = Infinity;
+  for (const x of essais.sort((a, b) => a.c - b.c).slice(0, 8)) {
+    const r = resoudre(x.eq, [...libres, ...x.pris], cout, rng, 4), c = cout(r);
+    if (c < cMieux) { cMieux = c; mieux = r; }
+  }
+  return mieux;
+}
+
+/**
  * Compétition : terrain 1 = match Blocklieu (équipe 0) contre AceCules (équipe 1), 4 joueurs par équipe.
  * Si un groupe est incomplet, des joueurs sans équipe de compétition complètent. Chaque équipe aligne
  * ses joueurs les plus forts, après les règles fille et passeur. Les autres joueurs se répartissent sur les terrains suivants en mode Équilibré.
@@ -360,8 +410,9 @@ export function generer(e: Entree): Sortie {
   } else {
     // terrains selon la taille des équipes (4, puis 3, 5, 6), sans retirer ceux où Nico a déjà placé des joueurs
     const terrainsFixes = equipes.reduce((m, t, i) => (t.length ? Math.floor(i / 2) + 1 : m), 0);
-    const nb = choisirTerrains(e.joueurs.length, C, terrainsFixes);
-    resultat = equilibre(equipes.slice(0, 2 * nb), libres, nonPlaces, aff, rng);
+    const nb = e.exact ? C : choisirTerrains(e.joueurs.length, C, terrainsFixes);
+    const base = equipes.slice(0, 2 * nb);
+    resultat = e.prets ? avecPrets(base, libres, e.prets, aff, rng) : equilibre(base, libres, nonPlaces, aff, rng);
   }
 
   const tri = (a: string, b: string) => a.localeCompare(b, 'fr');
