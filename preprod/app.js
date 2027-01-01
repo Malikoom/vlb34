@@ -1243,13 +1243,12 @@ async function adminEquipes(s, repris = null){
     if(!ici()) return;
     if(etatBr === 'conflit'){ toast(par ? `Brouillon modifié entre-temps par ${par} : voici sa version` : 'Brouillon publié ou abandonné entre-temps : équipes rechargées'); run(() => adminEquipes(s)); return; }
     const p = $('#bre'); if(!p) return;
-    p.hidden = etatBr === 'rien'; p.classList.toggle('ko', etatBr === 'erreur');
-    p.textContent = etatBr === 'ok' ? 'Brouillon enregistré, visible des admins seulement' : etatBr === 'erreur' ? 'Brouillon pas encore enregistré : vérifie ta connexion' : 'Enregistrement du brouillon…';
+    if(etatBr !== 'attente') p.hidden = etatBr !== 'erreur';   // rien à l'écran quand tout va bien
   };
   function majPub(){   // barre du bas, et brouillon enregistré tant qu'il n'est pas publié
     const b = $('#sv'), qq = lst.some((x, i) => placé(i)), change = publie !== signature();
     b.disabled = !qq || !change; b.textContent = !qq ? 'Aucune équipe à publier' : !change ? 'Équipes publiées' : publie ? 'Publier les changements' : 'Publier les équipes';
-    $('#cl').hidden = !publie;
+    $('#cl').hidden = !publie; $('#aba').hidden = !contenu();   // un brouillon existe
     if(dernier !== undefined) noter();
   }
   const certains = lst.filter(x => x.k === 'present').length, surs = lst.filter(x => x.k === 'pas_sur').length;
@@ -1343,9 +1342,6 @@ async function adminEquipes(s, repris = null){
         <div class="sel"><select id="rnb" aria-label="Nombre de joueurs présents">${Array.from({length: 32}, (_, i) => `<option value="${i + 1}" ${i + 1 === nbRemplir ? 'selected' : ''}>${i + 1} joueur${i ? 's' : ''}</option>`).join('')}</select><button class="prim" id="b4">Remplir la séance</button></div>`, false)}</div>` : ''}
       ${libre ? '<div class="box"><b>Équipes libres</b><p class="mut sm" style="margin-top:2px">Les joueurs « Présent » forment leurs équipes par invitations jusqu’au début de la séance ; à l’heure du début, elles sont complétées et publiées automatiquement. Publier ici avant arrête les équipes libres (les équipes en formation sont perdues).</p></div>'
         : s.auto && !compo ? `<div class="box"><b>Génération automatique à ${hh(s.debut)}</b><p class="mut sm" style="margin-top:2px">Si tu publies des équipes avant, elles sont gardées. Se règle dans Infos.</p></div>` : ''}
-      ${br && contenu() ? `<div class="box" id="brb"><b>Brouillon non publié</b><p class="mut sm" style="margin-top:2px">${enBase ? `Enregistré${enBase.par ? ' par ' + esc(enBase.par) : ''} le ${new Date(enBase.maj_le).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}. ` : ''}${publie ? 'Les joueurs voient encore les équipes déjà publiées.' : 'Les joueurs ne le voient pas.'}</p>
-        ${perdus.length ? `<p class="sm" style="margin-top:6px"><b>Plus disponible${perdus.length > 1 ? 's' : ''} depuis :</b> ${perdus.map(esc).join(', ')}</p>` : ''}
-        <div class="acts"><button class="prim sec" id="aba">Abandonner le brouillon</button></div></div>` : ''}
       <div class="box">
         <div class="cfg">
           <label class="fld">Terrains (max)<select id="nt">${[1, 2, 3].map(n => `<option value="${n}" ${n === Cmax ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -1362,7 +1358,7 @@ async function adminEquipes(s, repris = null){
       <p class="mut sm" style="margin:0 0 10px">Fais glisser un joueur dans une moitié de terrain, ou touche-le puis touche la moitié voulue. Pour le retirer, dépose-le dans « À placer ».</p>
       <div id="plateau"></div>
       <div class="acts"><button class="prim sec" id="cl" hidden>Effacer les équipes publiées</button></div>
-      <div class="pubb"><p id="bre" role="status" hidden></p><button id="sv"></button></div>`;
+      <div class="pubb"><p id="bre" role="status" hidden>Brouillon pas encore enregistré : vérifie ta connexion</p><div><button id="aba" hidden>Abandonner</button><button id="sv"></button></div></div>`;
     lierTete(s); lierAcc($('#app'));
     if($('#b4')) $('#b4').onclick = () => run(async () => {
       const b = $('#b4'); nbRemplir = +$('#rnb').value; b.disabled = true;
@@ -1375,9 +1371,9 @@ async function adminEquipes(s, repris = null){
       if(libre && !confirm('Publier ces équipes arrête les équipes libres : les équipes en formation des joueurs seront perdues. Continuer ?')){ majPub(); return; }
       const p_compo = {terrains: C, equipes: calc()};
       if(await envoyerEq(s.id)) return;   // brouillon modifié ailleurs : on le relit au lieu de publier une version dépassée
-      try{ await sauver(p_compo); publie = sig; noter(); const x = $('#brb'); if(x && b.isConnected) x.remove(); toast('Équipes publiées : les joueurs les voient sur la séance'); }
+      try{ await sauver(p_compo); publie = sig; noter(); toast('Équipes publiées : les joueurs les voient sur la séance'); }
       finally{ if(b.isConnected) majPub(); } });
-    if($('#aba')) $('#aba').onclick = () => { if(confirm(publie ? 'Abandonner le brouillon et revenir aux équipes publiées ?' : 'Abandonner le brouillon ? Les équipes préparées seront perdues.')) run(async () => {
+    $('#aba').onclick = () => { if(confirm(publie ? 'Abandonner le brouillon et revenir aux équipes publiées ?' : 'Abandonner le brouillon ? Les équipes préparées seront perdues.')) run(async () => {
       garderEq(s.id, null); if(await envoyerEq(s.id)) return;
       if(eb.c !== undefined) throw new Error('Brouillon pas encore supprimé : vérifie ta connexion');
       toast('Brouillon abandonné'); await adminEquipes(s); }); };
@@ -1424,7 +1420,8 @@ async function adminEquipes(s, repris = null){
   rendre();
   if(repris || (br && !contenu() && publie)) dernier = '';   // présents retirés au hasard, ou brouillon identique aux équipes publiées : il n'a plus lieu d'être
   else dernier = JSON.stringify(contenu());
-  if(dernier === '') noter(); else if(eb.c !== undefined) eb.maj('erreur'); else if(enBase) eb.maj('ok');
+  if(dernier === '') noter(); else if(eb.c !== undefined) eb.maj('erreur');
+  if(perdus.length) toast(`Plus disponible${perdus.length > 1 ? 's' : ''} : ${perdus.join(', ')}`);
 }
 // Inscrits : invités à valider, filtres avec les nombres, puis une ligne par joueur ou invité (retoucher la réponse l'enlève)
 const FILTRES = [['tous', 'Tous'], ['present', 'Présents'], ['pas_sur', 'Pas sûrs'], ['match', 'Match'], ['absent', 'Absents'], ['', 'Sans réponse']];
