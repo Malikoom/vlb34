@@ -73,6 +73,9 @@ textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd)
 .reb{background:transparent;border:1.5px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:1.05rem;line-height:1.2;color:var(--txt);display:inline-flex;gap:5px;align-items:center}
 .reb b{font-size:.85rem}
 .reb.on{background:var(--yel);border-color:var(--yel);color:#173889}
+.actu.brou{border-style:dashed}.actu.brou .sdc:disabled{opacity:.75;cursor:default}
+.brt{font:700 1.15rem/1.2 var(--fd);margin:18px 0 8px}.brt small{font:400 .85rem var(--f);margin-left:6px}
+.fab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .actu.edit{outline:2px dashed var(--yel);outline-offset:2px}
 .sdg{margin-top:12px}
 .sdg .q{font-weight:600;margin:0 0 6px}

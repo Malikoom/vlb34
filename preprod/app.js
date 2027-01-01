@@ -1718,7 +1718,8 @@ async function adminAffinites(){
 
 // ---------- Onglets et Actus ----------
 // imgApercu : image de l’actu en cours d’édition ; imgSrc : 'photo' (envoyée par Nico, prioritaire) ou 'lien' (Microlink)
-let actus = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null, enEdition = null;
+// brouillons : actus préparées par les admins, jamais chargées hors du mode admin (null = chargement impossible)
+let actus = [], brouillons = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null, enEdition = null;
 const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
 function pastille(){
@@ -1958,31 +1959,44 @@ function reacts(a){
   return `<div class="re">${btns}${qui ? `<small class="mut">${qui}</small>` : ''}</div>`;
 }
 // Sondage d’une actu : un vote par joueur, modifiable ; retaper son choix retire le vote. Résultats et prénoms visibles de tous.
-function sondage(a){
+// apercu : dans un brouillon, choix affichés mais inactifs
+function sondage(a, apercu){
   if(!a.sondage) return '';
   const V = a.votes || [], mien = (V.find(x => x.id && x.id === moi) || {}).choix;
   return `<div class="sdg" role="group" aria-label="Sondage">${a.sondage.question ? `<div class="q">${esc(a.sondage.question)}</div>` : ''}${a.sondage.choix.map((c, i) => {
     const L = V.filter(x => x.choix === i), pc = V.length ? Math.round(100 * L.length / V.length) : 0;
     const qui = L.filter(x => x.prenom).map(x => x.id === moi ? `<b>${esc(aff(x.prenom))}</b>` : esc(aff(x.prenom))).join(', ');
-    return `<button class="sdc ${mien === i ? 'on' : ''}" data-vo="${a.id}" data-c="${i}" aria-pressed="${mien === i}"><i style="width:${pc}%"></i><span>${mien === i ? '✓ ' : ''}${esc(c)}</span><b>${L.length}</b></button>${qui ? `<div class="sdv">${qui}</div>` : ''}`; }).join('')}
-    <div class="sdv" style="margin-top:6px">${V.length ? `${V.length} vote${V.length > 1 ? 's' : ''}` : 'Aucun vote pour l’instant'} · les prénoms sont visibles${mien === undefined ? '' : ' · retape ton choix pour l’annuler'}</div></div>`;
+    return `<button class="sdc ${mien === i ? 'on' : ''}" data-vo="${a.id}" data-c="${i}" aria-pressed="${mien === i}" ${apercu ? 'disabled' : ''}><i style="width:${pc}%"></i><span>${mien === i ? '✓ ' : ''}${esc(c)}</span><b>${L.length}</b></button>${qui ? `<div class="sdv">${qui}</div>` : ''}`; }).join('')}
+    <div class="sdv" style="margin-top:6px">${apercu ? 'Le vote ouvrira à la publication.</div></div>' : `${V.length ? `${V.length} vote${V.length > 1 ? 's' : ''}` : 'Aucun vote pour l’instant'} · les prénoms sont visibles${mien === undefined ? '' : ' · retape ton choix pour l’annuler'}</div></div>`}`;
 }
 async function pageActus(){
   const ici = modeNico ? etape() : () => !modeNico && ongletActif() === 'actus';
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
-  await chargerActus();
+  await Promise.all([chargerActus(), modeNico ? rpc('admin_brouillons', {p_code: code}).then(x => { brouillons = x; }, () => { brouillons = null; }) : 0]);
   if(!ici()) return;
   store.set('actus_vu', String(maxA())); pastille();
   const adm = modeNico, A = $('#app'), aujd = ajd();
-  const ed = adm && enEdition ? actus.find(a => a.id === enEdition) : null;
+  const edB = adm && enEdition ? (brouillons || []).find(b => b.id === enEdition) : null;   // brouillon en cours de modification
+  const ed = edB || (adm && enEdition ? actus.find(a => a.id === enEdition) : null);
   if(!ed) enEdition = null;
   // état du formulaire : vide, ou rempli avec l’actu à modifier (sans relancer l’aperçu de son lien)
   imgApercu = ed && ed.image ? ed.image : null; imgSrc = imgApercu ? (imgApercu.includes('/storage/v1/object/public/actus/') ? 'photo' : 'lien') : null;
   urlApercu = ed ? (ed.url || '') : ''; apercuP = ed ? Promise.resolve() : null;
   const dom = u => { try{ return new URL(u).hostname.replace(/^www\./, '') }catch(e){ return u } };
   const v = k => ed ? esc(ed[k] || '') : '';
+  // contenu d’une actu, publiée ou en brouillon ; tete = petite ligne au-dessus du titre
+  const corps = (a, tete) => {
+    const img = a.image && /^https:\/\//i.test(a.image) ? `<img class="thumb" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.closest('.im').remove()">` : '';
+    const ouvre = a.url && /^https?:\/\//i.test(a.url);
+    return `${img ? (ouvre ? `<a class="im" href="${esc(a.url)}" target="_blank" rel="noopener">${img}</a>` : `<div class="im">${img}</div>`) : ''}
+        <small class="mut">${tete}</small>
+        <h3>${a.titre ? esc(a.titre) : '<span class="mut">Sans titre</span>'}</h3>
+        ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
+        ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
+        ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}`;
+  };
   const aVote = !!(ed && ed.sondage && (ed.votes || []).length);   // choix figés dès le premier vote
-  A.innerHTML = (adm ? `<div class="box" id="fa"><b>${ed ? 'Modifier l’actu' : 'Publier une actu'}</b>
+  A.innerHTML = (adm ? `<div class="box" id="fa"><b>${edB ? 'Modifier le brouillon' : ed ? 'Modifier l’actu' : 'Publier une actu'}</b>
       <input id="at" placeholder="Titre (ex. Tournoi mixte de Lunel)" maxlength="120" style="width:100%;margin-top:8px" value="${v('titre')}">
       <input id="au" type="url" inputmode="url" placeholder="Lien https://… (facultatif)" maxlength="500" style="width:100%;margin-top:8px" value="${v('url')}">
       <p class="mut" style="margin:4px 0 0;font-size:.85rem">L’aperçu (titre, image) se récupère tout seul une fois le lien collé. Une photo ajoutée passe avant l’image du lien.</p>
@@ -1994,28 +2008,27 @@ async function pageActus(){
       <textarea id="ax" rows="3" maxlength="4000" placeholder="Texte (facultatif)">${v('texte')}</textarea>
       <label class="ck"><input type="checkbox" id="sdo" ${ed && ed.sondage ? 'checked' : ''}>Ajouter un sondage</label>
       <div id="sdf" ${ed && ed.sondage ? '' : 'hidden'}>
-        <input id="sdq" maxlength="200" placeholder="Question (facultatif si le titre suffit)" aria-label="Question du sondage" value="${ed && ed.sondage ? esc(ed.sondage.question) : ''}">
+        <input id="sdq" maxlength="200" placeholder="Question (facultatif si le titre suffit)" aria-label="Question du sondage" value="${ed && ed.sondage ? esc(ed.sondage.question || '') : ''}">
         ${[0, 1, 2, 3].map(i => `<input data-sdc maxlength="60" placeholder="Choix ${i + 1}${i > 1 ? ' (facultatif)' : ''}" aria-label="Choix ${i + 1}" value="${ed && ed.sondage ? esc(ed.sondage.choix[i] || '') : ''}" ${aVote ? 'disabled' : ''}>`).join('')}
         ${aVote ? '<p class="mut" style="margin:6px 0 0;font-size:.85rem">Des joueurs ont déjà voté : les choix ne peuvent plus changer. Décocher « Ajouter un sondage » efface le sondage et ses votes.</p>' : ''}
       </div>
       <label class="ck"><input type="checkbox" id="ap" ${ed && ed.epingle ? 'checked' : ''}>Épingler en haut</label>
-      <button class="prim" id="pub">${ed ? 'Enregistrer' : 'Publier'}</button>
-      ${ed ? '<button class="lnk" id="ann" style="margin-left:12px">Annuler</button>' : ''}</div>` : '')
-    + (actus.length ? actus.map(a => {
-        const img = a.image && /^https:\/\//i.test(a.image) ? `<img class="thumb" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.closest('.im').remove()">` : '';
-        const ouvre = a.url && /^https?:\/\//i.test(a.url);
-        return `<article class="box actu ${a.epingle ? 'pin' : ''} ${a.date_evenement && a.date_evenement < aujd ? 'past' : ''} ${ed && ed.id === a.id ? 'edit' : ''}">
-        ${img ? (ouvre ? `<a class="im" href="${esc(a.url)}" target="_blank" rel="noopener">${img}</a>` : `<div class="im">${img}</div>`) : ''}
-        <small class="mut">${a.epingle ? '📌 ' : ''}Publié le ${new Date(a.created_at).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}</small>
-        <h3>${esc(a.titre)}</h3>
-        ${a.date_evenement ? `<p class="evt">📅 ${fmt(a.date_evenement)}${a.date_evenement < aujd ? ' · terminé' : ''}</p>` : ''}
-        ${a.texte ? `<p>${lien(a.texte)}</p>` : ''}
-        ${ouvre ? `<a class="prim go" href="${esc(a.url)}" target="_blank" rel="noopener">Ouvrir le lien · ${esc(dom(a.url))}</a>` : ''}
+      <div class="fab"><button class="prim" id="pub">${ed && !edB ? 'Enregistrer' : 'Publier'}</button>
+      ${ed && !edB ? '' : `<button class="prim sec" id="brou">${edB ? 'Enregistrer le brouillon' : 'Garder en brouillon'}</button>`}
+      ${ed ? '<button class="lnk" id="ann">Annuler</button>' : ''}</div></div>` : '')
+    + (adm && !brouillons ? '<div class="box mut">Les brouillons n’ont pas pu être chargés. Rouvre cet écran pour réessayer.</div>' : '')
+    + (adm && brouillons && brouillons.length ? `<h2 class="brt">Brouillons <small class="mut">visibles des admins seulement</small></h2>${brouillons.map(b => `<article class="box actu brou ${edB && edB.id === b.id ? 'edit' : ''}">
+        ${corps(b, `${b.epingle ? '📌 ' : ''}Brouillon · modifié le ${new Date(b.maj_le).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}`)}
+        ${sondage(b, true)}
+        <div class="aa"><button class="lnk" data-bpub="${b.id}">Publier</button>
+          <button class="lnk" data-mod="${b.id}">Modifier</button>
+          <button class="lnk" data-bdel="${b.id}">Supprimer</button></div></article>`).join('')}<h2 class="brt">Publiées</h2>` : '')
+    + (actus.length ? actus.map(a => `<article class="box actu ${a.epingle ? 'pin' : ''} ${a.date_evenement && a.date_evenement < aujd ? 'past' : ''} ${ed && ed.id === a.id ? 'edit' : ''}">
+        ${corps(a, `${a.epingle ? '📌 ' : ''}Publié le ${new Date(a.created_at).toLocaleDateString('fr-FR', {day:'numeric', month:'long'})}`)}
         ${sondage(a)}${reacts(a)}
         ${adm ? `<div class="aa"><button class="lnk" data-mod="${a.id}">Modifier</button>
           <button class="lnk" data-pin="${a.id}" data-v="${a.epingle ? 0 : 1}">${a.epingle ? 'Désépingler' : '📌 Épingler'}</button>
-          <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`;
-      }).join('')
+          <button class="lnk" data-del="${a.id}">Supprimer</button></div>` : ''}</article>`).join('')
       : '<div class="box mut">Pas encore d’actu.</div>');
   A.querySelectorAll('[data-re]').forEach(b => b.onclick = () => run(async () => {
     if(!moi) throw new Error('Choisis d’abord ton prénom dans l’onglet Entraînements.');
@@ -2041,18 +2054,44 @@ async function pageActus(){
     $('#afb').onclick = () => $('#af').click();
     $('#af').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) envoyerPhoto(f); };
     if(ed) $('#ann').onclick = () => { enEdition = null; pageActus(); };
-    $('#pub').onclick = () => run(async () => {
+    // contenu du formulaire ; un brouillon peut être incomplet, une actu publiée non
+    const lire = async () => {
       if($('#au').value.trim()) await apercuLien();   // attend l’aperçu s’il est encore en cours
-      const titre = $('#at').value.trim(); if(!titre) throw new Error('Il faut un titre.');
-      let sd = {};   // {} = pas de sondage
-      if($('#sdo').checked){
-        const choix = [...A.querySelectorAll('[data-sdc]')].map(i => i.value.trim()).filter(Boolean);
-        if(choix.length < 2) throw new Error('Il faut au moins 2 choix pour le sondage.');
-        sd = {question: $('#sdq').value.trim(), choix};
-      } else if(aVote && !confirm('Retirer le sondage et effacer ses votes ?')) return;
-      const p = {p_code: code, p_sondage: sd, p_titre: titre, p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
-      if(ed) await rpc('admin_modifier_actu', {...p, p_id: ed.id}); else await rpc('admin_publier_actu', p);
-      toast(ed ? 'Actu modifiée' : 'Actu publiée'); enEdition = null; pageActus();
+      const choix = [...A.querySelectorAll('[data-sdc]')].map(i => i.value.trim()).filter(Boolean);
+      return {p_code: code, p_sondage: $('#sdo').checked ? {question: $('#sdq').value.trim(), choix} : {},   // {} = pas de sondage
+        p_titre: $('#at').value.trim(), p_texte: $('#ax').value, p_url: $('#au').value.trim() || null, p_date: $('#ad').value || null, p_image: imgApercu, p_epingle: $('#ap').checked};
+    };
+    const verifier = p => {
+      if(!p.p_titre) throw new Error('Il faut un titre.');
+      if(p.p_sondage.choix && p.p_sondage.choix.length < 2) throw new Error('Il faut au moins 2 choix pour le sondage.');
+    };
+    // un seul envoi à la fois : un double appui ne crée pas deux actus ni deux brouillons
+    const envoi = f => run(async () => {
+      const L = A.querySelectorAll('#pub, #brou, [data-bpub]');
+      L.forEach(x => x.disabled = true);
+      try{ await f(); }finally{ L.forEach(x => x.disabled = false); }
+    });
+    $('#pub').onclick = () => envoi(async () => {
+      const p = await lire(); verifier(p);
+      if(aVote && !p.p_sondage.choix && !confirm('Retirer le sondage et effacer ses votes ?')) return;
+      if(edB) await rpc('admin_publier_brouillon', {...p, p_id: edB.id});
+      else if(ed) await rpc('admin_modifier_actu', {...p, p_id: ed.id}); else await rpc('admin_publier_actu', p);
+      toast(ed && !edB ? 'Actu modifiée' : 'Actu publiée'); enEdition = null; pageActus();
+    });
+    if($('#brou')) $('#brou').onclick = () => envoi(async () => {
+      await rpc('admin_enregistrer_brouillon', {...await lire(), p_id: edB ? edB.id : null});
+      toast('Brouillon enregistré'); enEdition = null; pageActus();
+    });
+    A.querySelectorAll('[data-bpub]').forEach(x => x.onclick = () => envoi(async () => {
+      const b = brouillons.find(y => y.id === x.dataset.bpub);
+      const p = {p_code: code, p_id: b.id, p_titre: b.titre, p_texte: b.texte, p_url: b.url, p_date: b.date_evenement, p_image: b.image, p_epingle: b.epingle, p_sondage: b.sondage || {}};
+      verifier(p);
+      if(!confirm('Publier cette actu ? Les joueurs seront prévenus par une notification.')) return;
+      await rpc('admin_publier_brouillon', p);
+      toast('Actu publiée'); if(enEdition === b.id) enEdition = null; pageActus();
+    }));
+    A.querySelectorAll('[data-bdel]').forEach(x => x.onclick = () => {
+      if(confirm('Supprimer ce brouillon ?')) run(async () => { await rpc('admin_supprimer_brouillon', {p_code: code, p_id: x.dataset.bdel}); if(enEdition === x.dataset.bdel) enEdition = null; pageActus(); });
     });
     A.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { enEdition = b.dataset.mod; pageActus().then(() => $('#fa').scrollIntoView({behavior: 'smooth'})); });
     A.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => run(async () => {
