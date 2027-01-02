@@ -1572,7 +1572,6 @@ async function adminJoueurs(garde = null){
     const de = p => paires.filter(x => x[0] === p).map(x => x[1]);
     const aff = lg('ok', '👍', 'Bien ensemble (admins)', de(1)) + lg('ps', '⚠️', 'À éviter (admins)', de(-1)) + lg('ko', '⛔', 'Jamais ensemble (admins)', de(-2))
       + lg('ok', '💚', 'S’apprécient tous les deux', vers(1).filter(n => recus(1).includes(n)))
-      + lg('no', '👍', 'Aime jouer avec (pas réciproque, sans effet)', vers(1).filter(n => !recus(1).includes(n))) + lg('no', '👍', 'Apprécié(e) par (pas réciproque, sans effet)', recus(1).filter(n => !vers(1).includes(n)))
       + lg('ko', '🙅', 'Préfère éviter', vers(-1)) + lg('ko', '🚫', 'Évité(e) par', recus(-1));
     const al = alertes.filter(a => a.ids.includes(j.id));
     return `<div class="jd">${j.pseudo ? `<p>Pseudo : ${esc(j.pseudo)}</p>` : ''}
@@ -1739,6 +1738,8 @@ async function adminAffinites(){
   const opts = tri.map(j => `<option value="${j.id}">${esc(j.prenom)}</option>`).join('');
   const lib = p => (AFF.find(([k]) => k === p) || [0, p])[1];
   const alertes = alertesAffinites(L, S, joueurs.length);
+  // souhaits affichés : « aime » réciproques (une ligne par paire ; les autres ne sortent pas du serveur, v43) et tous les « évite »
+  const sh = {'1': S.filter(x => x.poids === 1 && x.de < x.pour && S.some(y => y.poids === 1 && y.de === x.pour && y.pour === x.de)), '-1': S.filter(x => x.poids === -1)};
   $('#app').innerHTML = bar('Affinités')
     + alertesHtml(alertes)
     + `<div class="box">
@@ -1752,11 +1753,11 @@ async function adminAffinites(){
       return G.length ? acc('af:' + p, lib(p), `${G.length} paire${G.length > 1 ? 's' : ''}`,
         `<table class="stt">${G.map(x => `<tr><td>${esc(x.a)} &amp; ${esc(x.b)}</td><td style="text-align:right"><button class="lnk" data-ra="${x.id_a}" data-rb="${x.id_b}">Retirer</button></td></tr>`).join('')}</table>`, false) : '';
     }).join('') : '<p class="mut">Aucune paire pour l’instant.</p>'}
-    <p class="gsub">Souhaits des joueurs (${S.length})</p>
-    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. « Aime jouer avec » compte comme « Bien ensemble » seulement s’il est réciproque ; « Préfère éviter » compte comme « À éviter » même à sens unique. Sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
-    ${S.length ? [1, -1].map(p => { const G = S.filter(x => x.poids === p);
-      return G.length ? acc('sh:' + p, p === 1 ? '👍 Aime jouer avec' : '🙅 Préfère éviter', `${G.length}`,
-        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} → ${esc(x.pour)}</td><td class="mut" style="text-align:right">${p === 1 && G.some(y => y.de === x.pour && y.pour === x.de) ? 'réciproque' : ''}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait pour l’instant.</p>'}</div>`;
+    <p class="gsub">Souhaits des joueurs (${sh[1].length + sh[-1].length})</p>
+    <p class="mut" style="margin-top:0;font-size:.88rem">Déclarés par chacun dans « Mon espace », invisibles des autres joueurs. « Aime jouer avec » n’apparaît ici que s’il est réciproque, et compte alors comme « Bien ensemble » ; « Préfère éviter » compte comme « À éviter » même à sens unique. Sauf si tu as renseigné la paire ci-dessus : ton choix prime.</p>
+    ${sh[1].length + sh[-1].length ? [1, -1].map(p => { const G = sh[p];
+      return G.length ? acc('sh:' + p, p === 1 ? '💚 S’apprécient tous les deux' : '🙅 Préfère éviter', `${G.length}`,
+        `<table class="stt">${G.map(x => `<tr><td>${esc(x.de)} ${p === 1 ? '&amp;' : '→'} ${esc(x.pour)}</td></tr>`).join('')}</table>`, false) : ''; }).join('') : '<p class="mut">Aucun souhait à afficher.</p>'}</div>`;
   $('#ret').onclick = () => { adminJoueurs(); window.scrollTo(0, 0); };
   $('#app').querySelectorAll('details[data-acc]').forEach(d => d.ontoggle = () => etat.set(d.dataset.acc, d.open));
   $('#fs').onclick = () => run(async () => {
