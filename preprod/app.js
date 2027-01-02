@@ -1068,11 +1068,11 @@ async function basculerNico(){
   avantAdmin = ongletActif();
   modeNico = true; majLock(); marquerTab('admin');
   allerAdmin(avantAdmin === 'actus' ? 'actus' : 'seances');   // depuis Actus, le cadenas ouvre la gestion des actus
-  majNiveauxAttente();
+  majNiveauxAttente(); if(rubrique !== 'actus') majBrouillonsActu();   // l’écran Actus les charge lui-même
 }
 // Rubriques de l'admin : elles remplacent les onglets du site ; « Quitter » ramène à l'onglet de départ
-let rubrique = 'seances', nbInv = 0, nbNiv = 0, etapeN = 0;
-const RUB = [['seances', 'Séances', () => nbInv, 'invité(s) à valider'], ['actus', 'Actus', () => 0, ''], ['joueurs', 'Joueurs', () => nbNiv, 'niveau(x) à valider'], ['reglages', 'Réglages', () => 0, '']];
+let rubrique = 'seances', nbInv = 0, nbNiv = 0, nbBrou = 0, etapeN = 0;
+const RUB = [['seances', 'Séances', () => nbInv, 'invité(s) à valider'], ['actus', 'Actus', () => nbBrou, 'brouillon(s)'], ['joueurs', 'Joueurs', () => nbNiv, 'niveau(x) à valider'], ['reglages', 'Réglages', () => 0, '']];
 // Chaque écran admin prend un numéro : une réponse arrivée après un changement d'écran est ignorée
 function etape(){ const n = ++etapeN; return () => modeNico && n === etapeN; }
 function dessinerRub(){
@@ -1088,6 +1088,10 @@ function allerAdmin(k){
 async function majNiveauxAttente(){
   try{ nbNiv = (await rpc('admin_niveaux_declares', {p_code: code})).length; }catch(e){ return; }
   if(modeNico) dessinerRub();
+}
+async function majBrouillonsActu(){
+  let n; try{ n = (await rpc('admin_brouillons', {p_code: code})).length; }catch(e){ return; }
+  if(modeNico && rubrique !== 'actus'){ nbBrou = n; dessinerRub(); }
 }
 $('#admq').innerHTML = ICO.unlock + 'Quitter'; $('#admq').onclick = () => aller(avantAdmin);
 const bar = t => `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
@@ -1775,11 +1779,19 @@ async function adminAffinites(){
 let actus = [], brouillons = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null, enEdition = null;
 const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
+// Nombre d’actus publiées depuis la dernière ouverture de l’onglet Actus sur cet appareil (`actus_vu`), affiché sur l’onglet
 function pastille(){
-  const actif = ongletActif() === 'actus';
-  document.querySelector('[data-t=actus]').classList.toggle('new', !actif && maxA() > Number(store.get('actus_vu') || 0));
+  const b = document.querySelector('[data-t=actus]'), vu = Number(store.get('actus_vu') || 0);
+  const n = ongletActif() === 'actus' || !vu ? 0 : actus.filter(a => +new Date(a.created_at) > vu).length;
+  b.innerHTML = 'Actus' + (n ? `<i title="${n} nouvelle${n > 1 ? 's' : ''}">${n}</i>` : '');
 }
-async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){} pastille(); }
+// Ne recule jamais (chargement raté, dernière actu supprimée) ; 1 = aucune actu encore, pour compter la première
+const marquerVues = () => store.set('actus_vu', String(Math.max(1, maxA(), Number(store.get('actus_vu') || 0))));
+async function chargerActus(){
+  try{ actus = await rpc('actus_liste'); if(!Number(store.get('actus_vu') || 0)) marquerVues(); }catch(e){}   // premier lancement : les anciennes actus ne comptent pas
+  pastille();
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && !modeNico) chargerActus(); });   // retour dans l’appli restée ouverte
 function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $('#moib').classList.toggle('on', t === 'moi'); }
 // Bouton avatar en haut à droite : ouvre « Mon espace »
 function majMoib(){
@@ -2027,7 +2039,8 @@ async function pageActus(){
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
   await Promise.all([chargerActus(), modeNico ? rpc('admin_brouillons', {p_code: code}).then(x => { brouillons = x; }, () => { brouillons = null; }) : 0]);
   if(!ici()) return;
-  store.set('actus_vu', String(maxA())); pastille();
+  if(actus.length) marquerVues(); pastille();
+  if(modeNico && brouillons){ nbBrou = brouillons.length; dessinerRub(); }
   const adm = modeNico, A = $('#app'), aujd = ajd();
   const edB = adm && enEdition ? (brouillons || []).find(b => b.id === enEdition) : null;   // brouillon en cours de modification
   const ed = edB || (adm && enEdition ? actus.find(a => a.id === enEdition) : null);
