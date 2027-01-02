@@ -472,12 +472,12 @@ const jetonValide = () => rafraichir(false);
 async function rattacher(c){
   if(!sess) garderSession(await auth('signup', {}));   // crée la session anonyme seulement quand on a un code
   const p = await rpc('claim', {p_code: c});
-  moi = p.id; store.set('moi', p.id); store.set('lie', '1');
+  moi = p.id; store.set('moi', p.id); store.set('lie', '1'); majNouvelles();
   return p;
 }
 async function oublierSession(){
   if(sess) await rpc('quitter').catch(() => {});
-  garderSession(null); store.del('lie'); store.del('moi'); moi = null;
+  garderSession(null); store.del('lie'); store.del('moi'); moi = null; majNouvelles();
 }
 function lireCodeUrl(){
   const m = location.hash.match(/[#&]c=([^&]+)/);
@@ -503,7 +503,7 @@ async function init(){
   catch(e){ $('#app').innerHTML = `<div class="box">Impossible de charger les données : ${esc(e.message)}</div>`; return; }
   store.del('code');   // ancien code admin mémorisé : plus utilisé depuis la v18
   majLock(); $('#lock').onclick = basculerNico;
-  chargerActus();
+  majNouvelles();
   let alerte = '';
   const c = lireCodeUrl();
   if(c){
@@ -1044,7 +1044,7 @@ function pageIncarner(){
   const draw = () => { const q = $('#iq').value.trim().toLowerCase();
     $('#il').innerHTML = joueurs.filter(j => (j.prenom + ' ' + (j.pseudo || '')).toLowerCase().includes(q))
       .map(j => `<button class="p" data-id="${j.id}">${nomAv(j.prenom)}${j.pseudo ? ` <small class="mut">(${esc(j.prenom)})</small>` : ''}</button>`).join('') || '<p class="mut">Aucun résultat.</p>'; };
-  const go = id => run(async () => { const p = await rpc('incarner', {p_joueur: id}); moi = p.id; store.set('moi', p.id); toast(p.vrai_prenom ? `Tu es ${p.prenom}` : 'De retour sur ton profil'); aller('entr'); });
+  const go = id => run(async () => { const p = await rpc('incarner', {p_joueur: id}); moi = p.id; store.set('moi', p.id); majNouvelles(); toast(p.vrai_prenom ? `Tu es ${p.prenom}` : 'De retour sur ton profil'); aller('entr'); });
   $('#iq').oninput = draw; draw();
   $('#il').onclick = e => { const b = e.target.closest('[data-id]'); if(b) go(b.dataset.id); };
   $('#incmoi').onclick = () => go(null);
@@ -1068,11 +1068,11 @@ async function basculerNico(){
   avantAdmin = ongletActif();
   modeNico = true; majLock(); marquerTab('admin');
   allerAdmin(avantAdmin === 'actus' ? 'actus' : 'seances');   // depuis Actus, le cadenas ouvre la gestion des actus
-  majNiveauxAttente();
+  majNiveauxAttente(); if(rubrique !== 'actus') majBrouillonsActu();   // l’écran Actus les charge lui-même
 }
 // Rubriques de l'admin : elles remplacent les onglets du site ; « Quitter » ramène à l'onglet de départ
-let rubrique = 'seances', nbInv = 0, nbNiv = 0, etapeN = 0;
-const RUB = [['seances', 'Séances', () => nbInv, 'invité(s) à valider'], ['actus', 'Actus', () => 0, ''], ['joueurs', 'Joueurs', () => nbNiv, 'niveau(x) à valider'], ['reglages', 'Réglages', () => 0, '']];
+let rubrique = 'seances', nbInv = 0, nbNiv = 0, nbBrou = 0, etapeN = 0;
+const RUB = [['seances', 'Séances', () => nbInv, 'invité(s) à valider'], ['actus', 'Actus', () => nbBrou, 'brouillon(s)'], ['joueurs', 'Joueurs', () => nbNiv, 'niveau(x) à valider'], ['reglages', 'Réglages', () => 0, '']];
 // Chaque écran admin prend un numéro : une réponse arrivée après un changement d'écran est ignorée
 function etape(){ const n = ++etapeN; return () => modeNico && n === etapeN; }
 function dessinerRub(){
@@ -1088,6 +1088,10 @@ function allerAdmin(k){
 async function majNiveauxAttente(){
   try{ nbNiv = (await rpc('admin_niveaux_declares', {p_code: code})).length; }catch(e){ return; }
   if(modeNico) dessinerRub();
+}
+async function majBrouillonsActu(){
+  let n; try{ n = (await rpc('admin_brouillons', {p_code: code})).length; }catch(e){ return; }
+  if(modeNico && rubrique !== 'actus'){ nbBrou = n; dessinerRub(); }
 }
 $('#admq').innerHTML = ICO.unlock + 'Quitter'; $('#admq').onclick = () => aller(avantAdmin);
 const bar = t => `<div class="tb"><button class="prim sec ic" id="ret">${ICO.back}Retour</button></div><h2>${t}</h2>`;
@@ -1774,12 +1778,25 @@ async function adminAffinites(){
 // brouillons : actus préparées par les admins, jamais chargées hors du mode admin (null = chargement impossible)
 let actus = [], brouillons = [], imgApercu = null, imgSrc = null, urlApercu = '', apercuP = null, enEdition = null;
 const lien = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-const maxA = () => actus.length ? Math.max(...actus.map(a => +new Date(a.created_at))) : 0;
+// Nouvelles actus du joueur connecté (v42) : publiées depuis sa dernière ouverture de l’onglet, sur n’importe quel appareil
+let nbNouv = 0, nouvN = 0;   // nouvN : une réponse partie avant un changement de joueur ou une lecture est ignorée
 function pastille(){
-  const actif = ongletActif() === 'actus';
-  document.querySelector('[data-t=actus]').classList.toggle('new', !actif && maxA() > Number(store.get('actus_vu') || 0));
+  const n = ongletActif() === 'actus' ? 0 : nbNouv;
+  document.querySelector('[data-t=actus]').innerHTML = 'Actus' + (n ? `<i title="${n} nouvelle${n > 1 ? 's' : ''}">${n}</i>` : '');
 }
-async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){} pastille(); }
+async function majNouvelles(){
+  const k = ++nouvN;
+  const n = sess ? await rpc('actus_non_vues').catch(() => null) : 0;
+  if(k === nouvN && n !== null){ nbNouv = n; pastille(); }
+}
+function marquerVues(){
+  if(!actus.length) return;   // rien à lire, ou chargement raté
+  nouvN++; nbNouv = 0; pastille();
+  // date renvoyée telle quelle : un objet Date perdrait les microsecondes
+  if(sess) rpc('actus_marquer_vues', {p_jusque: actus.reduce((m, a) => new Date(a.created_at) > new Date(m) ? a.created_at : m, actus[0].created_at)}).catch(() => {});
+}
+async function chargerActus(){ try{ actus = await rpc('actus_liste'); }catch(e){} }
+document.addEventListener('visibilitychange', () => { if(!document.hidden && !modeNico) majNouvelles(); });   // retour dans l’appli restée ouverte
 function marquerTab(t){ document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $('#moib').classList.toggle('on', t === 'moi'); }
 // Bouton avatar en haut à droite : ouvre « Mon espace »
 function majMoib(){
@@ -2027,7 +2044,8 @@ async function pageActus(){
   $('#app').innerHTML = '<p class="mut">Chargement…</p>';
   await Promise.all([chargerActus(), modeNico ? rpc('admin_brouillons', {p_code: code}).then(x => { brouillons = x; }, () => { brouillons = null; }) : 0]);
   if(!ici()) return;
-  store.set('actus_vu', String(maxA())); pastille();
+  marquerVues();
+  if(modeNico && brouillons){ nbBrou = brouillons.length; dessinerRub(); }
   const adm = modeNico, A = $('#app'), aujd = ajd();
   const edB = adm && enEdition ? (brouillons || []).find(b => b.id === enEdition) : null;   // brouillon en cours de modification
   const ed = edB || (adm && enEdition ? actus.find(a => a.id === enEdition) : null);

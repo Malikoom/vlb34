@@ -59,7 +59,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tabs button{flex:1;background:none;border:0;color:#fff;opacity:.75;padding:12px 4px 10px;font:700 1.1rem/1 var(--fd);letter-spacing:.04em;text-transform:uppercase}
 .tabs.t3 button{font-size:clamp(.88rem,4.1vw,1.1rem);letter-spacing:.02em;padding-left:2px;padding-right:2px}
 .tabs button.on{opacity:1;color:var(--yel);background:rgba(255,255,255,.12)}
-.tabs button.new::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yel);margin-left:6px;vertical-align:super}
+.tabs button:has(i){opacity:1}.tabs button i{display:inline-block;min-width:18px;padding:3px 5px;margin-left:6px;border-radius:999px;background:var(--yel);color:#14203d;font:700 .78rem/12px var(--f);letter-spacing:0;text-align:center;vertical-align:middle;box-sizing:border-box}
 textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--txt);width:100%;margin:8px 0;resize:vertical}
 .actu h3{font:700 1.35rem/1.1 var(--fd);margin:4px 0 6px}
 .actu p{margin:0;white-space:pre-wrap;word-break:break-word}
